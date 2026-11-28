@@ -7,6 +7,7 @@ const text = `
 27/11/2026
 ==========
 - FIX : la date affichée sur un jour d'une semaine suivante (par exemple le mardi de la semaine prochaine) était celle de la semaine courante
+- la date des créneaux (mois, semaine, jour) s'affiche dans une infobulle au survol de leur nom, dans les vues et dans les sélecteurs de créneaux (choix d'un créneau de tâche, filtre créneau) : interface allégée
 
 26/11/2026
 ==========

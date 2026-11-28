@@ -3,8 +3,10 @@ import React from "react";
 import './slot.css';
 
 import SlotTitle from "./slot-title";
+import { getDate } from "../data/slot-date";
 
-export default function SlotPickerCard({slot, selectedSlotExprs, onSlotChange}) {
+// snapDates : dates d'ancrage. Absentes (pas encore chargées), les dates sont calculées depuis les valeurs par défaut.
+export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSlotChange}) {
     const { id, title, path, start, end } = slot;
     const isSelected = selectedSlotExprs?.includes(path);
 
@@ -24,7 +26,7 @@ export default function SlotPickerCard({slot, selectedSlotExprs, onSlotChange}) 
     return (
         <div className={slotStyle + " cursor-pointer min-w-[8.5em] min-h-[5.5em]"} data-slot-path={path} onClick={onSlotClick}>
             <div className="flex flex-row">
-                <SlotTitle slot={slot} />
+                <SlotTitle slot={slot} date={getDate(slot, snapDates ?? [])} />
                 <div>                    
                     {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}
                 </div>            

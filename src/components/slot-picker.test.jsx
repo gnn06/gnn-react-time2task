@@ -1,7 +1,7 @@
 // To avoid "An unhandled error occurred processing a request for the endpoint "getActivities"."
 
 import { vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Provider } from 'react-redux';
@@ -58,5 +58,19 @@ describe('SlotPicker', () => {
     // Le comportement dépend de l'implémentation de SlotPickerCard
     // Pour l'instant, on vérifie juste que le composant rend
     expect(screen.getByText('this_week')).toBeInTheDocument()
+  })
+
+  test('les créneaux affichent leur date (infobulle) à partir des snapDates', () => {
+    const snapDates = [
+      { slotid: 'this_month', date: '2025-01' },
+      { slotid: 'this_week',  date: '2024-12-30' },
+      { slotid: 'today',      date: '2025-01-03' },
+    ]
+    render(<Provider store={store}><SlotPicker snapDates={snapDates} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} /></Provider>)
+    const slotEl = (path) => document.querySelector(`[data-slot-path="${path}"]`)
+
+    expect(within(slotEl('this_month')).getByLabelText('2025-01')).toBeInTheDocument()
+    expect(within(slotEl('this_month this_week')).getByLabelText('2024-12-30')).toBeInTheDocument()
+    expect(within(slotEl('this_month next_week')).getByLabelText('2025-01-06')).toBeInTheDocument()
   })
 })

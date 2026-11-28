@@ -26,25 +26,25 @@ const renderSlot = (slot) => render(
     </Provider>
 );
 
-describe('Slot — date affichée dans le titre', () => {
+describe('Slot — date dans l\'infobulle du titre', () => {
     test('jour de la semaine courante : date de cette semaine', () => {
         renderSlot({ id: 'mardi', path: 'this_month this_week mardi', inner: [] });
-        expect(screen.getByText(/2024-12-31/)).toBeInTheDocument();
+        expect(screen.getByLabelText('2024-12-31')).toBeInTheDocument();
     });
 
     test('jour de next_week : date de la semaine suivante (et non celle de la semaine courante)', () => {
         renderSlot({ id: 'mardi', path: 'this_month next_week mardi', inner: [] });
-        expect(screen.getByText(/2025-01-07/)).toBeInTheDocument();
-        expect(screen.queryByText(/2024-12-31/)).not.toBeInTheDocument();
+        expect(screen.getByLabelText('2025-01-07')).toBeInTheDocument();
+        expect(screen.queryByLabelText('2024-12-31')).not.toBeInTheDocument();
     });
 
     test('jour de following_week + 1', () => {
         renderSlot({ id: 'lundi', path: 'this_month following_week + 1 lundi', inner: [] });
-        expect(screen.getByText(/2025-01-20/)).toBeInTheDocument();
+        expect(screen.getByLabelText('2025-01-20')).toBeInTheDocument();
     });
 
     test('niveau heure : aucune date', () => {
         renderSlot({ id: 'matin', path: 'this_month next_week mardi matin', inner: [] });
-        expect(screen.queryByText(/\d{4}-\d{2}/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/\d{4}-\d{2}/)).not.toBeInTheDocument();
     });
 });

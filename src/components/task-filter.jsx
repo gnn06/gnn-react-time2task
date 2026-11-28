@@ -7,7 +7,7 @@ import _ from 'lodash';
 import { setTaskFilter, setActivity, setFilterIsMulti, setFilterIsDisable, setFilterGeneric, setFilterSlot } from "../features/taskSlice";
 import { SLOTIDS_LST } from "../data/slot-id";
 import { STATUS_LST } from "./task-status";
-import { useGetActivitiesQuery } from "../features/apiSlice";
+import { useGetActivitiesQuery, useGetSnapDatesQuery } from "../features/apiSlice";
 
 import SyntaxInput from './syntax-input';
 import DialogHelpExpression from "./button-help-expression";
@@ -120,6 +120,7 @@ export default function TaskFilter() {
     
     const dispatch = useDispatch();
     const { data: activities, isSuccess: isActivitiesSuccess } = useGetActivitiesQuery();
+    const { data: snapDates } = useGetSnapDatesQuery();
     const [error, setError] = useState('')
     const [isMultiFilter, setIsMultiFilter] = useState(false)
     const [isDisableFilter, setIsDisableFilter] = useState(false)
@@ -200,7 +201,7 @@ export default function TaskFilter() {
               { error && <div className="m-1 text-red-500">{error}</div>}
           </div>
           <DialogHelpExpression/>            
-          <SlotPickerButton selectedSlotExprs={filterSlots} onSlotChange={onSlotChange} />
+          <SlotPickerButton snapDates={snapDates} selectedSlotExprs={filterSlots} onSlotChange={onSlotChange} />
           <FilterPanel filters={genericFilters} setFilters={onGenericFilterChange} filterConfig={filterConfig}/>
         </Stack>
     );

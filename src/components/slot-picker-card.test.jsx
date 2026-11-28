@@ -7,7 +7,7 @@ import SlotPickerCard from './slot-picker-card'
 // Mock du composant SlotTitle
 vi.mock('./slot-title', () => ({
   default: (props) => {
-    return <div data-testid="slot-title">{props.slot.id}</div>
+    return <div data-testid="slot-title" data-date={props.date}>{props.slot.id}</div>
   }
 }))
 
@@ -66,4 +66,41 @@ describe('SlotPickerCard', () => {
     })
   })
 
+
+  describe('date du créneau transmise au titre', () => {
+    // this_week = lundi 2024-12-30 ; today = 2025-01-03
+    const SNAP_DATES = [
+      { slotid: 'this_month', date: '2025-01' },
+      { slotid: 'this_week',  date: '2024-12-30' },
+      { slotid: 'today',      date: '2025-01-03' },
+    ]
+    const dateOf = () => screen.getByTestId('slot-title').getAttribute('data-date')
+
+    test.each([
+      ['mois',                          { id: 'this_month', path: 'this_month' },                         '2025-01'],
+      ['semaine suivante',              { id: 'next_week',  path: 'this_month next_week' },               '2025-01-06'],
+      ['jour de la semaine courante',   { id: 'mardi',      path: 'this_month this_week mardi' },         '2024-12-31'],
+      ['jour de la semaine suivante',   { id: 'mardi',      path: 'this_month next_week mardi' },         '2025-01-07'],
+      ['today',                         { id: 'today',      path: 'this_month this_week today' },         '2025-01-03'],
+    ])('%s', (_, slot, expected) => {
+      render(<SlotPickerCard slot={slot} snapDates={SNAP_DATES} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} />)
+      expect(dateOf()).toBe(expected)
+    })
+
+    test('niveau heure : aucune date', () => {
+      render(<SlotPickerCard slot={{ id: 'matin', path: 'this_month this_week mardi matin' }} snapDates={SNAP_DATES} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} />)
+      expect(dateOf()).toBe('')
+    })
+
+    test('sans snapDates (pas encore chargées) : date calculée depuis les valeurs par défaut', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date(2025, 0, 3, 13, 35, 45)) // vendredi 2025-01-03 → this_week = 2024-12-30
+      try {
+        render(<SlotPickerCard slot={{ id: 'mardi', path: 'this_month next_week mardi' }} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} />)
+        expect(dateOf()).toBe('2025-01-07')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+  })
 })

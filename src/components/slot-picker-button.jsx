@@ -6,7 +6,7 @@ import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
 
 import SlotPicker from "./slot-picker";
 
-export default function SlotPickerButton({ selectedSlotExprs, onSlotChange }) {
+export default function SlotPickerButton({ snapDates, selectedSlotExprs, onSlotChange }) {
     const [open, setOpen] = useState(false);
     const anchorRef = useRef(null);
 
@@ -60,6 +60,7 @@ export default function SlotPickerButton({ selectedSlotExprs, onSlotChange }) {
                 <ClickAwayListener onClickAway={handleClose}>
                     <Paper elevation={8} style={{ padding: '6px', overflow: 'auto' }} data-testid="slot-picker-popper">
                         <SlotPicker
+                            snapDates={snapDates}
                             selectedSlotExprs={selectedSlotExprs}
                             onSlotChange={handleSlotChange}
                         />

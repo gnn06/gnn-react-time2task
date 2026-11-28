@@ -1,7 +1,7 @@
 // To avoid "An unhandled error occurred processing a request for the endpoint "getActivities"."
 
 import { vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Provider } from 'react-redux';
@@ -124,5 +124,19 @@ describe('SlotPickerButton', () => {
     
     // Le Popper devrait rester ouvert
     expect(screen.getByText('this_month')).toBeInTheDocument()
+  })
+
+  test('transmet les snapDates au sélecteur ouvert : les créneaux portent leur date', async () => {
+    const snapDates = [
+      { slotid: 'this_month', date: '2025-01' },
+      { slotid: 'this_week',  date: '2024-12-30' },
+      { slotid: 'today',      date: '2025-01-03' },
+    ]
+    render(<Provider store={store}><SlotPickerButton snapDates={snapDates} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} /></Provider>)
+    await userEvent.click(screen.getByRole('button', { name: 'filtre-créneau' }))
+
+    const popper = await screen.findByTestId('slot-picker-popper')
+    expect(popper.querySelector('[data-slot-path="this_month"]')).toHaveTextContent('this_month')
+    expect(within(popper.querySelector('[data-slot-path="this_month this_week"]')).getByLabelText('2024-12-30')).toBeInTheDocument()
   })
 })
