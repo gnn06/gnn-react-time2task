@@ -154,6 +154,27 @@ export function getCurrentWeekdayId(snapDates = []) {
     return (offset >= 0 && offset <= 6) ? WEEKDAY_BY_OFFSET[offset] : null
 }
 
+/**
+ * Table d'équivalence des jours roulants vers leur weekday (fusion today) : { today: 'mercredi', tomorrow: 'jeudi' }.
+ * Calculée depuis les snapDates STOCKÉES uniquement (jamais l'horloge, contrairement à getCurrentWeekdayId qui
+ * retombe sur les valeurs par défaut) : sans `today` ou `this_week` stockés, table vide.
+ * Seuls lundi..vendredi de this_week ont une entrée : today samedi/dimanche, tomorrow samedi ou dans next_week
+ * n'en ont pas (week-end non tranché). Today hors de this_week (dates incohérentes) : table vide.
+ * Table vide = pas de fusion.
+ */
+export function getDayEquivalence(snapDates = []) {
+    const today = snapDates?.find(el => el.slotid === 'today')
+    const week = snapDates?.find(el => el.slotid === 'this_week')
+    if (!today || !week) return {}
+    const offset = moment(today.date).diff(moment(week.date), 'days')
+    if (offset < 0 || offset > 6) return {}
+    const LAST_WEEKDAY_OFFSET = 4 // vendredi
+    const result = {}
+    if (offset <= LAST_WEEKDAY_OFFSET) result.today = WEEKDAY_BY_OFFSET[offset]
+    if (offset + 1 <= LAST_WEEKDAY_OFFSET) result.tomorrow = WEEKDAY_BY_OFFSET[offset + 1]
+    return result
+}
+
 export function getDateString(date, level) {
     if (level === 1) { // month
         return moment(date).format("YYYY-MM")

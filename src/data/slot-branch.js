@@ -231,6 +231,27 @@ export function branchGetRelatifParentDayId(branch) {
 }
 
 /**
+ * Fusion today : remplace en mémoire, dans un arbre complété, les jours roulants (today, tomorrow) par leur
+ * weekday selon la table `dayEquivalence` (cf. getDayEquivalence). Sert uniquement à comparer deux créneaux :
+ * l'arbre renvoyé n'est jamais stocké. Les drapeaux et répétitions sont conservés ; un id décalé
+ * (tomorrow + 1) n'est pas remplacé. Sans table (absente ou vide), renvoie la même branche.
+ */
+export function branchApplyDayEquivalence(branch, dayEquivalence) {
+    if (branch === undefined || !dayEquivalence || Object.keys(dayEquivalence).length === 0) return branch
+    if (branch.type === 'multi') {
+        return { ...branch, value: branch.value.map(item => branchApplyDayEquivalence(item, dayEquivalence)) }
+    }
+    return {
+        ...branch,
+        value: branch.value.map((item, index) => {
+            if (typeof item === 'object') return branchApplyDayEquivalence(item, dayEquivalence)
+            const isShifted = index === 0 && branch.shift > 0
+            return !isShifted && dayEquivalence[item] ? dayEquivalence[item] : item
+        }),
+    }
+}
+
+/**
  * Éclate une branche multiple en ses alternatives : une branche sans multi par créneau.
  * 'this_week lundi mardi' => ['this_week lundi', 'this_week mardi'] (préfixe commun conservé).
  * Les drapeaux, répétitions et décalages de chaque alternative sont conservés (branchToExpr les relit).

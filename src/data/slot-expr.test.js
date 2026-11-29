@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { isSlotEqual, isSlotNested, slotCompare, slotExprAdd } from "./slot-expr.js";
+import { isSlotEqual, isSlotEqualOrInclude, isSlotNested, slotCompare, slotExprAdd } from "./slot-expr.js";
 import { slotHasImpreciseIcon } from "./slot-view";
 
 vi.useFakeTimers()
@@ -96,6 +96,50 @@ describe('slotEqual', () => {
         expect(result).toEqual(true);
     })
 })
+
+describe('équivalence today/weekday (dayEquivalence) — isSlotEqualOrInclude', () => {
+    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const WD = (d) => `this_month this_week ${d}`;
+
+    test.each([
+        ['today dans mercredi',              'today',                      WD('mercredi'), true],
+        ['mercredi dans today (symétrie D9)', 'mercredi',                  'today',        true],
+        ['tomorrow dans jeudi',              'tomorrow',                   WD('jeudi'),    true],
+        ['today matin dans mercredi (D3)',   'today matin',                WD('mercredi'), true],
+        ['today pas dans mercredi matin',    'today',                      WD('mercredi matin'), false],
+        ['every 1 this_week mercredi dans today (D4)', 'every 1 this_week mercredi', 'today', true],
+        ['multi today + vendredi dans mercredi', 'today vendredi',         WD('mercredi'), true],
+        ['today pas dans jeudi',             'today',                      WD('jeudi'),    false],
+        ['next_week mercredi pas dans today', 'next_week mercredi',        'today',        false],
+        ['today dans this_week (inchangé)',  'today',                      'this_month this_week', true],
+    ])('%s', (_, slotExpr, other, expected) => {
+        expect(isSlotEqualOrInclude(slotExpr, other, false, EQ)).toBe(expected);
+    });
+
+    test.each([
+        ['sans table', undefined],
+        ['table vide (week-end, dates incohérentes)', {}],
+    ])('%s : today et mercredi restent distincts (non-régression)', (_, eq) => {
+        expect(isSlotEqualOrInclude('today', WD('mercredi'), false, eq)).toBe(false);
+        expect(isSlotEqualOrInclude('mercredi', 'today', false, eq)).toBe(false);
+    });
+});
+
+describe('équivalence today/weekday (dayEquivalence) — isSlotEqual', () => {
+    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+
+    test('today égal à mercredi avec la table', () => {
+        expect(isSlotEqual('today', 'this_month this_week mercredi', false, EQ)).toBe(true);
+    });
+
+    test('today matin n\'est pas égal à mercredi (profondeurs différentes)', () => {
+        expect(isSlotEqual('today matin', 'this_month this_week mercredi', false, EQ)).toBe(false);
+    });
+
+    test('sans table : today et mercredi distincts', () => {
+        expect(isSlotEqual('today', 'this_month this_week mercredi')).toBe(false);
+    });
+});
 
 describe('isSlotNested', () => {
     test.each([

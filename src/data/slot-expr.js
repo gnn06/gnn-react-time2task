@@ -1,5 +1,5 @@
 import { Parser } from './parser'
-import { branchComplete, isBranchRepeat1, isBranchRepeat2, isBranchSimple, isBranchUnique, isBranchMulti, branchToExpr } from './slot-branch'
+import { branchComplete, isBranchRepeat1, isBranchRepeat2, isBranchSimple, isBranchUnique, isBranchMulti, branchToExpr, branchApplyDayEquivalence } from './slot-branch'
 import { branchCompare, isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++'
 import { SlotPath } from './slot-path'
 import { branchToTree, treeAdd, treetoBranch } from './tree'
@@ -79,11 +79,12 @@ export function slotCompare(slotExpr1, slotExpr2) {
  * @param slotExpr complete slotPath
  * @returns boolean
  * public used by filtering with NONE, slotView on not terminal node (findTaskBySlotExpr)
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence) : facultative, les deux créneaux sont normalisés
  */
-export function isSlotEqual(slotExpr, otherSlotExpr, withRepeat = false) {
+export function isSlotEqual(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence = undefined) {
     const parser = new Parser()
-    const tree1 = branchComplete(parser.parse(slotExpr))
-    const tree2 = branchComplete(parser.parse(otherSlotExpr))
+    const tree1 = branchApplyDayEquivalence(branchComplete(parser.parse(slotExpr)), dayEquivalence)
+    const tree2 = branchApplyDayEquivalence(branchComplete(parser.parse(otherSlotExpr)), dayEquivalence)
     return isBranchEqualDeep(tree1, tree2, withRepeat)
 }
 
@@ -97,11 +98,12 @@ export function isSlotEqual(slotExpr, otherSlotExpr, withRepeat = false) {
  *
  * branchComplete est appliqué aux deux arguments : un slotExpr incomplet (ex: "following_week + 1")
  * est correctement comparé à un chemin complet (ex: "this_month following_week + 1").
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence) : facultative, les deux créneaux sont normalisés
  */
-export function isSlotEqualOrInclude(slotExpr, otherSlotExpr, withRepeat = false) {
+export function isSlotEqualOrInclude(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence = undefined) {
     const parser = new Parser()
-    const tree1 = branchComplete(parser.parse(slotExpr))
-    const tree2 = branchComplete(parser.parse(otherSlotExpr))
+    const tree1 = branchApplyDayEquivalence(branchComplete(parser.parse(slotExpr)), dayEquivalence)
+    const tree2 = branchApplyDayEquivalence(branchComplete(parser.parse(otherSlotExpr)), dayEquivalence)
     return isBranchEqualOrInclude(tree1, tree2, withRepeat)
 }
 
