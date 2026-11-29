@@ -111,9 +111,11 @@ export function isSlotEqualOrInclude(slotExpr, otherSlotExpr, withRepeat = false
  * true si les deux slots sont égaux ou si l'un contient l'autre (même chemin dans l'arbre des slots).
  * 'this_week mardi' et 'this_week' : true ; 'this_week lundi' et 'this_week mardi' : false.
  * @param slotExpr, otherSlotExpr slots mono (un seul chemin chacun)
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
  */
-export function isSlotNested(slotExpr, otherSlotExpr) {
-    return isSlotEqualOrInclude(slotExpr, otherSlotExpr) || isSlotEqualOrInclude(otherSlotExpr, slotExpr)
+export function isSlotNested(slotExpr, otherSlotExpr, dayEquivalence = undefined) {
+    return isSlotEqualOrInclude(slotExpr, otherSlotExpr, false, dayEquivalence)
+        || isSlotEqualOrInclude(otherSlotExpr, slotExpr, false, dayEquivalence)
 }
 
 const parser = new Parser()

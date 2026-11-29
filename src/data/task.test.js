@@ -473,6 +473,43 @@ describe('findTaskBySlotExpr', () => {
         });
     });
 
+    describe('fusion today (dayEquivalence) dans la règle « une seule fois », l\'icône et le filtre', () => {
+        const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+        const filterMercredi = ['this_month this_week mercredi'];
+        const multi = { id: 'multi', slotExpr: 'today vendredi' };
+        const slotToday = { id: 'today', path: 'today' };
+        const slotVendredi = { id: 'vendredi', path: 'this_month this_week vendredi' };
+
+        it('keepTasksOnFilteredSlot : avec la table, la tâche reste sur today quand on filtre mercredi', () => {
+            expect(keepTasksOnFilteredSlot([multi], slotToday, filterMercredi, EQ).map(t => t.id)).toEqual(['multi']);
+            expect(keepTasksOnFilteredSlot([multi], slotVendredi, filterMercredi, EQ)).toEqual([]);
+        });
+
+        it('keepTasksOnFilteredSlot : sans table, comportement actuel (today n\'est pas lié à mercredi)', () => {
+            expect(keepTasksOnFilteredSlot([multi], slotToday, filterMercredi)).toEqual([]);
+        });
+
+        it('taskSlotsOutsideFilter : avec la table, today n\'est pas « ailleurs » quand on filtre mercredi', () => {
+            expect(taskSlotsOutsideFilter(multi, filterMercredi, EQ)).toEqual(['this_month this_week vendredi']);
+        });
+
+        it('taskSlotsOutsideFilter : sans table, today est listé (comportement actuel)', () => {
+            expect(taskSlotsOutsideFilter(multi, filterMercredi)).toEqual(['this_month this_week today', 'this_month this_week vendredi']);
+        });
+
+        it('taskSlotsOutsideFilter : les créneaux listés gardent leur nom d\'origine (pas de jour normalisé)', () => {
+            const task = { slotExpr: 'today jeudi' };
+            expect(taskSlotsOutsideFilter(task, filterMercredi, EQ)).toEqual(['this_month this_week jeudi']);
+            expect(taskSlotsOutsideFilter(task, ['this_month this_week jeudi'], EQ)).toEqual(['this_month this_week today']);
+        });
+
+        it('filterSlotExpr transmet la table au filtre créneau', () => {
+            const tasks = [{ id: 'A', slotExpr: 'today' }, { id: 'B', slotExpr: 'this_week mercredi' }];
+            expect(filterSlotExpr(tasks, { slots: filterMercredi }, EQ).map(t => t.id)).toEqual(['A', 'B']);
+            expect(filterSlotExpr(tasks, { slots: filterMercredi }).map(t => t.id)).toEqual(['B']);
+        });
+    });
+
     describe('taskSlotsOutsideFilter : les autres créneaux d\'une tâche multiple', () => {
         const filterMardi = ['this_month this_week mardi'];
 

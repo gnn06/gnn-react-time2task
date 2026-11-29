@@ -15,12 +15,14 @@ import { SlotPath } from "../data/slot-path";
 import { slotHasImpreciseIcon } from "../data/slot-view";
 import { getDate } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
+import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
 export default function Slot({slot, tasks}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
     const filterPaths = useSelector(state => state.tasks.currentFilter.slots);
+    const dayEquivalence = useDayEquivalence();
     const { data: snapDates, isSuccess: snapDatesReady } = useGetSnapDatesQuery();
     const { isOver, setNodeRef: setNodeRefDrop, active } = useDroppable({ id: slot?.path ?? "" })
 
@@ -33,7 +35,7 @@ export default function Slot({slot, tasks}) {
     // restreint l'ensemble en amont (vérité unique), donc pas de gating par slot ici.
     // TEMPORAIRE : includeRepeat=false → chaque tâche répétée n'apparaît qu'une fois.
     // Filtre créneau actif : une tâche multiple n'apparaît qu'aux slots du créneau filtré.
-    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false), slot, filterPaths);
+    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false), slot, filterPaths, dayEquivalence);
 
     // need to reorder tasks byb order because task order is affected by multi slots
     tasksInSlot = tasksInSlot.sort((a, b) => {

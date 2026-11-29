@@ -35,7 +35,7 @@ function cellContent(cell, tasks) {
 
 // filterSlots : chemins du filtre créneau actif. Même règle de placement que Slot : une case ne compte
 // une tâche multiple que si elle l'affiche (cf. keepTasksOnFilteredSlot).
-export default function SlotViewList({ tasks, conf, snapDates, filterSlots }) {
+export default function SlotViewList({ tasks, conf, snapDates, filterSlots, dayEquivalence }) {
     // Vérité unique : tasks = ensemble filtré (identique au TaskPanel), disposé par bubbling.
     const allListTasks = tasks;
     const taskPaths = computeTaskPaths(allListTasks);
@@ -66,7 +66,7 @@ export default function SlotViewList({ tasks, conf, snapDates, filterSlots }) {
     // que s'il porte une tâche (le present reste toujours affiché, aligné verticalement sur le
     // today de rollingDays). Symétrique de la ligne heure secondaire (weekHours) et cohérent
     // avec rollingDays (principal), qui n'a aucune cellule Past. rollingDays reste inconditionnel.
-    const tasksPlacedIn = (slot) => keepTasksOnFilteredSlot(findTaskBySlotExpr(allListTasks, slot, false), slot, filterSlots);
+    const tasksPlacedIn = (slot) => keepTasksOnFilteredSlot(findTaskBySlotExpr(allListTasks, slot, false), slot, filterSlots, dayEquivalence);
     const keepIfHasTask = (slots) => slots.filter(s => tasksPlacedIn(s).length > 0);
     const weekdayPast = keepIfHasTask(weekday.past);
     const weekdayFuture = keepIfHasTask(weekday.future);

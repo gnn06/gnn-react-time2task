@@ -154,6 +154,13 @@ describe('isSlotNested', () => {
     ])('%s', (_, slotExpr, other, expected) => {
         expect(isSlotNested(slotExpr, other)).toBe(expected);
     });
+
+    test('fusion today : today et mercredi liés avec la table, pas sans', () => {
+        const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+        expect(isSlotNested('today', 'this_month this_week mercredi', EQ)).toBe(true);
+        expect(isSlotNested('this_month this_week mercredi matin', 'today', EQ)).toBe(true);
+        expect(isSlotNested('today', 'this_month this_week mercredi')).toBe(false);
+    });
 });
 
 describe('tâche imprécise — icône', () => {

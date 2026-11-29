@@ -26,7 +26,7 @@ const colTestId = (rowKind, col) => `tcell-${rowKind}-${col === OVERFLOW ? 'over
  *   une tâche multiple que si elle l'affiche (cf. keepTasksOnFilteredSlot)
  * @returns
  */
-export default function SlotViewTree({ tasks, selection, handleSelection, conf, snapDates, filterSlots }) {
+export default function SlotViewTree({ tasks, selection, handleSelection, conf, snapDates, filterSlots, dayEquivalence }) {
 
     const maxLevel = conf.levelMaxIncluded
     // Vérité unique : le tree dispose toutes les tâches filtrées. Les jours weekday
@@ -115,7 +115,7 @@ export default function SlotViewTree({ tasks, selection, handleSelection, conf, 
             const rollingHourRowHasTasks = (hour) => showRollingHere &&
                 [todayNode, tomorrowNode].some(node => {
                     const h = rollingHour(node, hour);
-                    return h && keepTasksOnFilteredSlot(findTaskBySlotExpr(allTreeTasks, h, false), h, filterSlots).length > 0;
+                    return h && keepTasksOnFilteredSlot(findTaskBySlotExpr(allTreeTasks, h, false), h, filterSlots, dayEquivalence).length > 0;
                 });
 
             // Ligne Jour (rolling) : l'en-tête « rollingDays » distingue la section roulante

@@ -176,3 +176,33 @@ describe('makexxxFilterFunc', () => {
         expect(result).toEqual([task1, task9])
     })
 });
+describe('makeFilterCombine — fusion today (dayEquivalence) sur le filtre créneau', () => {
+    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const A = { id: 'A', slotExpr: 'today' };
+    const B = { id: 'B', slotExpr: 'this_week mercredi' };
+    const C = { id: 'C', slotExpr: 'this_week jeudi' };
+    const D = { id: 'D', slotExpr: 'tomorrow' };
+    const tasks = [A, B, C, D];
+    const ids = (filter, eq) => tasks.filter(makeFilterCombine(filter, eq).func).map(t => t.id);
+
+    test('filtre today : avec la table, aussi les tâches du weekday équivalent', () => {
+        expect(ids({ slots: ['today'] }, EQ)).toEqual(['A', 'B']);
+    });
+
+    test('filtre mercredi : avec la table, aussi les tâches today', () => {
+        expect(ids({ slots: ['this_month this_week mercredi'] }, EQ)).toEqual(['A', 'B']);
+    });
+
+    test('filtre jeudi : avec la table, aussi les tâches tomorrow', () => {
+        expect(ids({ slots: ['this_month this_week jeudi'] }, EQ)).toEqual(['C', 'D']);
+    });
+
+    test.each([['absente', undefined], ['vide (week-end, dates incohérentes)', {}]])('table %s : comportement actuel', (_, eq) => {
+        expect(ids({ slots: ['today'] }, eq)).toEqual(['A']);
+        expect(ids({ slots: ['this_month this_week mercredi'] }, eq)).toEqual(['B']);
+    });
+
+    test('la barre de recherche n\'utilise pas la fusion (E1)', () => {
+        expect(ids({ expression: 'mercredi' }, EQ)).toEqual(['B']);
+    });
+});
