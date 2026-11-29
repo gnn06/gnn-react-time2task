@@ -207,30 +207,50 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         });
     }
 
-    // --- Filtrage par slot : cas cross-famille today + mercredi ---
+    // --- Filtrage par slot : fusion today (today et son weekday comparés comme un même slot) ---
 
-    test('filtrer par deux slots today et mercredi (cross-famille)', async ({ page }) => {
-        await ouvrirApp(page, 'mercredi');
-        const tToday    = uniqueTitle('slotf-today');
-        const tMercredi = uniqueTitle('slotf-mercredi');
-        const tJeudi    = uniqueTitle('slotf-jeudi'); // témoin, hors filtre
-        await tacheAvecCreneau(page, tToday, 'today');
-        await tacheAvecCreneau(page, tMercredi, WD('mercredi'));
-        await tacheAvecCreneau(page, tJeudi, WD('jeudi'));
+    // Trois tâches : today, mercredi (= today stocké) et jeudi (témoin hors filtre).
+    async function tachesTodayMercrediJeudi(page: Page) {
+        const t = { today: uniqueTitle('slotf-today'), mercredi: uniqueTitle('slotf-mercredi'), jeudi: uniqueTitle('slotf-jeudi') };
+        await tacheAvecCreneau(page, t.today, 'today');
+        await tacheAvecCreneau(page, t.mercredi, WD('mercredi'));
+        await tacheAvecCreneau(page, t.jeudi, WD('jeudi'));
         await page.reload();
         await waitForAppReady(page);
         await ouvrirVue(page, 'Tree');
+        return t;
+    }
 
-        // Filtre union sur les 2 familles du même jour réel : today (relatifPresent) + mercredi (relatifParent)
+    async function expectTodayEtMercrediSeuls(page: Page, t: { today: string, mercredi: string, jeudi: string }) {
+        // today et mercredi visibles (vue + task-list), jeudi absent des deux
+        await expect(page.getByText(t.today)).toBeVisible();
+        await expect(page.getByText(t.mercredi)).toBeVisible();
+        await expect(page.getByText(t.jeudi)).toHaveCount(0);
+        expect(await getTaskRowIndex(page, t.today)).toBeGreaterThanOrEqual(0);
+        expect(await getTaskRowIndex(page, t.mercredi)).toBeGreaterThanOrEqual(0);
+        expect(await getTaskRowIndex(page, t.jeudi)).toBe(-1);
+    }
+
+    test('fusion today — filtrer today montre aussi les tâches de son weekday (mercredi)', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        const t = await tachesTodayMercrediJeudi(page);
+
+        await filtrerParSlots(page, ['today']);
+
+        await expectTodayEtMercrediSeuls(page, t);
+    });
+
+    test('un seul créneau filtré — choisir mercredi après today remplace le filtre (fusion : today reste visible)', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        const t = await tachesTodayMercrediJeudi(page);
+
         await filtrerParSlots(page, ['today', WD('mercredi')]);
 
-        // today et mercredi restent visibles (vue + task-list), jeudi disparaît des deux
-        await expect(page.getByText(tToday)).toBeVisible();
-        await expect(page.getByText(tMercredi)).toBeVisible();
-        await expect(page.getByText(tJeudi)).toHaveCount(0);
-        expect(await getTaskRowIndex(page, tToday)).toBeGreaterThanOrEqual(0);
-        expect(await getTaskRowIndex(page, tMercredi)).toBeGreaterThanOrEqual(0);
-        expect(await getTaskRowIndex(page, tJeudi)).toBe(-1);
+        // une seule puce de filtre : mercredi a remplacé today
+        const bouton = page.getByRole('button', { name: 'filtre-créneau' });
+        await expect(bouton.locator('.MuiChip-root')).toHaveCount(1);
+        await expect(bouton).toContainText('this_week mercredi');
+        await expectTodayEtMercrediSeuls(page, t);
     });
 
     // --- Filtre créneau : une tâche multiple n'apparaît qu'au créneau filtré ---

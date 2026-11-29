@@ -1,4 +1,4 @@
-import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout } from './taskSlice';
+import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot } from './taskSlice';
 
 describe('userConfLoaded', () => {
     test('faux à l’initialisation', () => {
@@ -41,4 +41,30 @@ test('should select task', () => {
 test('should unselect task', () => {
     const result = reducer({ selectedTaskId: [ 'task1' ] }, selectTask('task1'));
     expect(result.selectedTaskId).not.toContain('task1')
+});
+
+describe('setFilterSlot — un seul créneau filtré à la fois (la fusion today couvre today + weekday)', () => {
+    const withSlots = (slots) => ({ currentFilter: { slots } });
+    const MARDI = 'this_month this_week mardi';
+    const JEUDI = 'this_month this_week jeudi';
+
+    test('aucun créneau : le créneau choisi devient le filtre', () => {
+        expect(reducer(withSlots([]), setFilterSlot(MARDI)).currentFilter.slots).toEqual([MARDI]);
+    });
+
+    test('un autre créneau choisi remplace le précédent (un seul au maximum)', () => {
+        expect(reducer(withSlots([MARDI]), setFilterSlot(JEUDI)).currentFilter.slots).toEqual([JEUDI]);
+    });
+
+    test('le même créneau rechoisi retire le filtre', () => {
+        expect(reducer(withSlots([MARDI]), setFilterSlot(MARDI)).currentFilter.slots).toEqual([]);
+    });
+
+    test.each([['vide', ''], ['null', null]])('valeur %s : retire le filtre', (_, value) => {
+        expect(reducer(withSlots([MARDI]), setFilterSlot(value)).currentFilter.slots).toEqual([]);
+    });
+
+    test('un ancien état à deux créneaux est ramené au créneau choisi', () => {
+        expect(reducer(withSlots([MARDI, 'today']), setFilterSlot(JEUDI)).currentFilter.slots).toEqual([JEUDI]);
+    });
 });

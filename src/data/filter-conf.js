@@ -1,7 +1,8 @@
 import { makeFilterExpr } from './filter-engine.js';
 
 const EMPTY_CONF = () => ({ expression: '', slots: [], genericFilters: {} });
-const SLOTS_MAX = 2;
+// Un seul créneau filtré à la fois (cf. setFilterSlot) : un ancien filtre persisté à deux créneaux garde le premier.
+const SLOTS_MAX = 1;
 
 /**
  * Extrait de currentFilter la partie persistable : expression, slots et genericFilters.
