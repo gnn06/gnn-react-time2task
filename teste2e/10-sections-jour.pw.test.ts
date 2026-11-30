@@ -8,6 +8,9 @@ import { waitForAppReady } from './helpers/api';
 // mockant GET /SnapDates (RLS interdit l'écriture) AVANT le chargement de la page. Slots ciblés
 // par data-slot-path ; cellules par data-testid lcell-<row>-<col> (liste) / tcell-<row>-<col>
 // (arbre). Hypothèse : le compte E2E ne porte pas de tâche non-E2E sur les weekdays testés.
+// Fusion today (cas nominal, activée par défaut) : today stocké un mercredi → today ≡ mercredi,
+// tomorrow ≡ jeudi ; une seule case par jour, intitulée « today/mercredi ». La liste garde la case
+// today, l'arbre la case mercredi. Un scénario dédié couvre la fusion désactivée.
 
 const WD = (day: string) => `this_month this_week ${day}`;
 
@@ -51,13 +54,14 @@ test.describe('Sections jour rollingDays / weekDays', () => {
 
     // --- Vue LISTE ---
 
-    test('liste, today mercredi — rollingDays et weekDays sur le present', async ({ page }) => {
+    test('liste, today mercredi — une seule case par jour fusionné', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
         await ouvrirVue(page, 'List');
 
-        await expect(page.getByTestId('lcell-rolling-jour-present').locator('[data-slot-path="today"]')).toBeVisible();
-        await expect(page.getByTestId('lcell-rolling-jour-future').locator('[data-slot-path="tomorrow"]')).toBeVisible();
-        await expect(page.getByTestId('lcell-weekdays-jour-present').locator(`[data-slot-path="${WD('mercredi')}"]`)).toBeVisible();
+        await expect(page.getByTestId('lcell-rolling-jour-present').locator('[data-slot-path="today"]')).toContainText('today/mercredi');
+        await expect(page.getByTestId('lcell-rolling-jour-future').locator('[data-slot-path="tomorrow"]')).toContainText('tomorrow/jeudi');
+        // mercredi/jeudi fusionnés avec today/tomorrow, aucun autre weekday porteur de tâche → pas de ligne weekDays
+        await expect(page.getByTestId('row-weekdays-jour')).toHaveCount(0);
     });
 
     test('liste, weekDays — seuls les jours Past/Future porteurs de tâche s\'affichent', async ({ page }) => {
@@ -73,24 +77,9 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         // mardi en Past, vendredi en Future
         await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tMardi);
         await expect(page.getByTestId('lcell-weekdays-jour-future').locator(`[data-slot-path="${WD('vendredi')}"]`)).toContainText(tVendredi);
-        // lundi (Past) et jeudi (Future) vides → masqués
+        // lundi (Past) vide → masqué ; jeudi (Future) fusionné avec tomorrow → absent
         await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD('lundi')}"]`)).toHaveCount(0);
         await expect(page.getByTestId('lcell-weekdays-jour-future').locator(`[data-slot-path="${WD('jeudi')}"]`)).toHaveCount(0);
-    });
-
-    test('liste, weekDays — le Present reste affiché même vide', async ({ page }) => {
-        await ouvrirApp(page, 'mercredi');
-        await ouvrirVue(page, 'List');
-
-        await expect(page.getByTestId('row-weekdays-jour')).toBeVisible();
-        await expect(page.getByTestId('lcell-weekdays-jour-present').locator(`[data-slot-path="${WD('mercredi')}"]`)).toBeVisible();
-        // Past et Future : aucun autre weekday (cellules vides)
-        for (const wd of ['lundi', 'mardi']) {
-            await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD(wd)}"]`)).toHaveCount(0);
-        }
-        for (const wd of ['jeudi', 'vendredi']) {
-            await expect(page.getByTestId('lcell-weekdays-jour-future').locator(`[data-slot-path="${WD(wd)}"]`)).toHaveCount(0);
-        }
     });
 
     test('liste, week-end — la ligne weekDays est omise, rollingDays reste', async ({ page }) => {
@@ -119,9 +108,8 @@ test.describe('Sections jour rollingDays / weekDays', () => {
 
     // --- Vue ARBRE ---
 
-    test('arbre, today mercredi — today/tomorrow alignés sous leur colonne', async ({ page }) => {
+    test('arbre, today mercredi — today et tomorrow rejoignent la case de leur weekday', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
-        // Le tree n'affiche rollingDays que s'il porte une tâche today/tomorrow.
         const tToday    = uniqueTitle('rd-today');
         const tTomorrow = uniqueTitle('rd-tomorrow');
         await tacheAvecCreneau(page, tToday, 'today');
@@ -130,14 +118,17 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         await waitForAppReady(page);
         await ouvrirVue(page, 'Tree');
 
-        // today aligné sous la colonne mercredi, tomorrow sous jeudi
-        await expect(page.getByTestId('tcell-rolling-jour-mercredi')).toContainText(tToday);
-        await expect(page.getByTestId('tcell-rolling-jour-jeudi')).toContainText(tTomorrow);
-        // rollingDays sous la semaine courante uniquement : une seule cellule today
-        await expect(page.getByTestId('tcell-rolling-jour-mercredi')).toHaveCount(1);
+        const mercredi = page.getByTestId('tcell-weekdays-jour-mercredi');
+        const jeudi    = page.getByTestId('tcell-weekdays-jour-jeudi');
+        await expect(mercredi).toContainText(tToday);
+        await expect(mercredi).toContainText('today/mercredi');
+        await expect(jeudi).toContainText(tTomorrow);
+        await expect(jeudi).toContainText('tomorrow/jeudi');
+        // today/tomorrow couverts par la fusion : pas de ligne rollingDays
+        await expect(page.locator('[data-testid^="tcell-rolling-jour-"]')).toHaveCount(0);
     });
 
-    test('arbre, tâche mixte (colonnes différentes) — sous son weekday et sous today', async ({ page }) => {
+    test('arbre, tâche mixte (jours différents) — dans la case de chacun de ses jours', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
         const tMixte = uniqueTitle('mixte-jeudi');
         await tacheAvecCreneau(page, tMixte, 'today jeudi');
@@ -145,12 +136,12 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         await waitForAppReady(page);
         await ouvrirVue(page, 'Tree');
 
-        // weekDays : sous la colonne jeudi ; rollingDays : dans la cellule today (colonne mercredi)
+        // today ≡ mercredi : la tâche est dans les cases mercredi et jeudi de la ligne weekDays
+        await expect(page.getByTestId('tcell-weekdays-jour-mercredi')).toContainText(tMixte);
         await expect(page.getByTestId('tcell-weekdays-jour-jeudi')).toContainText(tMixte);
-        await expect(page.getByTestId('tcell-rolling-jour-mercredi')).toContainText(tMixte);
     });
 
-    test('arbre, tâche mixte sur le même jour réel — familles non fusionnées', async ({ page }) => {
+    test('arbre, tâche mixte sur le même jour réel — une seule occurrence', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
         const tMixte = uniqueTitle('mixte-mercredi');
         await tacheAvecCreneau(page, tMixte, 'today mercredi');
@@ -158,12 +149,12 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         await waitForAppReady(page);
         await ouvrirVue(page, 'Tree');
 
-        // Les deux occurrences tombent dans la même colonne mercredi, sur deux lignes distinctes
+        // today ≡ mercredi : une seule case porte la tâche, celle de mercredi
         await expect(page.getByTestId('tcell-weekdays-jour-mercredi')).toContainText(tMixte);
-        await expect(page.getByTestId('tcell-rolling-jour-mercredi')).toContainText(tMixte);
+        await expect(page.locator('[data-slot-path]').filter({ hasText: tMixte })).toHaveCount(1);
     });
 
-    test('arbre, week-end — today et tomorrow empilés dans la colonne overflow', async ({ page }) => {
+    test('arbre, week-end — today et tomorrow empilés dans la colonne overflow (pas de fusion)', async ({ page }) => {
         await ouvrirApp(page, 'samedi');
         const tToday    = uniqueTitle('of-today');
         const tTomorrow = uniqueTitle('of-tomorrow');
@@ -185,25 +176,26 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         test(`${vue.toLowerCase()}, vérité unique — le filtre statut masque la tâche dans la vue`, async ({ page }) => {
             await ouvrirApp(page, 'mercredi');
             const tMardi = uniqueTitle('vu-mardi'); // passera "en cours"
-            const tJeudi = uniqueTitle('vu-jeudi'); // reste "A faire"
+            // vendredi et non jeudi : avec la fusion today (today = mercredi), jeudi rejoint tomorrow en liste
+            const tVendredi = uniqueTitle('vu-vendredi'); // reste "A faire"
             await creerTache(page, tMardi);
             await affecterCreneau(page, tMardi, WD('mardi'));
             await setInlineStatus(page, tMardi, 'en cours');
-            await creerTache(page, tJeudi);
-            await affecterCreneau(page, tJeudi, WD('jeudi'));
+            await creerTache(page, tVendredi);
+            await affecterCreneau(page, tVendredi, WD('vendredi'));
             await ouvrirVue(page, vue);
 
             // Avant filtre : les deux tâches sont visibles dans la vue
             await expect(page.locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tMardi);
-            await expect(page.locator(`[data-slot-path="${WD('jeudi')}"]`)).toContainText(tJeudi);
+            await expect(page.locator(`[data-slot-path="${WD('vendredi')}"]`)).toContainText(tVendredi);
 
             await filtrerParStatut(page, 'en cours');
 
-            // Après filtre : mardi reste (vue + liste des tâches), jeudi disparaît des deux
+            // Après filtre : mardi reste (vue + liste des tâches), vendredi disparaît des deux
             await expect(page.locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tMardi);
-            await expect(page.getByText(tJeudi)).toHaveCount(0);
+            await expect(page.getByText(tVendredi)).toHaveCount(0);
             expect(await getTaskRowIndex(page, tMardi)).toBeGreaterThanOrEqual(0);
-            expect(await getTaskRowIndex(page, tJeudi)).toBe(-1);
+            expect(await getTaskRowIndex(page, tVendredi)).toBe(-1);
         });
     }
 
@@ -277,6 +269,40 @@ test.describe('Sections jour rollingDays / weekDays', () => {
 
         // La tâche reste visible dans la liste des tâches (le filtre décide seul de sa présence)
         expect(await getTaskRowIndex(page, titre)).toBeGreaterThanOrEqual(0);
+    });
+
+    // --- Fusion today désactivée : retour aux familles séparées (scénario léger) ---
+
+    test('fusion désactivée — today et mercredi retrouvent chacun leur case', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        const tToday    = uniqueTitle('nf-today');
+        const tMercredi = uniqueTitle('nf-mercredi');
+        await tacheAvecCreneau(page, tToday, 'today');
+        await tacheAvecCreneau(page, tMercredi, 'this_week mercredi');
+        await page.reload();
+        await waitForAppReady(page);
+        await ouvrirVue(page, 'List');
+
+        const interrupteur = page.getByLabel('merge-today-switch');
+        await expect(interrupteur).toBeChecked();
+        await interrupteur.click();
+        await expect(interrupteur).not.toBeChecked();
+
+        // Liste : mercredi revient au Present de weekDays ; today ne garde que sa tâche, sous son seul titre
+        await expect(page.getByTestId('lcell-weekdays-jour-present').locator(`[data-slot-path="${WD('mercredi')}"]`)).toContainText(tMercredi);
+        const today = page.getByTestId('lcell-rolling-jour-present').locator('[data-slot-path="today"]');
+        await expect(today).toContainText(tToday);
+        await expect(today).not.toContainText(tMercredi);
+        await expect(today).not.toContainText('today/mercredi');
+
+        // Arbre : la ligne rollingDays réapparaît, today sous la colonne mercredi
+        await ouvrirVue(page, 'Tree');
+        await expect(page.getByTestId('tcell-rolling-jour-mercredi')).toContainText(tToday);
+
+        // Le réglage est persisté
+        await page.reload();
+        await waitForAppReady(page);
+        await expect(page.getByLabel('merge-today-switch')).not.toBeChecked();
     });
 
     // --- Bubbling : réduire le niveau max fait remonter la tâche (elle reste visible) ---

@@ -84,24 +84,25 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
   # --- Vérité unique : le filtre courant pilote AUSSI la vue (SlotPanel ≡ TaskPanel) ---
   # Un filtre étranger aux créneaux (statut) doit réduire le contenu de la vue comme
   # celui de la liste des tâches : les deux panneaux affichent le même ensemble.
+  # vendredi plutôt que jeudi : avec la fusion today (today = mercredi), jeudi rejoint tomorrow en liste.
 
   Scénario: Liste, vérité unique — le filtre statut masque la tâche dans la vue
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche "en cours" est affectée au créneau "mardi"
-    Et qu'une tâche "à faire" est affectée au créneau "jeudi"
+    Et qu'une tâche "à faire" est affectée au créneau "vendredi"
     Et que je suis en vue liste
     Quand je filtre sur le statut "en cours"
     Alors la tâche "mardi" reste visible dans la vue et dans la liste des tâches
-    Et la tâche "jeudi" disparaît de la vue et de la liste des tâches
+    Et la tâche "vendredi" disparaît de la vue et de la liste des tâches
 
   Scénario: Arbre, vérité unique — le filtre statut masque la tâche dans la vue
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche "en cours" est affectée au créneau "mardi"
-    Et qu'une tâche "à faire" est affectée au créneau "jeudi"
+    Et qu'une tâche "à faire" est affectée au créneau "vendredi"
     Et que je suis en vue arbre
     Quand je filtre sur le statut "en cours"
     Alors la tâche "mardi" reste visible dans la vue et dans la liste des tâches
-    Et la tâche "jeudi" disparaît de la vue et de la liste des tâches
+    Et la tâche "vendredi" disparaît de la vue et de la liste des tâches
 
   # --- Filtrage par slot avec la fusion today ---
   # Un seul créneau filtré à la fois. Avec la fusion, today et son weekday (mercredi) sont
