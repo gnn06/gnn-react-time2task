@@ -160,4 +160,17 @@ describe('SlotPanel', () => {
             'list'
         );
     });
+
+    it('interrupteur « Fusion today » : coché par défaut, le basculer désactive la fusion et sauvegarde la conf', async () => {
+        await testConfigurationChange(
+            () => screen.getByLabelText('merge-today-switch'),
+            async (element) => {
+                expect(element).toBeChecked();
+                await userEvent.click(element);
+            },
+            'mergeToday',
+            false
+        );
+        expect(screen.getByLabelText('merge-today-switch')).not.toBeChecked();
+    });
 });

@@ -48,6 +48,24 @@ describe('restoreViewConfThunk', () => {
         expect(store.getState().tasks.slotViewFilterConf).toEqual(conf);
     });
 
+    it('conf ancienne sans mergeToday : fusion activée, champs manquants complétés par DEFAULT_CONF', async () => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { view: 'list', levelMaxIncluded: 3 } }));
+        expect(store.getState().tasks.slotViewFilterConf).toEqual({ ...DEFAULT_CONF, view: 'list', levelMaxIncluded: 3, mergeToday: true });
+    });
+
+    it('mergeToday à false est conservé', async () => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { ...DEFAULT_CONF, mergeToday: false } }));
+        expect(store.getState().tasks.slotViewFilterConf.mergeToday).toBe(false);
+    });
+
+    it.each([['chaîne', 'non'], ['nombre', 0], ['null', null]])('mergeToday invalide (%s) : traité comme absent, fusion activée', async (_, value) => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { ...DEFAULT_CONF, mergeToday: value } }));
+        expect(store.getState().tasks.slotViewFilterConf.mergeToday).toBe(true);
+    });
+
     it.each([['null', null], ['undefined', undefined]])('ne change rien sans valeur persistée (%s)', async (_, value) => {
         const store = makeStore();
         const before = store.getState().tasks.slotViewFilterConf;

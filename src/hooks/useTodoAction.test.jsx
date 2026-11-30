@@ -20,6 +20,7 @@ vi.mock('../data/task', () => ({
 
 import { useGetTasksQuery, useUpdateTaskMutation, useGetSnapDatesQuery } from '../features/apiSlice';
 import { filterSlotExpr } from '../data/task';
+import { DEFAULT_CONF } from '../data/slot-view';
 
 // Mock du store Redux
 const createMockStore = (initialState = {}) => {
@@ -32,6 +33,8 @@ const createMockStore = (initialState = {}) => {
         user: { id: 'user123' },
         currentActivity: 'activity1',
         currentFilter: 'this_week',
+        // conf de vue complète : porte le réglage de fusion today (mergeToday, activé par défaut)
+        slotViewFilterConf: DEFAULT_CONF,
         ...initialState.tasks,
       },
     },

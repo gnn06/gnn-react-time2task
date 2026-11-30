@@ -1,5 +1,6 @@
 import { setSlotViewFilterConf } from "./taskSlice";
 import { apiSlice } from './apiSlice';
+import { DEFAULT_CONF } from '../data/slot-view';
 
 export const VIEW_CONF_KEY = 'slotviewconf';
 
@@ -31,6 +32,10 @@ export const saveUserConfThunk = () => async (dispatch, getState) => {
 export const restoreViewConfThunk = (value) => async (dispatch) => {
   if (!value) return;
   // La valeur persistée est { slotViewFilterConf: {...} }, on extrait la configuration
-  const conf = value.slotViewFilterConf || value;
+  const saved = value.slotViewFilterConf || value;
+  // Une conf enregistrée avant l'ajout d'un champ est complétée par la conf par défaut (ex. mergeToday) ;
+  // un mergeToday non booléen est traité comme absent.
+  const conf = { ...DEFAULT_CONF, ...saved };
+  if (typeof conf.mergeToday !== 'boolean') conf.mergeToday = DEFAULT_CONF.mergeToday;
   dispatch(setSlotViewFilterConf({conf}));
 };

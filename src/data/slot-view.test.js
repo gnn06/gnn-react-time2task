@@ -2113,3 +2113,8 @@ describe('slotViewListSelection — option B : tous les weekdays visibles (plus 
         expect(thisWeek.inner.some(s => s.id === 'vendredi')).toBe(true);
     });
 });
+describe('DEFAULT_CONF — fusion today (étape 5)', () => {
+    test('fusion activée par défaut', () => {
+        expect(DEFAULT_CONF.mergeToday).toBe(true);
+    });
+});

@@ -21,7 +21,8 @@ interface SlotViewConf {
     levelMaxIncluded: number | null,
     remove: string[],
     collapse: string[],
-    view: "tree" | "list"
+    view: "tree" | "list",
+    mergeToday?: boolean
 }
 
 export const DEFAULT_CONF:SlotViewConf = {
@@ -33,7 +34,9 @@ export const DEFAULT_CONF:SlotViewConf = {
     remove: [],
     levelMin: null,
     levelMaxIncluded: null,
-    view: "tree"
+    view: "tree",
+    // Fusion today (étape 5) : today/tomorrow fusionnés avec leur weekday, au filtre créneau et à l'affichage.
+    mergeToday: true
 }
 
 interface Slot {

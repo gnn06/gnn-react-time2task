@@ -1,4 +1,4 @@
-import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot } from './taskSlice';
+import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
 
 describe('userConfLoaded', () => {
     test('faux à l’initialisation', () => {
@@ -66,5 +66,13 @@ describe('setFilterSlot — un seul créneau filtré à la fois (la fusion today
 
     test('un ancien état à deux créneaux est ramené au créneau choisi', () => {
         expect(reducer(withSlots([MARDI, 'today']), setFilterSlot(JEUDI)).currentFilter.slots).toEqual([JEUDI]);
+    });
+});
+
+describe('setSlotViewFilterConfMergeToday — réglage de la fusion today', () => {
+    test('met à jour le seul champ mergeToday de la conf de vue', () => {
+        const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
+        const after = reducer(undefined, setSlotViewFilterConfMergeToday({ mergeToday: false })).slotViewFilterConf;
+        expect(after).toEqual({ ...before, mergeToday: false });
     });
 });
