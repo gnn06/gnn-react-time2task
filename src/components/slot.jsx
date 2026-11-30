@@ -17,7 +17,10 @@ import { getDate } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
 import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
-export default function Slot({slot, tasks}) {
+// mergeDays : TEMPORAIRE (fusion today, étapes 3-4) — la vue qui a retiré ses cases en double applique la table de
+// fusion au placement. Activé par la liste à l'étape 3, par l'arbre à l'étape 4 ; la prop sera alors retirée et la
+// table toujours appliquée (vide sans fusion).
+export default function Slot({slot, tasks, mergeDays = false}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
@@ -35,7 +38,7 @@ export default function Slot({slot, tasks}) {
     // restreint l'ensemble en amont (vérité unique), donc pas de gating par slot ici.
     // TEMPORAIRE : includeRepeat=false → chaque tâche répétée n'apparaît qu'une fois.
     // Filtre créneau actif : une tâche multiple n'apparaît qu'aux slots du créneau filtré.
-    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false), slot, filterPaths, dayEquivalence);
+    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false, mergeDays ? dayEquivalence : undefined), slot, filterPaths, dayEquivalence);
 
     // need to reorder tasks byb order because task order is affected by multi slots
     tasksInSlot = tasksInSlot.sort((a, b) => {

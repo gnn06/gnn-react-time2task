@@ -118,12 +118,16 @@ export function filterSlotExpr(tasks, filter, dayEquivalence = undefined) {
  * @returns [tasks filtered]
  * public, used by slot.jsx 
  */
-export function findTaskBySlotExpr(tasks, slot, includeRepeat = true) {
+/**
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative : appliquée au slot et à ses
+ *   inner, une tâche today se place dans la case de son weekday (et inversement) et quitte les cases parentes
+ */
+export function findTaskBySlotExpr(tasks, slot, includeRepeat = true, dayEquivalence = undefined) {
     // function (this_week vendredi, (this_week, this_week mercredi)) => true
     
-    let result = tasks.filter(task => isSlotEqualOrInclude(task.slotExpr, slot.path, includeRepeat));
+    let result = tasks.filter(task => isSlotEqualOrInclude(task.slotExpr, slot.path, includeRepeat, dayEquivalence));
     if (slot.inner !== undefined) {
-        _.remove(result, task => slot.inner.some(innerSlot => isSlotEqualOrInclude(task.slotExpr, innerSlot.path, includeRepeat)));
+        _.remove(result, task => slot.inner.some(innerSlot => isSlotEqualOrInclude(task.slotExpr, innerSlot.path, includeRepeat, dayEquivalence)));
     }
     return result;
 }

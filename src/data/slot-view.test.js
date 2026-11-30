@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotFind, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewList, slotViewPicker, transPathToConf, slotHasImpreciseIcon, truncatePathAtAnchorDay, getRollingDayColumnId, slotViewTreeSelection, slotViewListDaySections, slotViewListSelection } from "./slot-view";
+import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotFind, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewList, slotViewPicker, transPathToConf, slotHasImpreciseIcon, truncatePathAtAnchorDay, getRollingDayColumnId, slotViewTreeSelection, slotViewListDaySections, slotViewListSelection, daySlotIdsHiddenByFusion } from "./slot-view";
 import { getSlotsForRow, getHourSlotsForRow } from "./slot-view";
 import { getSlotIdLevel } from "./slot-id";
 
@@ -2026,6 +2026,51 @@ describe('slotViewListDaySections — 2 sections rollingDays / weekDays (vue lis
         const { rolling, weekday } = slotViewListDaySections('mercredi', null);
         expect(rolling.present.inner.map(s => s.id)).toEqual(['matin', 'aprem']);
         expect(weekday.present.inner.map(s => s.id)).toEqual(['matin', 'aprem']);
+    });
+});
+
+describe('daySlotIdsHiddenByFusion — cases retirées par la fusion today (étapes 3-4)', () => {
+    const WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    test('rollingDays conservée : retire les weekdays équivalents', () => {
+        expect(daySlotIdsHiddenByFusion(WED, 'rollingDays')).toEqual(['mercredi', 'jeudi']);
+    });
+    test('weekDays conservée : retire les jours roulants équivalents', () => {
+        expect(daySlotIdsHiddenByFusion(WED, 'weekDays')).toEqual(['today', 'tomorrow']);
+    });
+    test('vendredi (table partielle) : seul le jour couvert est retiré', () => {
+        expect(daySlotIdsHiddenByFusion({ today: 'vendredi' }, 'rollingDays')).toEqual(['vendredi']);
+        expect(daySlotIdsHiddenByFusion({ today: 'vendredi' }, 'weekDays')).toEqual(['today']);
+    });
+    test('table vide ou absente : rien n\'est retiré', () => {
+        expect(daySlotIdsHiddenByFusion({}, 'rollingDays')).toEqual([]);
+        expect(daySlotIdsHiddenByFusion(undefined, 'weekDays')).toEqual([]);
+    });
+});
+
+describe('slotViewListDaySections — fusion today (rollingDays conservée)', () => {
+    test('marqueur d\'imprécision non affecté : la case today (qui reçoit mercredi) ne le porte pas', () => {
+        expect(slotHasImpreciseIcon('today', 3)).toBe(false);
+        expect(slotHasImpreciseIcon('today matin', 4)).toBe(false);
+    });
+
+    test('today=mercredi : present weekDays retiré, jeudi retiré du future', () => {
+        const { rolling, weekday } = slotViewListDaySections('mercredi', null, { today: 'mercredi', tomorrow: 'jeudi' });
+        expect(weekday.present).toBeNull();
+        expect(weekday.future.map(s => s.id)).toEqual(['vendredi']);
+        expect(weekday.past.map(s => s.id)).toEqual(['mardi', 'lundi']);
+        expect(rolling.present.id).toBe('today');
+        expect(rolling.future.id).toBe('tomorrow');
+    });
+    test('today=vendredi : seul vendredi (present) est retiré', () => {
+        const { weekday } = slotViewListDaySections('vendredi', null, { today: 'vendredi' });
+        expect(weekday.present).toBeNull();
+        expect(weekday.past.map(s => s.id)).toEqual(['jeudi', 'mercredi', 'mardi', 'lundi']);
+    });
+    test('week-end (table vide) : sections inchangées', () => {
+        expect(slotViewListDaySections('samedi', null, {})).toEqual(slotViewListDaySections('samedi'));
+    });
+    test('table vide en semaine : sections inchangées', () => {
+        expect(slotViewListDaySections('mercredi', 4, {})).toEqual(slotViewListDaySections('mercredi', 4));
     });
 });
 

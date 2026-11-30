@@ -20,9 +20,9 @@ vi.mock('../features/apiSlice', async (importOriginal) => ({
 
 import Slot from './slot';
 
-const renderSlot = (slot) => render(
+const renderSlot = (slot, tasks = [], props = {}) => render(
     <Provider store={configureTestStorePreloaded({ user: { id: 12 } })}>
-        <DndContext><Slot slot={slot} tasks={[]} /></DndContext>
+        <DndContext><Slot slot={slot} tasks={tasks} {...props} /></DndContext>
     </Provider>
 );
 
@@ -46,5 +46,26 @@ describe('Slot — date dans l\'infobulle du titre', () => {
     test('niveau heure : aucune date', () => {
         renderSlot({ id: 'matin', path: 'this_month next_week mardi matin', inner: [] });
         expect(screen.queryByLabelText(/\d{4}-\d{2}/)).not.toBeInTheDocument();
+    });
+});
+
+// today stocké = vendredi 2025-01-03 → table de fusion { today: 'vendredi' }
+describe('Slot — fusion today (prop mergeDays)', () => {
+    const TASKS = [
+        { id: 1, title: 'tache-today', slotExpr: 'today', order: 1 },
+        { id: 2, title: 'tache-vendredi', slotExpr: 'this_week vendredi', order: 2 },
+    ];
+    const TODAY = { id: 'today', path: 'today', inner: [] };
+
+    test('mergeDays : la case today reçoit aussi les tâches de son weekday équivalent', () => {
+        renderSlot(TODAY, TASKS, { mergeDays: true });
+        expect(screen.getByText('tache-today')).toBeInTheDocument();
+        expect(screen.getByText('tache-vendredi')).toBeInTheDocument();
+    });
+
+    test('sans mergeDays : familles séparées (vue arbre jusqu\'à l\'étape 4)', () => {
+        renderSlot(TODAY, TASKS);
+        expect(screen.getByText('tache-today')).toBeInTheDocument();
+        expect(screen.queryByText('tache-vendredi')).not.toBeInTheDocument();
     });
 });

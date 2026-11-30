@@ -6,8 +6,8 @@ import { render, screen, cleanup } from '@testing-library/react';
 // cellules week-end, lignes heure conditionnelles). Le placement des tâches (bubbling)
 // est couvert au niveau data (slot-view.test.js, task.test.js).
 vi.mock('./slot', () => ({
-    default: ({ slot }) => (
-        <span data-testid="slot" data-path={slot.path} data-inner={(slot.inner ?? []).map(s => s.id).join(',')}>
+    default: ({ slot, mergeDays }) => (
+        <span data-testid="slot" data-path={slot.path} data-inner={(slot.inner ?? []).map(s => s.id).join(',')} data-merge={mergeDays ? 'true' : 'false'}>
             {slot.path}
         </span>
     )
@@ -260,5 +260,53 @@ describe('SlotViewList — weekDays (secondaire) : slots Past/Future masqués sa
         render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_SAT} />);
         expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         expect(screen.queryByText(/weekDays/)).not.toBeInTheDocument();
+    });
+});
+
+describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () => {
+    const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+
+    test('sans tâche : ni case mercredi ni jeudi, ligne weekDays omise (plus de Present forcé)', () => {
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        const p = paths();
+        expect(p).toContain('today');
+        expect(p).toContain('tomorrow');
+        expect(p).not.toContain('this_month this_week mercredi');
+        expect(rowKeys()).not.toContain('weekdays-jour');
+    });
+
+    test('tâches sur mercredi, mercredi matin et jeudi : aucune case weekday, pas de ligne weekHours', () => {
+        const tasks = [
+            { id: 1, slotExpr: 'this_week mercredi' },
+            { id: 2, slotExpr: 'this_week mercredi matin' },
+            { id: 3, slotExpr: 'this_week jeudi' },
+        ];
+        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        const p = paths();
+        expect(p).not.toContain('this_month this_week mercredi');
+        expect(p).not.toContain('this_month this_week jeudi');
+        expect(rowKeys()).not.toContain('weekdays-jour');
+        expect(rowKeys()).not.toContain('weekdays-heure');
+        expect(rowKeys()).toContain('rolling-heure');
+    });
+
+    test('tâche sur un jour restant (lundi) : ligne weekDays affichée avec lundi seul, en Past', () => {
+        render(<SlotViewList tasks={[{ id: 1, slotExpr: 'this_week lundi' }]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        expect(rowKeys()).toContain('weekdays-jour');
+        expect(screen.getByTestId('lcell-weekdays-jour-past').textContent).toBe('this_month this_week lundi');
+        expect(screen.getByTestId('lcell-weekdays-jour-present').textContent).toBe('');
+        expect(screen.getByTestId('lcell-weekdays-jour-future').textContent).toBe('');
+    });
+
+    test('toutes les cases de la liste appliquent l\'équivalence (mergeDays), y compris Semaine et Mois', () => {
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        const merges = screen.getAllByTestId('slot').map(el => el.getAttribute('data-merge'));
+        expect(merges.every(m => m === 'true')).toBe(true);
+    });
+
+    test('table vide (week-end) : affichage inchangé', () => {
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={{}} />);
+        expect(paths()).toContain('this_month this_week mercredi');
+        expect(rowKeys()).toContain('weekdays-jour');
     });
 });

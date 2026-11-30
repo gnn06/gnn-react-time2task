@@ -26,11 +26,13 @@ const LIST_COLS = ['past', 'present', 'future'];
 
 // Contenu d'une cellule : plusieurs slots empilés (Future des niveaux absolus), un slot
 // unique, ou rien (colonne Past des lignes rolling/weekDays, cellule week-end vide).
+// Fusion today (L3) : toutes les cases de la liste appliquent la table (mergeDays), pour que le bubbling exclue
+// des cases parentes les tâches captées par l'équivalence.
 function cellContent(cell, tasks) {
     if (Array.isArray(cell)) {
-        return cell.map((s, i) => <div key={i} className={i > 0 ? "mt-2" : ""}><Slot slot={s} tasks={tasks} /></div>);
+        return cell.map((s, i) => <div key={i} className={i > 0 ? "mt-2" : ""}><Slot slot={s} tasks={tasks} mergeDays /></div>);
     }
-    return cell ? <Slot slot={cell} tasks={tasks} /> : null;
+    return cell ? <Slot slot={cell} tasks={tasks} mergeDays /> : null;
 }
 
 // filterSlots : chemins du filtre créneau actif. Même règle de placement que Slot : une case ne compte
@@ -58,7 +60,9 @@ export default function SlotViewList({ tasks, conf, snapDates, filterSlots, dayE
     // tomorrow → Future (une cellule = un slot). weekDays : today → Present, jours après today
     // → Future (empilés), avant today → Past (empilés). Chaque weekday a sa case, aucun ne
     // remonte à this_week.
-    const { rolling, weekday } = slotViewListDaySections(currentWeekday, maxLevel);
+    // Fusion today (étape 3, rollingDays conservée) : les weekdays équivalents à today/tomorrow sont retirés,
+    // leurs tâches se placent dans today/tomorrow par l'équivalence.
+    const { rolling, weekday } = slotViewListDaySections(currentWeekday, maxLevel, dayEquivalence);
     const showDay = !maxLevel || maxLevel >= 3;
     const showHour = !maxLevel || maxLevel >= 4;
 
@@ -66,7 +70,8 @@ export default function SlotViewList({ tasks, conf, snapDates, filterSlots, dayE
     // que s'il porte une tâche (le present reste toujours affiché, aligné verticalement sur le
     // today de rollingDays). Symétrique de la ligne heure secondaire (weekHours) et cohérent
     // avec rollingDays (principal), qui n'a aucune cellule Past. rollingDays reste inconditionnel.
-    const tasksPlacedIn = (slot) => keepTasksOnFilteredSlot(findTaskBySlotExpr(allListTasks, slot, false), slot, filterSlots, dayEquivalence);
+    // Sous fusion, le present est retiré : la ligne n'apparaît que si un jour Past/Future porte une tâche (L5).
+    const tasksPlacedIn = (slot) => keepTasksOnFilteredSlot(findTaskBySlotExpr(allListTasks, slot, false, dayEquivalence), slot, filterSlots, dayEquivalence);
     const keepIfHasTask = (slots) => slots.filter(s => tasksPlacedIn(s).length > 0);
     const weekdayPast = keepIfHasTask(weekday.past);
     const weekdayFuture = keepIfHasTask(weekday.future);

@@ -449,6 +449,29 @@ function partitionWeekdays(currentWeekday: string | null): { past: Slot[], prese
     return { past, present, future };
 }
 
+/** Table de fusion today (cf. getDayEquivalence) : jour roulant → weekday, ex. { today: 'mercredi', tomorrow: 'jeudi' }. */
+type DayEquivalence = Record<string, string>;
+
+/**
+ * Ids des cases jour à retirer quand la fusion today est effective : la famille non conservée perd les jours
+ * couverts par la table (weekdays équivalents si rollingDays est conservée, today/tomorrow si weekDays l'est).
+ * Table vide ou absente (week-end, dates incohérentes, fusion désactivée) : rien.
+ */
+export function daySlotIdsHiddenByFusion(dayEquivalence: DayEquivalence | undefined, keptFamily: 'rollingDays' | 'weekDays'): string[] {
+    const table = dayEquivalence ?? {};
+    return keptFamily === 'rollingDays' ? Object.values(table) : Object.keys(table);
+}
+
+function withoutDays(sections: { past: Slot[], present: Slot | null, future: Slot[] }, hiddenIds: string[]) {
+    if (hiddenIds.length === 0) return sections;
+    const keep = (s: Slot) => !hiddenIds.includes(s.id);
+    return {
+        past: sections.past.filter(keep),
+        present: sections.present && keep(sections.present) ? sections.present : null,
+        future: sections.future.filter(keep),
+    };
+}
+
 /**
  * Sections du niveau jour de la vue list, alignées sur l'axe Past/Present/Future :
  * - rolling : today (present) / tomorrow (future), chacun avec matin/aprem.
@@ -465,11 +488,12 @@ function partitionWeekdays(currentWeekday: string | null): { past: Slot[], prese
  * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates))
  * @param maxLevel conf.levelMaxIncluded ; falsy = pas de restriction
  */
-export function slotViewListDaySections(currentWeekday: string | null, maxLevel?: number | null): ListDaySections {
+export function slotViewListDaySections(currentWeekday: string | null, maxLevel?: number | null, dayEquivalence?: DayEquivalence): ListDaySections {
     const [today, tomorrow] = relativePresentDayPickerSlots();
     // tomorrow (Future) perd son inner matin/aprem : seul today (Present) alimente la ligne
     // heure, symétrique au traitement des weekDays past/future (cf. partitionWeekdays).
-    const weekday = partitionWeekdays(currentWeekday);
+    // Fusion today (L2) : la liste conserve rollingDays, les weekdays équivalents sont retirés.
+    const weekday = withoutDays(partitionWeekdays(currentWeekday), daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays'));
     // Colonne Past affichée de bas en haut : le plus récent en haut, le plus ancien en bas
     // (miroir de la colonne Future, qui reste en ordre calendaire). Ne concerne que Past.
     const sections = {
