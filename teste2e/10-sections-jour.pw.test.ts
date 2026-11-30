@@ -33,9 +33,12 @@ async function setNiveauMax(page: Page, label: 'Month' | 'Week' | 'Day' | 'Hour'
 
 test.describe('Sections jour rollingDays / weekDays', () => {
 
-    // les filtres posés dans l'UI sont persistés : repartir sans filtre
+    // les filtres posés dans l'UI sont persistés : repartir sans filtre. Les tâches E2E laissées par
+    // d'autres fichiers (ex. 07-gestion-creneaux, sur mardi) occuperaient les weekdays testés : on les
+    // supprime aussi avant chaque test, pas seulement après.
     test.beforeEach(async () => {
         await resetFilterConf();
+        await deleteE2ETasks();
     });
 
     // Isolation : les tâches créées polluent l'occupation des slots des tests suivants ;
