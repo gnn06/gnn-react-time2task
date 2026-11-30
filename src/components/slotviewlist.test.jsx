@@ -6,8 +6,8 @@ import { render, screen, cleanup } from '@testing-library/react';
 // cellules week-end, lignes heure conditionnelles). Le placement des tâches (bubbling)
 // est couvert au niveau data (slot-view.test.js, task.test.js).
 vi.mock('./slot', () => ({
-    default: ({ slot, mergeDays }) => (
-        <span data-testid="slot" data-path={slot.path} data-inner={(slot.inner ?? []).map(s => s.id).join(',')} data-merge={mergeDays ? 'true' : 'false'}>
+    default: ({ slot }) => (
+        <span data-testid="slot" data-path={slot.path} data-inner={(slot.inner ?? []).map(s => s.id).join(',')}>
             {slot.path}
         </span>
     )
@@ -296,12 +296,6 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
         expect(screen.getByTestId('lcell-weekdays-jour-past').textContent).toBe('this_month this_week lundi');
         expect(screen.getByTestId('lcell-weekdays-jour-present').textContent).toBe('');
         expect(screen.getByTestId('lcell-weekdays-jour-future').textContent).toBe('');
-    });
-
-    test('toutes les cases de la liste appliquent l\'équivalence (mergeDays), y compris Semaine et Mois', () => {
-        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
-        const merges = screen.getAllByTestId('slot').map(el => el.getAttribute('data-merge'));
-        expect(merges.every(m => m === 'true')).toBe(true);
     });
 
     test('table vide (week-end) : affichage inchangé', () => {

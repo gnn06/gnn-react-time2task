@@ -384,13 +384,17 @@ export function getRollingDayColumnId(dayId: string, currentWeekdayId: string): 
 // rollingDays (today/tomorrow sont ancrés au présent).
 export const CURRENT_WEEK_PATH = "this_month this_week";
 
-/** Injecte today/tomorrow (avec matin/aprem) sous le seul nœud de la semaine courante. */
-function injectRollingUnderCurrentWeek(slots: Slot[]): Slot[] {
+/**
+ * Injecte today/tomorrow (avec matin/aprem) sous le seul nœud de la semaine courante, sauf les jours retirés
+ * par la fusion today (hiddenIds).
+ */
+function injectRollingUnderCurrentWeek(slots: Slot[], hiddenIds: string[] = []): Slot[] {
     return slots.map(slot => {
         if (slot.path === CURRENT_WEEK_PATH) {
-            return { ...slot, inner: [...relativePresentDayPickerSlots(), ...(slot.inner ?? [])] };
+            const rolling = relativePresentDayPickerSlots().filter(s => !hiddenIds.includes(s.id));
+            return { ...slot, inner: [...rolling, ...(slot.inner ?? [])] };
         }
-        return { ...slot, inner: injectRollingUnderCurrentWeek(slot.inner ?? []) };
+        return { ...slot, inner: injectRollingUnderCurrentWeek(slot.inner ?? [], hiddenIds) };
     });
 }
 
@@ -401,11 +405,13 @@ function injectRollingUnderCurrentWeek(slots: Slot[]): Slot[] {
  * section séparée, alignée. Respecte levelMaxIncluded : pas d'injection sous le niveau
  * jour (3), pas de matin/aprem si le max s'arrête au jour.
  */
-export function slotViewTreeSelection(conf: SlotViewConf, paths: string[][]): Slot[] {
+export function slotViewTreeSelection(conf: SlotViewConf, paths: string[][], dayEquivalence?: DayEquivalence): Slot[] {
     const base = slotViewFilterSelection(conf, paths);
     const max = conf.levelMaxIncluded;
     if (max && max < 3) return base; // pas de niveau jour affiché → pas de rollingDays
-    const injected = injectRollingUnderCurrentWeek(base);
+    // Fusion today (T2, weekDays conservée) : today/tomorrow couverts par la table ne sont pas injectés,
+    // leurs tâches se placent dans la case weekday équivalente.
+    const injected = injectRollingUnderCurrentWeek(base, daySlotIdsHiddenByFusion(dayEquivalence, 'weekDays'));
     return max ? stripInnerAtMaxLevel(injected, max) : injected;
 }
 

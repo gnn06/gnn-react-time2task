@@ -1413,6 +1413,12 @@ describe('findTaskBySlotExpr — fusion today (table d\'équivalence)', () => {
         ] };
         expect(findTaskBySlotExpr(tasks, week, false, EQ)).toEqual([]);
     });
+    it('tâche décalée (tomorrow + 1, D6) : sans équivalence, elle remonte à this_week quand tomorrow est retiré (option b)', () => {
+        const shifted = { id: 'f', slotExpr: 'tomorrow + 1' };
+        const weekFused = { id: 'this_week', path: 'this_month this_week', inner: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']
+            .map(d => ({ id: d, path: `this_month this_week ${d}`, inner: [] })) };
+        expect(ids(findTaskBySlotExpr([shifted], weekFused, false, EQ))).toEqual(['f']);
+    });
     it('sans table : comportement inchangé (familles séparées)', () => {
         const today = { id: 'today', path: 'today', inner: hours('today') };
         expect(ids(findTaskBySlotExpr(tasks, today, false))).toEqual(['a']);

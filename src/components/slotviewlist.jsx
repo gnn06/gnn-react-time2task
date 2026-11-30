@@ -26,13 +26,11 @@ const LIST_COLS = ['past', 'present', 'future'];
 
 // Contenu d'une cellule : plusieurs slots empilés (Future des niveaux absolus), un slot
 // unique, ou rien (colonne Past des lignes rolling/weekDays, cellule week-end vide).
-// Fusion today (L3) : toutes les cases de la liste appliquent la table (mergeDays), pour que le bubbling exclue
-// des cases parentes les tâches captées par l'équivalence.
 function cellContent(cell, tasks) {
     if (Array.isArray(cell)) {
-        return cell.map((s, i) => <div key={i} className={i > 0 ? "mt-2" : ""}><Slot slot={s} tasks={tasks} mergeDays /></div>);
+        return cell.map((s, i) => <div key={i} className={i > 0 ? "mt-2" : ""}><Slot slot={s} tasks={tasks} /></div>);
     }
-    return cell ? <Slot slot={cell} tasks={tasks} mergeDays /> : null;
+    return cell ? <Slot slot={cell} tasks={tasks} /> : null;
 }
 
 // filterSlots : chemins du filtre créneau actif. Même règle de placement que Slot : une case ne compte

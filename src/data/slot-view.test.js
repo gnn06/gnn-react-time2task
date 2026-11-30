@@ -1933,6 +1933,25 @@ describe('slotViewTreeSelection — injecte today/tomorrow sous this_week (secti
     });
 });
 
+describe('slotViewTreeSelection — fusion today (weekDays conservée, étape 4)', () => {
+    const findThisWeek = (roots) =>
+        roots.find(s => s.id === 'this_month').inner.find(s => s.id === 'this_week');
+
+    test('table complète (lundi → jeudi) : ni today ni tomorrow injectés', () => {
+        const thisWeek = findThisWeek(slotViewTreeSelection(DEFAULT_CONF, [], { today: 'mercredi', tomorrow: 'jeudi' }));
+        expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+    });
+
+    test('vendredi (table partielle) : seul tomorrow reste injecté', () => {
+        const thisWeek = findThisWeek(slotViewTreeSelection(DEFAULT_CONF, [], { today: 'vendredi' }));
+        expect(thisWeek.inner.map(s => s.id)).toEqual(['tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+    });
+
+    test('table vide (week-end) : injection inchangée', () => {
+        expect(slotViewTreeSelection(DEFAULT_CONF, [], {})).toEqual(slotViewTreeSelection(DEFAULT_CONF, []));
+    });
+});
+
 describe('truncatePathAtAnchorDay (grille tree : colonnes = weekdays)', () => {
     test('tronque un jour ancre (today) → remonte à la semaine', () => {
         expect(truncatePathAtAnchorDay(['this_month', 'this_week', 'today'])).toEqual(['this_month', 'this_week']);
