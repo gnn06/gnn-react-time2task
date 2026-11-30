@@ -471,6 +471,18 @@ export function daySlotIdsHiddenByFusion(dayEquivalence: DayEquivalence | undefi
     return keptFamily === 'rollingDays' ? Object.values(table) : Object.keys(table);
 }
 
+/**
+ * Titre d'une case jour fusionnée (« today/mercredi »), le même dans les deux vues quelle que soit la famille
+ * conservée : case today/tomorrow (liste) ou weekday équivalent de la semaine courante (arbre). null pour toute
+ * autre case (heure, autre semaine, jour non couvert) ou sans fusion (table vide).
+ */
+export function fusedDayLabel(slot: Pick<Slot, 'path'>, dayEquivalence: DayEquivalence | undefined): string | null {
+    for (const [rolling, weekday] of Object.entries(dayEquivalence ?? {})) {
+        if (slot.path === rolling || slot.path === `${CURRENT_WEEK_PATH} ${weekday}`) return `${rolling}/${weekday}`;
+    }
+    return null;
+}
+
 function withoutDays(sections: { past: Slot[], present: Slot | null, future: Slot[] }, hiddenIds: string[]) {
     if (hiddenIds.length === 0) return sections;
     const keep = (s: Slot) => !hiddenIds.includes(s.id);

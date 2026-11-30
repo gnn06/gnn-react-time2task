@@ -63,3 +63,20 @@ describe('Slot — fusion today (placement par la table)', () => {
         expect(screen.getByText('tache-vendredi')).toBeInTheDocument();
     });
 });
+
+// today stocké = vendredi 2025-01-03 → table de fusion { today: 'vendredi' } (fusion activée par défaut)
+describe('Slot — titre des cases jour fusionnées', () => {
+    test('case today : titre « today/vendredi », date conservée en infobulle', () => {
+        renderSlot({ id: 'today', path: 'today', inner: [] });
+        expect(screen.getByText('today/vendredi')).toBeInTheDocument();
+        expect(screen.getByLabelText('2025-01-03')).toBeInTheDocument();
+    });
+    test('case vendredi de la semaine courante (arbre) : même titre', () => {
+        renderSlot({ id: 'vendredi', path: 'this_month this_week vendredi', inner: [] });
+        expect(screen.getByText('today/vendredi')).toBeInTheDocument();
+    });
+    test('case non fusionnée : titre inchangé (id)', () => {
+        renderSlot({ id: 'mardi', path: 'this_month this_week mardi', inner: [] });
+        expect(screen.getByText('mardi')).toBeInTheDocument();
+    });
+});
