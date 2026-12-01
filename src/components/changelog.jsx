@@ -1,9 +1,17 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '27/11/2026';
+export const RELEASE = '01/12/2026';
 
 const text = `
+01/12/2026
+==========
+- fusion today : aujourd'hui et demain sont traités comme leur jour de la semaine (today = mercredi, tomorrow = jeudi quand on est mercredi), au filtre comme dans les vues. Le créneau des tâches n'est jamais modifié
+- filtre créneau : filtrer today montre aussi les tâches du jour de la semaine correspondant, et inversement. Un seul créneau est filtré à la fois : en choisir un autre remplace le précédent
+- vue list : une seule case par jour, intitulée « today/mercredi » ; les tâches du jour de la semaine y rejoignent celles de today et peuvent être triées ensemble
+- vue tree : today et tomorrow rejoignent la case de leur jour de la semaine, intitulée « today/mercredi » ; la ligne rollingDays n'apparaît plus en semaine
+- interrupteur « Fusion today » dans le panneau des créneaux (activé par défaut, conservé d'une session à l'autre) pour revenir aux deux familles séparées
+
 27/11/2026
 ==========
 - FIX : la date affichée sur un jour d'une semaine suivante (par exemple le mardi de la semaine prochaine) était celle de la semaine courante
