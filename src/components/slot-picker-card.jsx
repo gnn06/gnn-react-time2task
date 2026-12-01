@@ -4,11 +4,17 @@ import './slot.css';
 
 import SlotTitle from "./slot-title";
 import { getDate } from "../data/slot-date";
+import { fusedDayLabel } from "../data/slot-view";
+import { isSlotEqual } from "../data/slot-expr";
 
 // snapDates : dates d'ancrage. Absentes (pas encore chargées), les dates sont calculées depuis les valeurs par défaut.
-export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSlotChange}) {
+// dayEquivalence : table de fusion today (facultative). Un filtre enregistré sur le weekday équivalent (ancien
+// filtre, icône cible) met en évidence la carte du jour roulant, seule proposée sous fusion.
+export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSlotChange, dayEquivalence}) {
     const { id, title, path, start, end } = slot;
-    const isSelected = selectedSlotExprs?.includes(path);
+    const hasFusion = dayEquivalence && Object.keys(dayEquivalence).length > 0;
+    const isSelected = selectedSlotExprs?.includes(path)
+        || (hasFusion && selectedSlotExprs?.some(selected => isSlotEqual(selected, path, false, dayEquivalence)));
 
     // Mêmes fonds que SlotSelect (picker de tâche) : carte grise par défaut,
     // accent bleu saturé pour le créneau sélectionné. Pas d'ancêtre ni de disable ici.
@@ -26,7 +32,7 @@ export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSl
     return (
         <div className={slotStyle + " cursor-pointer min-w-[8.5em] min-h-[5.5em]"} data-slot-path={path} onClick={onSlotClick}>
             <div className="flex flex-row">
-                <SlotTitle slot={slot} date={getDate(slot, snapDates ?? [])} />
+                <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={getDate(slot, snapDates ?? [])} />
                 <div>                    
                     {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}
                 </div>            

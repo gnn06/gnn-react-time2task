@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { uniqueTitle, creerTache, getTaskRowIndex, setInlineStatus, TEST_ACTIVITY } from './helpers/tasks';
 import { waitForApiIdle } from './helpers/api';
 import { resetFilterConf } from './helpers/tasks-api';
+import { mockSnapToday } from './helpers/snapdates';
 
 
 const taskRows = (page: Page) =>
@@ -27,6 +28,10 @@ test.describe('Filtrage des tâches', () => {
     test.beforeEach(async ({ page }) => {
         // les filtres posés dans l'UI sont persistés : repartir sans filtre
         await resetFilterConf();
+        // today stocké figé un mercredi (comme 10-sections-jour) : jour de semaine, fusion active (cas nominal).
+        // Le sélecteur du filtre remplace mercredi/jeudi par today/tomorrow ; mardi, utilisé ici, reste proposé
+        // quel que soit le jour réel.
+        await mockSnapToday(page, 'mercredi');
         await page.goto('');
         await expect(page.getByRole('button', { name: 'login' })).not.toBeVisible();
     });

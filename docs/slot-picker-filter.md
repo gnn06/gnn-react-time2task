@@ -49,9 +49,14 @@ Sous `this_week`, les deux familles cohabitent côte à côte :
 
 Ordre dans `this_week.inner` : `today`, `tomorrow`, puis `lundi`…`vendredi`.
 
-Le catalogue ne dépend pas de la fusion today : les deux familles restent proposées, avec
-leurs titres réels. Masquer les doublons sous fusion est une piste reportée (page Notion
-« À trancher plus tard » de l'évolution Fusion today).
+**Sous fusion today** (`slotViewPicker(DEFAULT_CONF, dayEquivalence)`) : les weekdays de
+`this_week` équivalents à `today`/`tomorrow` sont remplacés, à leur place, par le jour roulant
+(today stocké un mercredi : `lundi`, `mardi`, `today`, `tomorrow`, `vendredi` ; un vendredi,
+`tomorrow`, sans équivalent, va en fin de semaine). Les cartes `today`/`tomorrow` s'intitulent
+« today/mercredi » et « tomorrow/jeudi ». Le filtre enregistré est donc toujours le jour
+roulant : persisté, il suit le jour courant le lendemain. Un filtre enregistré sur le weekday
+équivalent (ancien filtre, icône cible) met en évidence la carte `today`. Les autres semaines
+gardent tous leurs jours. Fusion désactivée ou week-end : catalogue complet.
 
 ## Sémantique des paths — divergence avec le picker de tâche
 

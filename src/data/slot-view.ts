@@ -304,8 +304,31 @@ export function injectRelativeDaysUnderThisWeek(slots: Slot[]): Slot[] {
  * augmentée des ancres relatifPresent today/tomorrow injectées sous this_week, afin de
  * pouvoir filtrer aussi bien sur les weekdays que sur today / today matin / today aprem / tomorrow.
  */
-export function slotViewPicker(conf: SlotViewConf): Slot[] {
-    return injectRelativeDaysUnderThisWeek(slotViewFilter(conf));
+export function slotViewPicker(conf: SlotViewConf, dayEquivalence?: DayEquivalence): Slot[] {
+    // Fusion today : le picker propose le jour roulant (today/tomorrow) à la place de son weekday équivalent de la
+    // semaine courante, pour que le filtre persisté soit toujours le jour roulant (il suit le jour courant).
+    return placeRollingDaysAtWeekday(injectRelativeDaysUnderThisWeek(slotViewFilter(conf)), dayEquivalence);
+}
+
+/**
+ * Sous la seule semaine courante, remplace chaque weekday couvert par la table par le jour roulant équivalent, à
+ * sa place (ordre du calendrier : lundi, mardi, today, tomorrow, vendredi). Un jour roulant sans équivalent
+ * (tomorrow un vendredi) va en fin de semaine. Table vide ou absente : arbre inchangé (today/tomorrow en tête).
+ */
+function placeRollingDaysAtWeekday(slots: Slot[], dayEquivalence?: DayEquivalence): Slot[] {
+    if (daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays').length === 0) return slots;
+    const rollingByWeekday = Object.fromEntries(Object.entries(dayEquivalence ?? {}).map(([rolling, weekday]) => [weekday, rolling]));
+    return slots.map(slot => {
+        if (slot.path !== CURRENT_WEEK_PATH) {
+            return { ...slot, inner: placeRollingDaysAtWeekday(slot.inner ?? [], dayEquivalence) };
+        }
+        const inner = slot.inner ?? [];
+        const isRolling = (s: Slot) => s.id === 'today' || s.id === 'tomorrow';
+        const rolling = inner.filter(isRolling);
+        const placed = inner.filter(s => !isRolling(s)).map(s => rolling.find(r => r.id === rollingByWeekday[s.id]) ?? s);
+        const unplaced = rolling.filter(r => !placed.includes(r));
+        return { ...slot, inner: [...placed, ...unplaced] };
+    });
 }
 
 /**

@@ -238,8 +238,19 @@ jour non couvert, table vide).
 Deux accès à la même table coexistent : le hook (dans `Slot`, `TaskInSlot`, les conteneurs) et la
 prop `dayEquivalence` (calculs propres aux vues). Ils lisent la même source et donnent la même table.
 
-Non concernés : `SlotPicker` (sélecteur du filtre) et `SlotSelectDialog` (affectation) affichent
-les créneaux réels. L'adaptation du sélecteur du filtre est reportée (« À trancher plus tard »).
+`SlotPicker` (sélecteur du filtre) lit la table par le hook et la passe en prop jusqu'aux cartes
+(`SlotPickerNode` → `SlotPickerCard`) :
+
+- `slotViewPicker(DEFAULT_CONF, dayEquivalence)` remplace dans `this_week` chaque weekday couvert
+  par le jour roulant équivalent, à sa place (`placeRollingDaysAtWeekday` : `lundi`, `mardi`, `today`,
+  `tomorrow`, `vendredi` ; un jour roulant sans équivalent, `tomorrow` un vendredi, va en fin de
+  semaine). Seules les cartes `today`/`tomorrow` existent pour ces jours, si bien que le filtre
+  enregistré est toujours le jour roulant (il suit le jour courant d'une session à l'autre) ;
+- `SlotPickerCard` intitule ces cartes « today/mercredi » (`fusedDayLabel`) et met en évidence la
+  carte `today` quand le filtre enregistré est le weekday équivalent (`isSlotEqual` avec la table :
+  ancien filtre, ou icône cible d'une case de l'arbre).
+
+Non concerné : `SlotSelectDialog` (affectation) affiche toujours les créneaux réels.
 
 ## 11. Cas limites
 
@@ -265,5 +276,5 @@ les créneaux réels. L'adaptation du sélecteur du filtre est reportée (« À 
 | Cases retirées, titre, `DEFAULT_CONF` | `src/data/slot-view.test.js` |
 | Restauration, action | `src/features/userConfThunk.test.js`, `src/features/taskSlice.test.js` |
 | Hook | `src/hooks/useDayEquivalence.test.jsx` |
-| Composants | `slot.test.jsx`, `slotviewlist.test.jsx`, `slotviewtree.test.jsx`, `slot-panel.test.jsx` |
+| Composants | `slot.test.jsx`, `slotviewlist.test.jsx`, `slotviewtree.test.jsx`, `slot-panel.test.jsx`, `slot-picker-card.test.jsx` |
 | E2E (fusion nominale + scénario désactivé) | `teste2e/10-sections-jour.pw.test.ts`, `teste2e/features/10-sections-jour.feature` |
