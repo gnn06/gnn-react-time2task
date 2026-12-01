@@ -77,17 +77,24 @@ export const taskSlice = createSlice({
                 state.currentFilter = {...state.currentFilter, slots: [] }
                 return
             }
+            // Un seul créneau filtré : la fusion today (today et son weekday comparés comme un même slot) rend
+            // inutile le filtre sur deux créneaux, qui servait à combiner today et le weekday équivalent.
+            // Le créneau choisi remplace le précédent ; rechoisir le même retire le filtre.
             const current = state.currentFilter.slots
-            const idx = current.indexOf(path)
-            if (idx !== -1) {
-                // toggle off
-                state.currentFilter = {...state.currentFilter, slots: current.filter(s => s !== path) }
-            } else if (current.length < 2) {
-                state.currentFilter = {...state.currentFilter, slots: [...current, path] }
-            } else {
-                // FIFO : replace oldest
-                state.currentFilter = {...state.currentFilter, slots: [current[1], path] }
-            }
+            const isSame = current.length === 1 && current[0] === path
+            state.currentFilter = {...state.currentFilter, slots: isSame ? [] : [path] }
+            // ANCIENNE RÈGLE (deux créneaux au plus, le plus ancien remplacé) conservée en commentaire, au cas où
+            // la fusion today serait désactivée par réglage (étape 5) et le besoin de deux créneaux reviendrait :
+            // const idx = current.indexOf(path)
+            // if (idx !== -1) {
+            //     // toggle off
+            //     state.currentFilter = {...state.currentFilter, slots: current.filter(s => s !== path) }
+            // } else if (current.length < 2) {
+            //     state.currentFilter = {...state.currentFilter, slots: [...current, path] }
+            // } else {
+            //     // FIFO : replace oldest
+            //     state.currentFilter = {...state.currentFilter, slots: [current[1], path] }
+            // }
         },
         /* Restauration depuis la conf persistée : remplace uniquement la partie persistée du filtre */
         setFilterConf: (state, action) => {
@@ -121,6 +128,9 @@ export const taskSlice = createSlice({
         setSlotViewFilterConfView: (state, action) => {
             state.slotViewFilterConf = { ...state.slotViewFilterConf, view: action.payload.view };
         },
+        setSlotViewFilterConfMergeToday: (state, action) => {
+            state.slotViewFilterConf = { ...state.slotViewFilterConf, mergeToday: action.payload.mergeToday };
+        },
         setSlotViewFilterConf: (state, action) => {
             state.slotViewFilterConf = action.payload.conf;
         },
@@ -140,7 +150,7 @@ export const taskSlice = createSlice({
 })
 
 export const { selectTask, selectSlot, associateSelected, setTaskFilter, setFilterIsMulti, setFilterIsDisable, setFilterIsStatusARepo, login, logout, accessToken, setActivity,
-    setSlotViewFilterConfLevel, setSlotViewFilterConf, setSlotViewFilterConfView,
+    setSlotViewFilterConfLevel, setSlotViewFilterConf, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday,
     confBranch, setFilterSlot, setFilterTaskId, setFilterGeneric, setFilterConf, setUserConfLoaded,
     editTask, dragging
 } = taskSlice.actions

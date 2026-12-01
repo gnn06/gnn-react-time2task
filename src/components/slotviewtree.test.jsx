@@ -105,3 +105,49 @@ describe('SlotViewTree — section rollingDays', () => {
             .toEqual(['weekDays', 'rollingDays', 'weekHours', 'weekHours', 'rollingHours']);
     });
 });
+
+describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => {
+    const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const rowHeaders = () => screen.queryAllByText(/rollingDays|rollingHours/);
+
+    test('today mercredi, tâches today / today matin / tomorrow : ni ligne rollingDays ni rollingHours, cases today/tomorrow absentes', () => {
+        render(<SlotViewTree tasks={[
+            { id: 1, title: 'a', slotExpr: 'today' },
+            { id: 2, title: 'c', slotExpr: 'today matin' },
+            { id: 3, title: 'd', slotExpr: 'tomorrow' },
+        ]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        expect(rowHeaders()).toHaveLength(0);
+        const p = paths();
+        expect(p).not.toContain('today');
+        expect(p).not.toContain('tomorrow');
+        // les 5 colonnes weekday restent, la case mercredi accueille les tâches today
+        expect(p).toContain('this_month this_week mercredi');
+        expect(p).toContain('this_month this_week mercredi matin');
+    });
+
+    test('vendredi : today fusionné, tomorrow (samedi) reste dans la colonne overflow', () => {
+        render(<SlotViewTree tasks={[
+            { id: 1, title: 'a', slotExpr: 'today' },
+            { id: 2, title: 'b', slotExpr: 'tomorrow' },
+        ]} conf={CONF} snapDates={SNAP_FRI} dayEquivalence={{ today: 'vendredi' }} />);
+        expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
+        const p = paths();
+        expect(p).not.toContain('today');
+        expect(p).toContain('tomorrow');
+        expect(screen.getByTestId('tcell-rolling-jour-overflow').textContent).toBe('tomorrow');
+    });
+
+    test('vendredi sans tâche tomorrow : pas de ligne rollingDays', () => {
+        render(<SlotViewTree tasks={[{ id: 1, title: 'a', slotExpr: 'today' }]} conf={CONF} snapDates={SNAP_FRI} dayEquivalence={{ today: 'vendredi' }} />);
+        expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
+    });
+
+    test('table vide (week-end) : affichage inchangé', () => {
+        render(<SlotViewTree tasks={[
+            { id: 1, title: 'a', slotExpr: 'today' },
+            { id: 2, title: 'b', slotExpr: 'tomorrow' },
+        ]} conf={CONF} snapDates={SNAP_SAT} dayEquivalence={{}} />);
+        expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
+        expect(paths()).toContain('today');
+    });
+});

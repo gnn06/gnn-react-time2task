@@ -1,6 +1,6 @@
 import Slot from "./slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
-import { slotViewTreeSelection, truncatePathAtAnchorDay, getRollingDayColumnId, CURRENT_WEEK_PATH } from "../data/slot-view";
+import { slotViewTreeSelection, truncatePathAtAnchorDay, getRollingDayColumnId, CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion } from "../data/slot-view";
 import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
 import { IDizer } from "../utils/stringUtil";
 import { getBranchHash, branchComplete } from "../data/slot-branch";
@@ -26,7 +26,7 @@ const colTestId = (rowKind, col) => `tcell-${rowKind}-${col === OVERFLOW ? 'over
  *   une tâche multiple que si elle l'affiche (cf. keepTasksOnFilteredSlot)
  * @returns
  */
-export default function SlotViewTree({ tasks, selection, handleSelection, conf, snapDates, filterSlots }) {
+export default function SlotViewTree({ tasks, selection, handleSelection, conf, snapDates, filterSlots, dayEquivalence }) {
 
     const maxLevel = conf.levelMaxIncluded
     // Vérité unique : le tree dispose toutes les tâches filtrées. Les jours weekday
@@ -42,7 +42,7 @@ export default function SlotViewTree({ tasks, selection, handleSelection, conf, 
         // de slotViewTreeSelection ; le bubbling y route les tâches.
         .map(truncatePathAtAnchorDay)
         .map(tokens => maxLevel ? tokens.slice(0, maxLevel) : tokens);
-    const moisSlots = slotViewTreeSelection(conf, taskPaths);
+    const moisSlots = slotViewTreeSelection(conf, taskPaths, dayEquivalence);
 
     // Section rollingDays : today/tomorrow présents dans les données, et colonne weekday
     // d'alignement (ou overflow si week-end). Le jour courant vient du snapDate STOCKÉ
@@ -50,8 +50,13 @@ export default function SlotViewTree({ tasks, selection, handleSelection, conf, 
     const currentWeekday = getCurrentWeekdayId(snapDates);
     const todayCol = getRollingDayColumnId('today', currentWeekday);
     const tomorrowCol = getRollingDayColumnId('tomorrow', currentWeekday);
-    const hasToday = allTreeTasks.some(t => isSlotEqualOrInclude(t.slotExpr, 'today', false));
-    const hasTomorrow = allTreeTasks.some(t => isSlotEqualOrInclude(t.slotExpr, 'tomorrow', false));
+    // Fusion today (T5) : un jour roulant couvert par la table n'a plus de case (ses tâches sont dans la case
+    // weekday équivalente) ; il ne compte donc ni pour la ligne rollingDays ni pour le forçage de colonne.
+    const hiddenRolling = daySlotIdsHiddenByFusion(dayEquivalence, 'weekDays');
+    const hasRollingTasks = (dayId) => !hiddenRolling.includes(dayId)
+        && allTreeTasks.some(t => isSlotEqualOrInclude(t.slotExpr, dayId, false));
+    const hasToday = hasRollingTasks('today');
+    const hasTomorrow = hasRollingTasks('tomorrow');
     const showRolling = hasToday || hasTomorrow;
 
     // Colonnes = weekdays présents dans les données, forcées d'inclure la colonne
@@ -115,7 +120,7 @@ export default function SlotViewTree({ tasks, selection, handleSelection, conf, 
             const rollingHourRowHasTasks = (hour) => showRollingHere &&
                 [todayNode, tomorrowNode].some(node => {
                     const h = rollingHour(node, hour);
-                    return h && keepTasksOnFilteredSlot(findTaskBySlotExpr(allTreeTasks, h, false), h, filterSlots).length > 0;
+                    return h && keepTasksOnFilteredSlot(findTaskBySlotExpr(allTreeTasks, h, false, dayEquivalence), h, filterSlots, dayEquivalence).length > 0;
                 });
 
             // Ligne Jour (rolling) : l'en-tête « rollingDays » distingue la section roulante

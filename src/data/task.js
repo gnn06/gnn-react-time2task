@@ -2,7 +2,7 @@ import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrIn
 import { makeFilterCombine }  from './filter-engine.js';
 import { Parser } from "./parser";
 import _ from 'lodash';
-import { branchAlternatives, branchComplete, branchToExpr, branchTruncate, getBranchHash, isBranchDisable, isBranchMulti, branchHasRelatifParentDay, branchHasPathWithoutWeekDay, branchGetRelatifPresentDayId, branchGetRelatifParentDayId } from './slot-branch';
+import { branchAlternatives, branchApplyDayEquivalence, branchComplete, branchToExpr, branchTruncate, getBranchHash, isBranchDisable, isBranchMulti, branchHasRelatifParentDay, branchHasPathWithoutWeekDay, branchGetRelatifPresentDayId, branchGetRelatifParentDayId } from './slot-branch';
 import moment from 'moment';
 import { getDate, getDefaultDates, getCurrentWeekdayId } from './slot-date';
 import { getSlotIdLevel, getSlotIdFamily, getSlotIdCurrent, SLOTIDS_BY_LEVEL, weight } from './slot-id';
@@ -99,11 +99,12 @@ export function taskCompare(task1, task2) {
 /**
  * filter a task list on a filter expression
  * @param {string} filterExpr expression. (mono incomplet slotPath) with OR
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative, pour le filtre créneau
  * public, used by slot.jsx and tasklist.jsx
  */
-export function filterSlotExpr(tasks, filter) {
+export function filterSlotExpr(tasks, filter, dayEquivalence = undefined) {
     // if (filterExpr === '') return tasks;
-    return tasks.filter(makeFilterCombine(filter).func);
+    return tasks.filter(makeFilterCombine(filter, dayEquivalence).func);
 }
 
 /**
@@ -117,12 +118,16 @@ export function filterSlotExpr(tasks, filter) {
  * @returns [tasks filtered]
  * public, used by slot.jsx 
  */
-export function findTaskBySlotExpr(tasks, slot, includeRepeat = true) {
+/**
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative : appliquée au slot et à ses
+ *   inner, une tâche today se place dans la case de son weekday (et inversement) et quitte les cases parentes
+ */
+export function findTaskBySlotExpr(tasks, slot, includeRepeat = true, dayEquivalence = undefined) {
     // function (this_week vendredi, (this_week, this_week mercredi)) => true
     
-    let result = tasks.filter(task => isSlotEqualOrInclude(task.slotExpr, slot.path, includeRepeat));
+    let result = tasks.filter(task => isSlotEqualOrInclude(task.slotExpr, slot.path, includeRepeat, dayEquivalence));
     if (slot.inner !== undefined) {
-        _.remove(result, task => slot.inner.some(innerSlot => isSlotEqualOrInclude(task.slotExpr, innerSlot.path, includeRepeat)));
+        _.remove(result, task => slot.inner.some(innerSlot => isSlotEqualOrInclude(task.slotExpr, innerSlot.path, includeRepeat, dayEquivalence)));
     }
     return result;
 }
@@ -140,11 +145,13 @@ const parser = new Parser()
  * @param {*} tasks tâches placées dans le slot
  * @param {*} slot with a path
  * @param {string[]} filterSlots chemins du filtre créneau actif (vide ou absent : tâches renvoyées inchangées)
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative : la même que celle du filtre,
+ *   sinon une tâche gardée par la fusion serait masquée sur tous ses slots
  */
-export function keepTasksOnFilteredSlot(tasks, slot, filterSlots) {
+export function keepTasksOnFilteredSlot(tasks, slot, filterSlots, dayEquivalence = undefined) {
     if (!filterSlots?.length) return tasks
     return tasks.filter(task => !isSlotMulti(task.slotExpr)
-        || filterSlots.some(filterSlot => isSlotNested(slot.path, filterSlot)))
+        || filterSlots.some(filterSlot => isSlotNested(slot.path, filterSlot, dayEquivalence)))
 }
 
 /**
@@ -152,15 +159,20 @@ export function keepTasksOnFilteredSlot(tasks, slot, filterSlots) {
  * Sert à signaler « aussi sur : … ». Vide si pas de filtre, tâche non multiple ou tous créneaux filtrés.
  * @param {*} task
  * @param {string[]} filterSlots chemins du filtre créneau actif
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
  * @returns {string[]} expressions complètes, une par créneau hors filtre
  */
-export function taskSlotsOutsideFilter(task, filterSlots) {
+export function taskSlotsOutsideFilter(task, filterSlots, dayEquivalence = undefined) {
     if (!filterSlots?.length) return []
     const tree = parser.parse(task.originalSlotExpr ?? task.slotExpr)
     if (tree === undefined || !isBranchMulti(tree)) return []
-    const filterBranches = filterSlots.map(filterSlot => branchComplete(parser.parse(filterSlot)))
+    const filterBranches = filterSlots.map(filterSlot => branchApplyDayEquivalence(branchComplete(parser.parse(filterSlot)), dayEquivalence))
+    // comparaison sur le jour normalisé (fusion today), mais libellé d'origine dans le résultat
     return branchAlternatives(branchComplete(tree))
-        .filter(alternative => !filterBranches.some(filterBranch => isBranchEqualOrInclude(alternative, filterBranch)))
+        .filter(alternative => {
+            const normalized = branchApplyDayEquivalence(alternative, dayEquivalence)
+            return !filterBranches.some(filterBranch => isBranchEqualOrInclude(normalized, filterBranch))
+        })
         .map(branchToExpr)
 }
 

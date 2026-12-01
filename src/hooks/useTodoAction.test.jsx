@@ -11,14 +11,16 @@ import tasksReducer from '../features/taskSlice';
 vi.mock('../features/apiSlice', () => ({
   useGetTasksQuery: vi.fn(),
   useUpdateTaskMutation: vi.fn(),
+  useGetSnapDatesQuery: vi.fn(() => ({ data: undefined })),
 }));
 
 vi.mock('../data/task', () => ({
   filterSlotExpr: vi.fn(),
 }));
 
-import { useGetTasksQuery, useUpdateTaskMutation } from '../features/apiSlice';
+import { useGetTasksQuery, useUpdateTaskMutation, useGetSnapDatesQuery } from '../features/apiSlice';
 import { filterSlotExpr } from '../data/task';
+import { DEFAULT_CONF } from '../data/slot-view';
 
 // Mock du store Redux
 const createMockStore = (initialState = {}) => {
@@ -31,6 +33,8 @@ const createMockStore = (initialState = {}) => {
         user: { id: 'user123' },
         currentActivity: 'activity1',
         currentFilter: 'this_week',
+        // conf de vue complète : porte le réglage de fusion today (mergeToday, activé par défaut)
+        slotViewFilterConf: DEFAULT_CONF,
         ...initialState.tasks,
       },
     },
@@ -211,7 +215,19 @@ describe('useTodoAction', () => {
   test('should call filterSlotExpr with correct parameters', () => {
     renderHook(() => useTodoAction(), { wrapper });
 
-    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week');
+    // snapDates non chargées : table de fusion today vide
+    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week', {});
+  });
+
+  test('transmet la table de fusion today au filtre (action Todo = ce que voit l\'utilisateur)', () => {
+    useGetSnapDatesQuery.mockReturnValue({ data: [
+      { slotid: 'this_week', date: '2023-12-18' },
+      { slotid: 'today',     date: '2023-12-20' },
+    ] });
+
+    renderHook(() => useTodoAction(), { wrapper });
+
+    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week', { today: 'mercredi', tomorrow: 'jeudi' });
   });
 
 });

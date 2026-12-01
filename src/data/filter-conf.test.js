@@ -112,9 +112,9 @@ describe('restoreFilterConf', () => {
                 .toBe('title:achat OR status:todo');
         });
 
-        test('slots : seules les chaînes non vides sont gardées, 2 au maximum', () => {
-            const result = restoreFilterConf({ slots: ['today', '', 12, 'this_week lundi', 'tomorrow'] }, filterConfig);
-            expect(result.slots).toEqual(['today', 'this_week lundi']);
+        test('slots : seules les chaînes non vides sont gardées, 1 au maximum (la fusion today couvre today + weekday)', () => {
+            const result = restoreFilterConf({ slots: ['', 12, 'today', 'this_week lundi', 'tomorrow'] }, filterConfig);
+            expect(result.slots).toEqual(['today']);
         });
 
         test('slots qui n’est pas un tableau', () => {

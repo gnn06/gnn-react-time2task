@@ -6,17 +6,26 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
 
   # Ces scénarios dépendent du `today` STOCKÉ (SnapDates), pas de l'horloge : chaque
   # scénario le fixe explicitement pour un rendu déterministe, puis le restaure.
+  #
+  # Fusion today (cas nominal) : l'interrupteur « Fusion today » est activé par défaut. today et
+  # tomorrow sont alors traités comme leur weekday équivalent de la semaine courante (today
+  # stocké un mercredi : today ≡ mercredi, tomorrow ≡ jeudi), au filtre comme à l'affichage :
+  # une seule case par jour, intitulée « today/mercredi ». La liste garde la case today
+  # (rollingDays), l'arbre garde la case mercredi (weekDays). Le week-end, today/tomorrow n'ont
+  # pas d'équivalent : pas de fusion. Un scénario dédié couvre la fusion désactivée.
 
   Contexte:
     Étant donné que je suis connecté et sur la page principale
 
   # --- Vue LISTE : axe Past / Present / Future ---
 
-  Scénario: Liste, today mercredi — rollingDays et weekDays sur le present
+  Scénario: Liste, today mercredi — une seule case par jour fusionné
     Étant donné que le today stocké est un mercredi
+    Et qu'aucune tâche n'est affectée à un weekday
     Et que je suis en vue liste
-    Alors la ligne "rollingDays" affiche "today" en Present et "tomorrow" en Future
-    Et la ligne "weekDays" affiche "mercredi" en Present
+    Alors la ligne "rollingDays" affiche "today" en Present, intitulée "today/mercredi"
+    Et la ligne "rollingDays" affiche "tomorrow" en Future, intitulée "tomorrow/jeudi"
+    Et la ligne "weekDays" n'est pas affichée
 
   Scénario: Liste, weekDays — seuls les jours Past/Future porteurs de tâche s'affichent
     Étant donné que le today stocké est un mercredi
@@ -24,14 +33,8 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
     Et qu'une tâche est affectée au créneau "vendredi"
     Et que je suis en vue liste
     Alors la ligne "weekDays" affiche "mardi" en Past et "vendredi" en Future
-    Et "lundi" et "jeudi" (vides) ne sont pas affichés
-
-  Scénario: Liste, weekDays — le Present reste affiché même vide
-    Étant donné que le today stocké est un mercredi
-    Et qu'aucune tâche n'est affectée à un weekday
-    Et que je suis en vue liste
-    Alors la ligne "weekDays" affiche "mercredi" en Present
-    Et les cases Past et Future de "weekDays" sont vides
+    Et "lundi" (vide) n'est pas affiché
+    Et "jeudi" n'est pas affiché (fusionné avec tomorrow)
 
   Scénario: Liste, week-end — la ligne weekDays est omise, rollingDays reste
     Étant donné que le today stocké est un samedi
@@ -47,70 +50,109 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
     Alors la ligne heure rollingDays est affichée et porte la tâche
     Et la tâche n'est pas dupliquée dans la case jour de today (placée au slot le plus précis)
 
-  # --- Vue ARBRE : colonnes weekday + section rollingDays ---
+  # --- Vue ARBRE : colonnes weekday (+ section rollingDays pour les jours sans équivalent) ---
 
-  Scénario: Arbre, today mercredi — today/tomorrow alignés sous leur colonne
+  Scénario: Arbre, today mercredi — today et tomorrow rejoignent la case de leur weekday
     Étant donné que le today stocké est un mercredi
+    Et qu'une tâche est affectée au créneau "today"
+    Et qu'une tâche est affectée au créneau "tomorrow"
     Et que je suis en vue arbre
-    Alors la cellule "today" est alignée sous la colonne "mercredi"
-    Et la cellule "tomorrow" est alignée sous la colonne "jeudi"
-    Et la section rollingDays est sous la semaine courante uniquement
+    Alors la tâche "today" apparaît dans la case "mercredi" de la ligne weekDays, intitulée "today/mercredi"
+    Et la tâche "tomorrow" apparaît dans la case "jeudi" de la ligne weekDays, intitulée "tomorrow/jeudi"
+    Et la ligne "rollingDays" n'est pas affichée
 
-  Scénario: Arbre, tâche mixte (colonnes différentes) — affichée sous son weekday et sous today
+  Scénario: Arbre, tâche mixte (jours différents) — affichée dans la case de chacun de ses jours
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche est affectée au créneau mixte "today jeudi"
     Et que je suis en vue arbre
-    Alors la tâche apparaît sous la colonne "jeudi" de la ligne weekDays
-    Et la tâche apparaît aussi dans la cellule "today" (alignée sous "mercredi") de la ligne rollingDays
+    Alors la tâche apparaît dans la case "mercredi" de la ligne weekDays
+    Et la tâche apparaît aussi dans la case "jeudi" de la ligne weekDays
 
-  Scénario: Arbre, tâche mixte sur le même jour réel — familles non fusionnées
+  Scénario: Arbre, tâche mixte sur le même jour réel — une seule occurrence
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche est affectée au créneau mixte "today mercredi"
     Et que je suis en vue arbre
-    Alors la tâche apparaît sous la colonne "mercredi" de la ligne weekDays
-    Et la tâche apparaît aussi dans la cellule "today" de la ligne rollingDays
-    Et les deux occurrences tombent dans la même colonne "mercredi"
+    Alors la tâche apparaît une seule fois, dans la case "mercredi" de la ligne weekDays
 
-  Scénario: Arbre, week-end — today et tomorrow empilés dans la colonne overflow
+  Scénario: Arbre, week-end — today et tomorrow empilés dans la colonne overflow (pas de fusion)
     Étant donné que le today stocké est un samedi
+    Et qu'une tâche est affectée au créneau "today"
+    Et qu'une tâche est affectée au créneau "tomorrow"
     Et que je suis en vue arbre
     Alors "today" et "tomorrow" sont empilés dans la colonne overflow en fin de ligne
 
   # --- Vérité unique : le filtre courant pilote AUSSI la vue (SlotPanel ≡ TaskPanel) ---
   # Un filtre étranger aux créneaux (statut) doit réduire le contenu de la vue comme
   # celui de la liste des tâches : les deux panneaux affichent le même ensemble.
+  # vendredi plutôt que jeudi : avec la fusion today (today = mercredi), jeudi rejoint tomorrow en liste.
 
   Scénario: Liste, vérité unique — le filtre statut masque la tâche dans la vue
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche "en cours" est affectée au créneau "mardi"
-    Et qu'une tâche "à faire" est affectée au créneau "jeudi"
+    Et qu'une tâche "à faire" est affectée au créneau "vendredi"
     Et que je suis en vue liste
     Quand je filtre sur le statut "en cours"
     Alors la tâche "mardi" reste visible dans la vue et dans la liste des tâches
-    Et la tâche "jeudi" disparaît de la vue et de la liste des tâches
+    Et la tâche "vendredi" disparaît de la vue et de la liste des tâches
 
   Scénario: Arbre, vérité unique — le filtre statut masque la tâche dans la vue
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche "en cours" est affectée au créneau "mardi"
-    Et qu'une tâche "à faire" est affectée au créneau "jeudi"
+    Et qu'une tâche "à faire" est affectée au créneau "vendredi"
     Et que je suis en vue arbre
     Quand je filtre sur le statut "en cours"
     Alors la tâche "mardi" reste visible dans la vue et dans la liste des tâches
-    Et la tâche "jeudi" disparaît de la vue et de la liste des tâches
+    Et la tâche "vendredi" disparaît de la vue et de la liste des tâches
 
-  # --- Filtrage par slot : cas cross-famille today + mercredi ---
-  # Le filtre par créneau accepte jusqu'à 2 slots (union). today (relatifPresent) et mercredi
-  # (relatifParent) désignent le même jour réel quand today est stocké un mercredi, mais restent
-  # deux familles distinctes : filtrer sur les deux montre les tâches des deux, pas les autres.
+  # --- Filtrage par slot avec la fusion today ---
+  # Un seul créneau filtré à la fois. Avec la fusion, today et son weekday (mercredi) sont
+  # équivalents : filtrer l'un montre les tâches des deux.
 
-  Scénario: Filtrer par deux slots today et mercredi (cross-famille)
+  Scénario: Fusion today — filtrer today montre aussi les tâches de son weekday
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche est affectée au créneau "today"
     Et qu'une tâche est affectée au créneau "mercredi"
     Et qu'une tâche témoin est affectée au créneau "jeudi"
-    Quand je filtre sur les créneaux "today" et "mercredi"
+    Quand je filtre sur le créneau "today"
     Alors la tâche "today" et la tâche "mercredi" restent visibles dans la vue et dans la liste des tâches
     Et la tâche témoin "jeudi" disparaît de la vue et de la liste des tâches
+
+  Scénario: Un seul créneau filtré — choisir mercredi après today remplace le filtre
+    Étant donné que le today stocké est un mercredi
+    Et qu'une tâche est affectée au créneau "today"
+    Et qu'une tâche est affectée au créneau "mercredi"
+    Et qu'une tâche témoin est affectée au créneau "jeudi"
+    Quand je filtre sur le créneau "today" puis sur le créneau "mercredi"
+    Alors le filtre ne porte que sur "mercredi"
+    Et la tâche "today" et la tâche "mercredi" restent visibles dans la vue et dans la liste des tâches
+    Et la tâche témoin "jeudi" disparaît de la vue et de la liste des tâches
+
+  # --- Filtrage par slot : une tâche multiple n'apparaît qu'au créneau filtré ---
+
+  Scénario: Arbre, filtre créneau — une tâche multiple n'apparaît plus qu'une fois, au créneau filtré
+    Étant donné que le today stocké est un mercredi
+    Et qu'une tâche est affectée au créneau multiple "mardi jeudi"
+    Et que je suis en vue arbre
+    Alors la tâche apparaît sous "mardi" et sous "jeudi"
+    Quand je filtre sur le créneau "mardi"
+    Alors la tâche n'apparaît plus que sous "mardi", avec l'icône « aussi sur : jeudi »
+    Et la tâche reste visible dans la liste des tâches
+
+  # --- Fusion today désactivée : retour aux familles séparées ---
+  # Scénario volontairement léger : les cas principaux seulement, et la persistance du réglage.
+
+  Scénario: Fusion désactivée — today et mercredi retrouvent chacun leur case
+    Étant donné que le today stocké est un mercredi
+    Et qu'une tâche est affectée au créneau "today"
+    Et qu'une tâche est affectée au créneau "mercredi"
+    Et que je suis en vue liste
+    Quand je désactive l'interrupteur "Fusion today"
+    Alors la ligne "weekDays" affiche "mercredi" en Present, avec la tâche "mercredi"
+    Et la case "today" ne contient que la tâche "today", intitulée "today"
+    Quand je passe en vue arbre
+    Alors la ligne "rollingDays" affiche la tâche "today" sous la colonne "mercredi"
+    Quand je recharge la page
+    Alors l'interrupteur "Fusion today" est toujours désactivé
 
   # --- Bubbling : réduire le niveau max fait remonter la tâche (elle reste visible) ---
   # Une tâche affectée à un slot plus profond que le niveau affiché ne disparaît pas :

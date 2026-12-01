@@ -12,15 +12,17 @@ import { selectSlot, setFilterSlot } from "../features/taskSlice";
 import { SortedTaskList } from "./sorted-task-list";
 import { findTaskBySlotExpr, keepTasksOnFilteredSlot } from "../data/task";
 import { SlotPath } from "../data/slot-path";
-import { slotHasImpreciseIcon } from "../data/slot-view";
+import { slotHasImpreciseIcon, fusedDayLabel } from "../data/slot-view";
 import { getDate } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
+import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
 export default function Slot({slot, tasks}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
     const filterPaths = useSelector(state => state.tasks.currentFilter.slots);
+    const dayEquivalence = useDayEquivalence();
     const { data: snapDates, isSuccess: snapDatesReady } = useGetSnapDatesQuery();
     const { isOver, setNodeRef: setNodeRefDrop, active } = useDroppable({ id: slot?.path ?? "" })
 
@@ -33,7 +35,9 @@ export default function Slot({slot, tasks}) {
     // restreint l'ensemble en amont (vérité unique), donc pas de gating par slot ici.
     // TEMPORAIRE : includeRepeat=false → chaque tâche répétée n'apparaît qu'une fois.
     // Filtre créneau actif : une tâche multiple n'apparaît qu'aux slots du créneau filtré.
-    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false), slot, filterPaths);
+    // Fusion today (T6) : le placement applique la table, une tâche today va dans la case de son weekday (et
+    // inversement) et quitte les cases parentes ; chaque vue a retiré ses cases en double. Table vide sans fusion.
+    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false, dayEquivalence), slot, filterPaths, dayEquivalence);
 
     // need to reorder tasks byb order because task order is affected by multi slots
     tasksInSlot = tasksInSlot.sort((a, b) => {
@@ -83,7 +87,7 @@ export default function Slot({slot, tasks}) {
     return <React.Fragment>        
             <div className={"group " + slotStyle} data-slot-path={slot.path}>
                 <div className="flex flex-row">
-                    <SlotTitle slot={slot} date={(snapDatesReady && getDate(slot, snapDates)) || ""}/>
+                    <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={(snapDatesReady && getDate(slot, snapDates)) || ""}/>
                     <IconButton className={targetClassName} onClick={onSlot}><TargetIcon /></IconButton>
                     <CollapseButton slot={slot}/>
                 </div>

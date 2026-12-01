@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { IconButton, MenuItem, Paper, Select, Stack, Tooltip } from "@mui/material";
+import { FormControlLabel, IconButton, MenuItem, Paper, Select, Stack, Switch, Tooltip } from "@mui/material";
 import Typography from '@mui/material/Typography';
 import TargetIcon from '@mui/icons-material/AdsClick';
 
 import SlotView from "./slotview";
-import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView } from "../features/taskSlice";
+import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday } from "../features/taskSlice";
 import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
 import { saveUserConfThunk } from "../features/userConfThunk";
 
@@ -26,6 +26,11 @@ export default function SlotPanel({tasks})  {
     const onViewChange = async (event) => {
         const view = event.target.value
         dispatch(setSlotViewFilterConfView({view}));
+        dispatch(saveUserConfThunk());
+    }
+
+    const onMergeTodayChange = (event) => {
+        dispatch(setSlotViewFilterConfMergeToday({ mergeToday: event.target.checked }));
         dispatch(saveUserConfThunk());
     }
 
@@ -61,6 +66,11 @@ export default function SlotPanel({tasks})  {
                     <MenuItem value="tree" >Tree</MenuItem>
                     <MenuItem value="list" >List</MenuItem>
                 </Select>
+                <Tooltip title="Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)" placement="top">
+                    <FormControlLabel sx={{ mr: 0 }}
+                        control={<Switch size="small" checked={conf.mergeToday === true} onChange={onMergeTodayChange} slotProps={{ input: { "aria-label": "merge-today-switch" } }} />}
+                        label={<Typography variant="body2">Fusion today</Typography>} />
+                </Tooltip>
             </Stack>
         </Paper>    
         <SlotView className=" overflow-y-scroll " tasks={tasks} conf={conf} />

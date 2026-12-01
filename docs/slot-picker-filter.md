@@ -7,22 +7,32 @@ l'expression de slot d'une tâche.
 
 ## Sélection
 
-- **Mono-sélection** : un seul créneau actif à la fois. Cliquer un créneau remplace la
-  sélection courante ; l'icône Clear (ou `onSlotChange(null)`) la vide.
+- **Un seul créneau** à la fois. Le choix passe par `onSlotChange(path)` → `setFilterSlot(path)`
+  (`taskSlice.js`) :
+  - aucun créneau filtré : le créneau choisi devient le filtre ;
+  - un autre créneau choisi **remplace** le précédent ;
+  - le même créneau rechoisi **retire** le filtre ;
+  - l'icône Clear (`onSlotChange(null)`) vide le filtre.
+
+  L'ancienne règle à deux créneaux est conservée en commentaire dans `setFilterSlot`.
 - Pas d'accumulation, pas de répétition, pas de disable, pas de shift — toutes ces
   notions appartiennent au picker de tâche, pas au filtre.
-- Le créneau choisi alimente `state.tasks.currentFilter.slot` et filtre via
-  `isSlotEqualOrInclude(task.slotExpr, filter.slot)`.
-- **SlotPanel — en vue list** : `filter.slot` est projeté via `slotPathToPresent` avant
-  application : un weekday (ex. `mercredi`) est converti en `today` ou `tomorrow` si le
-  jour correspond. Cela rend les filtres `mercredi` et `today` équivalents quand
-  aujourd'hui est mercredi, en symétrie avec la projection des tâches weekday dans
-  `getListTasksFiltered`.
-- **SlotPanel — en vue tree** : aucune projection du filtre : `today` filtre les tâches
-  stockées en `today`, `mercredi` filtre les tâches stockées en `mercredi`.
-- **TaskPanel** : le filtre est appliqué directement sur les tâches brutes, sans
-  projection et sans dépendance à la configuration de vue (list/tree, levelMaxIncluded,
-  includeWeekDays…). Le TaskPanel ne dépend que de `currentFilter`.
+- Le créneau choisi alimente `state.tasks.currentFilter.slots` (tableau d'au plus un chemin),
+  persisté avec les autres filtres (`filter-conf.js` ; un ancien filtre persisté à deux créneaux
+  est restauré avec le premier seulement).
+- Le filtre s'applique par `filterSlotExpr(tasks, currentFilter, dayEquivalence)` →
+  `makeFilterCombine` → `isSlotEqualOrInclude(task.slotExpr, slot, false, dayEquivalence)`.
+- **Vérité unique** : ce même ensemble filtré alimente le TaskPanel et le SlotPanel
+  (`task-container.jsx`), quelle que soit la vue (list ou tree) ; la configuration de vue
+  ne décide que de la disposition. Aucune projection n'est appliquée au filtre.
+- **Fusion today** (réglage « Fusion today », activé par défaut) : la table
+  `dayEquivalence` (`useDayEquivalence()`) rend `today` équivalent à son weekday de la
+  semaine courante (et `tomorrow` au suivant). Filtrer `today` montre alors aussi les tâches
+  `this_week mercredi` quand today est stocké un mercredi, et inversement. Fusion désactivée,
+  la table est vide : `today` ne filtre que les tâches `today`. Détail technique :
+  `docs/fusion-today.md`.
+- **Seconde porte d'entrée** : l'icône cible de chaque case des vues (`Slot`) pose aussi le
+  filtre, sur le chemin de la case (`setFilterSlot(slot.path)`).
 
 ## Catalogue affiché
 
@@ -38,6 +48,10 @@ Sous `this_week`, les deux familles cohabitent côte à côte :
 | `relatifParent`  | `lundi`…`vendredi` | `… matin/aprem` |
 
 Ordre dans `this_week.inner` : `today`, `tomorrow`, puis `lundi`…`vendredi`.
+
+Le catalogue ne dépend pas de la fusion today : les deux familles restent proposées, avec
+leurs titres réels. Masquer les doublons sous fusion est une piste reportée (page Notion
+« À trancher plus tard » de l'évolution Fusion today).
 
 ## Sémantique des paths — divergence avec le picker de tâche
 
@@ -62,6 +76,9 @@ Aligné sur le picker de tâche (`SlotSelect`) :
 - sélectionné : `bg-blue-400 hover:bg-blue-300` ;
 - largeur/hauteur : `min-w-[8.5em] min-h-[5.5em]`, disposition `flex flex-row` au niveau
   des enfants de `this_week`.
+
+- la date du créneau (mois, semaine, jour) est dans une infobulle au survol de son nom
+  (`SlotTitle`) ; aucune date au niveau heure.
 
 `SlotPickerCard` ne gère **ni ancêtre** (pas de dégradé bleu sur la remontée) **ni
 disable** — uniquement les deux états ci-dessus.

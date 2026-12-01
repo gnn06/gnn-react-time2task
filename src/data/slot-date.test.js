@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, vi } from 'vitest'
 
-import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getCurrentWeekdayId } from "./slot-date";
+import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getCurrentWeekdayId, getDayEquivalence } from "./slot-date";
 
 describe('getDate', () => {
     beforeEach(() => {
@@ -334,3 +334,39 @@ describe('shiftDate', () => {
         expect(shiftDate("", "day")).toEqual("")
     })
 });
+
+describe('getDayEquivalence — today/tomorrow vers leur weekday, depuis les snapDates stockées', () => {
+    // this_week = lundi 2023-12-18
+    const snap = (today) => [
+        { slotid: 'this_month', date: '2023-12' },
+        { slotid: 'this_week',  date: '2023-12-18' },
+        { slotid: 'today',      date: today },
+    ]
+
+    test.each([
+        ['today lundi',    '2023-12-18', { today: 'lundi',    tomorrow: 'mardi' }],
+        ['today mercredi', '2023-12-20', { today: 'mercredi', tomorrow: 'jeudi' }],
+        ['today jeudi',    '2023-12-21', { today: 'jeudi',    tomorrow: 'vendredi' }],
+        ['today vendredi : tomorrow (samedi) sans weekday', '2023-12-22', { today: 'vendredi' }],
+        ['today samedi : aucun weekday (D2 non tranché)',   '2023-12-23', {}],
+        ['today dimanche : tomorrow (lundi) est dans next_week', '2023-12-24', {}],
+    ])('%s', (_, today, expected) => {
+        expect(getDayEquivalence(snap(today))).toEqual(expected)
+    })
+
+    test.each([
+        ['today avant this_week', '2023-12-17'],
+        ['today après this_week', '2023-12-25'],
+    ])('dates incohérentes (%s) : pas d\'équivalence (D5)', (_, today) => {
+        expect(getDayEquivalence(snap(today))).toEqual({})
+    })
+
+    test.each([
+        ['snapDates absentes', undefined],
+        ['snapDates vides', []],
+        ['sans today', [{ slotid: 'this_week', date: '2023-12-18' }]],
+        ['sans this_week', [{ slotid: 'today', date: '2023-12-20' }]],
+    ])('%s : pas d\'équivalence (jamais l\'horloge)', (_, snapDates) => {
+        expect(getDayEquivalence(snapDates)).toEqual({})
+    })
+})
