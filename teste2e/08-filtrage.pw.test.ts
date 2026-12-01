@@ -28,9 +28,10 @@ test.describe('Filtrage des tâches', () => {
     test.beforeEach(async ({ page }) => {
         // les filtres posés dans l'UI sont persistés : repartir sans filtre
         await resetFilterConf();
-        // today stocké figé un samedi : pas de fusion today (table vide), le sélecteur du filtre propose tous les
-        // weekdays quel que soit le jour réel (sous fusion, le weekday de today/tomorrow en est retiré).
-        await mockSnapToday(page, 'samedi');
+        // today stocké figé un mercredi (comme 10-sections-jour) : jour de semaine, fusion active (cas nominal).
+        // Le sélecteur du filtre remplace mercredi/jeudi par today/tomorrow ; mardi, utilisé ici, reste proposé
+        // quel que soit le jour réel.
+        await mockSnapToday(page, 'mercredi');
         await page.goto('');
         await expect(page.getByRole('button', { name: 'login' })).not.toBeVisible();
     });
