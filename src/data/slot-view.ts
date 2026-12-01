@@ -304,8 +304,22 @@ export function injectRelativeDaysUnderThisWeek(slots: Slot[]): Slot[] {
  * augmentée des ancres relatifPresent today/tomorrow injectées sous this_week, afin de
  * pouvoir filtrer aussi bien sur les weekdays que sur today / today matin / today aprem / tomorrow.
  */
-export function slotViewPicker(conf: SlotViewConf): Slot[] {
-    return injectRelativeDaysUnderThisWeek(slotViewFilter(conf));
+export function slotViewPicker(conf: SlotViewConf, dayEquivalence?: DayEquivalence): Slot[] {
+    // Fusion today : le picker propose le jour roulant (today/tomorrow) et retire son weekday équivalent de la
+    // semaine courante, pour que le filtre persisté soit toujours le jour roulant (il suit le jour courant).
+    const hidden = daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays');
+    return removeDaysUnderCurrentWeek(injectRelativeDaysUnderThisWeek(slotViewFilter(conf)), hidden);
+}
+
+/** Retire les jours `hiddenIds` du seul nœud de la semaine courante (les autres semaines gardent tous leurs jours). */
+function removeDaysUnderCurrentWeek(slots: Slot[], hiddenIds: string[]): Slot[] {
+    if (hiddenIds.length === 0) return slots;
+    return slots.map(slot => {
+        if (slot.path === CURRENT_WEEK_PATH) {
+            return { ...slot, inner: (slot.inner ?? []).filter(s => !hiddenIds.includes(s.id)) };
+        }
+        return { ...slot, inner: removeDaysUnderCurrentWeek(slot.inner ?? [], hiddenIds) };
+    });
 }
 
 /**

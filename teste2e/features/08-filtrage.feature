@@ -4,8 +4,12 @@ Fonctionnalité: Filtrage des tâches
   Je veux filtrer les tâches affichées selon des critères
   Afin de me concentrer sur un sous-ensemble de tâches
 
+  # Le today stocké est fixé à un samedi : pas de fusion today, le sélecteur du filtre propose
+  # tous les weekdays quel que soit le jour réel (la fusion est couverte par 10-sections-jour).
+
   Contexte:
     Étant donné que je suis connecté et sur la page principale
+    Et que le today stocké est un samedi
     Et que plusieurs tâches avec des statuts et activités différents sont visibles
 
   Scénario: Filtrer par statut

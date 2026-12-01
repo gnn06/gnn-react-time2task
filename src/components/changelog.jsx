@@ -11,6 +11,7 @@ const text = `
 - vue list : une seule case par jour, intitulée « today/mercredi » ; les tâches du jour de la semaine y rejoignent celles de today et peuvent être triées ensemble
 - vue tree : today et tomorrow rejoignent la case de leur jour de la semaine, intitulée « today/mercredi » ; la ligne rollingDays n'apparaît plus en semaine
 - interrupteur « Fusion today » dans le panneau des créneaux (activé par défaut, conservé d'une session à l'autre) pour revenir aux deux familles séparées
+- sélecteur du filtre créneau : sous fusion, today/mercredi n'est proposé qu'une fois (carte « today/mercredi ») ; le filtre enregistré suit le jour courant le lendemain
 
 27/11/2026
 ==========

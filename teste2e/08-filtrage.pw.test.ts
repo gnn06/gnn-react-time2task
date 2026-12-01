@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { uniqueTitle, creerTache, getTaskRowIndex, setInlineStatus, TEST_ACTIVITY } from './helpers/tasks';
 import { waitForApiIdle } from './helpers/api';
 import { resetFilterConf } from './helpers/tasks-api';
+import { mockSnapToday } from './helpers/snapdates';
 
 
 const taskRows = (page: Page) =>
@@ -27,6 +28,9 @@ test.describe('Filtrage des tâches', () => {
     test.beforeEach(async ({ page }) => {
         // les filtres posés dans l'UI sont persistés : repartir sans filtre
         await resetFilterConf();
+        // today stocké figé un samedi : pas de fusion today (table vide), le sélecteur du filtre propose tous les
+        // weekdays quel que soit le jour réel (sous fusion, le weekday de today/tomorrow en est retiré).
+        await mockSnapToday(page, 'samedi');
         await page.goto('');
         await expect(page.getByRole('button', { name: 'login' })).not.toBeVisible();
     });

@@ -117,15 +117,22 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
     Alors la tâche "today" et la tâche "mercredi" restent visibles dans la vue et dans la liste des tâches
     Et la tâche témoin "jeudi" disparaît de la vue et de la liste des tâches
 
-  Scénario: Un seul créneau filtré — choisir mercredi après today remplace le filtre
+  Scénario: Un seul créneau filtré — choisir today après vendredi remplace le filtre
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche est affectée au créneau "today"
     Et qu'une tâche est affectée au créneau "mercredi"
     Et qu'une tâche témoin est affectée au créneau "jeudi"
-    Quand je filtre sur le créneau "today" puis sur le créneau "mercredi"
-    Alors le filtre ne porte que sur "mercredi"
+    Quand je filtre sur le créneau "vendredi" puis sur le créneau "today"
+    Alors le filtre ne porte que sur "today"
     Et la tâche "today" et la tâche "mercredi" restent visibles dans la vue et dans la liste des tâches
     Et la tâche témoin "jeudi" disparaît de la vue et de la liste des tâches
+
+  Scénario: Sélecteur du filtre sous fusion — today/mercredi proposé une seule fois
+    Étant donné que le today stocké est un mercredi
+    Quand j'ouvre le sélecteur du filtre créneau
+    Alors la carte "today" s'intitule "today/mercredi" et la carte "tomorrow" "tomorrow/jeudi"
+    Et les cartes "mercredi" et "jeudi" de la semaine courante ne sont pas proposées
+    Et les autres jours de la semaine (ex. "mardi") restent proposés
 
   # --- Filtrage par slot : une tâche multiple n'apparaît qu'au créneau filtré ---
 

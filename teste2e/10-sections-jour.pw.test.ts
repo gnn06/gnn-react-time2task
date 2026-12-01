@@ -235,17 +235,32 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         await expectTodayEtMercrediSeuls(page, t);
     });
 
-    test('un seul créneau filtré — choisir mercredi après today remplace le filtre (fusion : today reste visible)', async ({ page }) => {
+    test('un seul créneau filtré — choisir today après vendredi remplace le filtre', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
         const t = await tachesTodayMercrediJeudi(page);
 
-        await filtrerParSlots(page, ['today', WD('mercredi')]);
+        // sous fusion, le sélecteur ne propose plus mercredi (fusionné avec today) : on part de vendredi
+        await filtrerParSlots(page, [WD('vendredi'), 'today']);
 
-        // une seule puce de filtre : mercredi a remplacé today
+        // une seule puce de filtre : today a remplacé vendredi
         const bouton = page.getByRole('button', { name: 'filtre-créneau' });
         await expect(bouton.locator('.MuiChip-root')).toHaveCount(1);
-        await expect(bouton).toContainText('this_week mercredi');
+        await expect(bouton).toContainText('today');
+        await expect(bouton).not.toContainText('vendredi');
         await expectTodayEtMercrediSeuls(page, t);
+    });
+
+    test('sélecteur du filtre sous fusion — today/mercredi proposé une seule fois', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        await page.getByRole('button', { name: 'filtre-créneau' }).click();
+        const popper = page.getByTestId('slot-picker-popper');
+        await expect(popper).toBeVisible();
+
+        await expect(popper.locator('[data-slot-path="today"]')).toContainText('today/mercredi');
+        await expect(popper.locator('[data-slot-path="tomorrow"]')).toContainText('tomorrow/jeudi');
+        await expect(popper.locator(`[data-slot-path="${WD('mercredi')}"]`)).toHaveCount(0);
+        await expect(popper.locator(`[data-slot-path="${WD('jeudi')}"]`)).toHaveCount(0);
+        await expect(popper.locator(`[data-slot-path="${WD('mardi')}"]`)).toHaveCount(1);
     });
 
     // --- Filtre créneau : une tâche multiple n'apparaît qu'au créneau filtré ---

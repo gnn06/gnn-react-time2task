@@ -7,7 +7,7 @@ import SlotPickerCard from './slot-picker-card'
 // Mock du composant SlotTitle
 vi.mock('./slot-title', () => ({
   default: (props) => {
-    return <div data-testid="slot-title" data-date={props.date}>{props.slot.id}</div>
+    return <div data-testid="slot-title" data-date={props.date}>{props.label ?? props.slot.id}</div>
   }
 }))
 
@@ -101,6 +101,28 @@ describe('SlotPickerCard', () => {
       } finally {
         vi.useRealTimers()
       }
+    })
+  })
+
+  describe('fusion today (prop dayEquivalence)', () => {
+    const EQ = { today: 'mercredi', tomorrow: 'jeudi' }
+    const today = { id: 'today', path: 'today', start: null, end: null }
+
+    test('la carte today s\'intitule « today/mercredi »', () => {
+      render(<SlotPickerCard slot={today} selectedSlotExprs={[]} dayEquivalence={EQ} onSlotChange={mockOnSlotChange} />)
+      expect(screen.getByTestId('slot-title')).toHaveTextContent('today/mercredi')
+    })
+
+    test('un filtre enregistré sur le weekday équivalent met en évidence la carte today', () => {
+      const { container } = render(<SlotPickerCard slot={today} selectedSlotExprs={['this_month this_week mercredi']} dayEquivalence={EQ} onSlotChange={mockOnSlotChange} />)
+      expect(container.firstChild).toHaveClass('bg-blue-400')
+    })
+
+    test('sans table : titre et mise en évidence inchangés', () => {
+      const { container } = render(<SlotPickerCard slot={today} selectedSlotExprs={['this_month this_week mercredi']} onSlotChange={mockOnSlotChange} />)
+      expect(screen.getByTestId('slot-title')).toHaveTextContent('today')
+      expect(screen.getByTestId('slot-title')).not.toHaveTextContent('today/mercredi')
+      expect(container.firstChild).not.toHaveClass('bg-blue-400')
     })
   })
 })
