@@ -305,20 +305,29 @@ export function injectRelativeDaysUnderThisWeek(slots: Slot[]): Slot[] {
  * pouvoir filtrer aussi bien sur les weekdays que sur today / today matin / today aprem / tomorrow.
  */
 export function slotViewPicker(conf: SlotViewConf, dayEquivalence?: DayEquivalence): Slot[] {
-    // Fusion today : le picker propose le jour roulant (today/tomorrow) et retire son weekday équivalent de la
+    // Fusion today : le picker propose le jour roulant (today/tomorrow) à la place de son weekday équivalent de la
     // semaine courante, pour que le filtre persisté soit toujours le jour roulant (il suit le jour courant).
-    const hidden = daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays');
-    return removeDaysUnderCurrentWeek(injectRelativeDaysUnderThisWeek(slotViewFilter(conf)), hidden);
+    return placeRollingDaysAtWeekday(injectRelativeDaysUnderThisWeek(slotViewFilter(conf)), dayEquivalence);
 }
 
-/** Retire les jours `hiddenIds` du seul nœud de la semaine courante (les autres semaines gardent tous leurs jours). */
-function removeDaysUnderCurrentWeek(slots: Slot[], hiddenIds: string[]): Slot[] {
-    if (hiddenIds.length === 0) return slots;
+/**
+ * Sous la seule semaine courante, remplace chaque weekday couvert par la table par le jour roulant équivalent, à
+ * sa place (ordre du calendrier : lundi, mardi, today, tomorrow, vendredi). Un jour roulant sans équivalent
+ * (tomorrow un vendredi) va en fin de semaine. Table vide ou absente : arbre inchangé (today/tomorrow en tête).
+ */
+function placeRollingDaysAtWeekday(slots: Slot[], dayEquivalence?: DayEquivalence): Slot[] {
+    if (daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays').length === 0) return slots;
+    const rollingByWeekday = Object.fromEntries(Object.entries(dayEquivalence ?? {}).map(([rolling, weekday]) => [weekday, rolling]));
     return slots.map(slot => {
-        if (slot.path === CURRENT_WEEK_PATH) {
-            return { ...slot, inner: (slot.inner ?? []).filter(s => !hiddenIds.includes(s.id)) };
+        if (slot.path !== CURRENT_WEEK_PATH) {
+            return { ...slot, inner: placeRollingDaysAtWeekday(slot.inner ?? [], dayEquivalence) };
         }
-        return { ...slot, inner: removeDaysUnderCurrentWeek(slot.inner ?? [], hiddenIds) };
+        const inner = slot.inner ?? [];
+        const isRolling = (s: Slot) => s.id === 'today' || s.id === 'tomorrow';
+        const rolling = inner.filter(isRolling);
+        const placed = inner.filter(s => !isRolling(s)).map(s => rolling.find(r => r.id === rollingByWeekday[s.id]) ?? s);
+        const unplaced = rolling.filter(r => !placed.includes(r));
+        return { ...slot, inner: [...placed, ...unplaced] };
     });
 }
 

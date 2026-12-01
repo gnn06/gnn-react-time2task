@@ -241,10 +241,11 @@ prop `dayEquivalence` (calculs propres aux vues). Ils lisent la même source et 
 `SlotPicker` (sélecteur du filtre) lit la table par le hook et la passe en prop jusqu'aux cartes
 (`SlotPickerNode` → `SlotPickerCard`) :
 
-- `slotViewPicker(DEFAULT_CONF, dayEquivalence)` retire de `this_week` les weekdays couverts
-  (`daySlotIdsHiddenByFusion(table, 'rollingDays')`) : seules les cartes `today`/`tomorrow` restent
-  pour ces jours, si bien que le filtre enregistré est toujours le jour roulant (il suit le jour
-  courant d'une session à l'autre) ;
+- `slotViewPicker(DEFAULT_CONF, dayEquivalence)` remplace dans `this_week` chaque weekday couvert
+  par le jour roulant équivalent, à sa place (`placeRollingDaysAtWeekday` : `lundi`, `mardi`, `today`,
+  `tomorrow`, `vendredi` ; un jour roulant sans équivalent, `tomorrow` un vendredi, va en fin de
+  semaine). Seules les cartes `today`/`tomorrow` existent pour ces jours, si bien que le filtre
+  enregistré est toujours le jour roulant (il suit le jour courant d'une session à l'autre) ;
 - `SlotPickerCard` intitule ces cartes « today/mercredi » (`fusedDayLabel`) et met en évidence la
   carte `today` quand le filtre enregistré est le weekday équivalent (`isSlotEqual` avec la table :
   ancien filtre, ou icône cible d'une case de l'arbre).

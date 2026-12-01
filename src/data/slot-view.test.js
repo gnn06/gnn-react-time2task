@@ -1841,14 +1841,15 @@ describe('slotHasImpreciseIcon', () => {
 describe('slotViewPicker — fusion today (catalogue du filtre)', () => {
     const findWeek = (roots, id) => roots.find(s => s.id === 'this_month').inner.find(s => s.id === id);
 
-    test('today mercredi : mercredi et jeudi retirés de this_week, today/tomorrow conservés', () => {
+    test('today mercredi : today/tomorrow prennent la place de mercredi/jeudi (ordre du calendrier)', () => {
         const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, { today: 'mercredi', tomorrow: 'jeudi' }), 'this_week');
-        expect(thisWeek.inner.map(s => s.id)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'vendredi']);
+        expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'today', 'tomorrow', 'vendredi']);
+        expect(thisWeek.inner.find(s => s.id === 'today').path).toBe('today');
     });
 
-    test('vendredi (table partielle) : seul vendredi est retiré', () => {
+    test('vendredi (table partielle) : today à la place de vendredi, tomorrow (samedi, sans équivalent) en fin de semaine', () => {
         const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, { today: 'vendredi' }), 'this_week');
-        expect(thisWeek.inner.map(s => s.id)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi']);
+        expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'today', 'tomorrow']);
     });
 
     test('next_week garde tous ses weekdays', () => {
