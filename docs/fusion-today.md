@@ -23,7 +23,8 @@ Hook          useDayEquivalence()  ── mergeToday ? getDayEquivalence(snapDat
                  ├─ task-container / useTodoAction ── filterSlotExpr ── makeFilterCombine   (filtre)
                  ├─ task-in-slot ───────────────────── taskSlotsOutsideFilter               (« aussi sur »)
                  ├─ slotview ── SlotViewList / SlotViewTree                                 (cases retirées)
-                 └─ slot ────── findTaskBySlotExpr, keepTasksOnFilteredSlot, fusedDayLabel  (placement, titre)
+                 ├─ slot ────── findTaskBySlotExpr, keepTasksOnFilteredSlot, fusedDayLabel  (placement, titre)
+                 └─ slot-picker ── slotViewPicker, fusedDayLabel, isSlotEqual    (sélecteur du filtre)
                                        │
 Data          isSlotEqualOrInclude / isSlotEqual / isSlotNested  (slot-expr.js)
                                        │
@@ -52,7 +53,9 @@ Conséquences de la restauration :
 - tout autre champ absent d'une conf ancienne est lui aussi complété par `DEFAULT_CONF` ;
 - un `false` enregistré est conservé.
 
-Le booléen n'est lu qu'à un seul endroit : le hook `useDayEquivalence` (§ 3).
+Le booléen est lu à deux endroits : le hook `useDayEquivalence` (§ 3), seul à s'en servir pour
+calculer la fusion, et l'interrupteur de `slot-panel.jsx`, qui l'affiche
+(`checked={conf.mergeToday === true}`).
 
 ## 2. La table d'équivalence — `getDayEquivalence(snapDates)`
 
@@ -76,7 +79,8 @@ Calcule `{ today: <weekday>, tomorrow: <weekday> }` à partir des **dates stock�
 
 **Table vide = pas de fusion.** C'est la propriété centrale du design : chaque consommateur
 reçoit la table telle quelle, et une table vide le ramène au comportement des familles séparées.
-Aucun code ne teste `mergeToday` en dehors du hook.
+En dehors du hook, aucun code ne décide de la fusion à partir de `mergeToday` (l'interrupteur
+ne fait que l'afficher).
 
 ## 3. Le hook — `useDayEquivalence()`
 
@@ -144,7 +148,10 @@ Appelants (tous via `useDayEquivalence()`) :
 
 Le filtre créneau n'accepte qu'**un** créneau (`setFilterSlot` dans `taskSlice.js` ; ancienne règle
 à deux créneaux conservée en commentaire). Avec la fusion, filtrer `today` ou `mercredi` donne
-le même ensemble ; le chemin enregistré reste celui qui a été choisi.
+le même ensemble. Le chemin enregistré est celui qui a été choisi ; or, sous fusion, le sélecteur
+ne propose plus que le jour roulant (§ 10) : c'est donc `today`/`tomorrow` qui est enregistré, et le
+filtre persisté suit le jour courant. Seule l'icône cible d'une case de l'arbre pose encore le
+weekday (`this_month this_week mercredi`), avec le même résultat de filtrage.
 
 ## 7. Les règles de placement sous filtre créneau
 
@@ -235,8 +242,9 @@ jour non couvert, table vide).
 | `SlotTitle` | `src/components/slot-title.jsx` | prop `label` : remplace l'id affiché |
 | `TaskInSlot` | `src/components/task-in-slot.jsx` | icône « aussi sur » (`taskSlotsOutsideFilter`) |
 
-Deux accès à la même table coexistent : le hook (dans `Slot`, `TaskInSlot`, les conteneurs) et la
-prop `dayEquivalence` (calculs propres aux vues). Ils lisent la même source et donnent la même table.
+Deux accès à la même table coexistent : le hook (dans `Slot`, `TaskInSlot`, `SlotPicker`,
+`SlotView`, `TaskContainer` et `useTodoAction`) et la prop `dayEquivalence` (calculs propres aux
+vues, cartes du sélecteur). Ils lisent la même source et donnent la même table.
 
 `SlotPicker` (sélecteur du filtre) lit la table par le hook et la passe en prop jusqu'aux cartes
 (`SlotPickerNode` → `SlotPickerCard`) :
@@ -277,4 +285,5 @@ Non concerné : `SlotSelectDialog` (affectation) affiche toujours les créneaux 
 | Restauration, action | `src/features/userConfThunk.test.js`, `src/features/taskSlice.test.js` |
 | Hook | `src/hooks/useDayEquivalence.test.jsx` |
 | Composants | `slot.test.jsx`, `slotviewlist.test.jsx`, `slotviewtree.test.jsx`, `slot-panel.test.jsx`, `slot-picker-card.test.jsx` |
-| E2E (fusion nominale + scénario désactivé) | `teste2e/10-sections-jour.pw.test.ts`, `teste2e/features/10-sections-jour.feature` |
+| E2E (fusion nominale, sélecteur fusionné, scénario désactivé) | `teste2e/10-sections-jour.pw.test.ts`, `teste2e/features/10-sections-jour.feature` |
+| E2E filtrage (today stocké un mercredi, fusion active, sélecteur fusionné) | `teste2e/08-filtrage.pw.test.ts`, `teste2e/features/08-filtrage.feature` |
