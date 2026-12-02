@@ -6,7 +6,7 @@ export const RELEASE = '02/12/2026';
 const text = `
 02/12/2026
 ==========
-- sélecteurs de créneaux (filtre créneau, choix du créneau d'une tâche) : la date des mois (mm/aaaa) et des semaines (jj/mm/aaaa, date du lundi) est affichée en clair à côté de leur nom ; les jours gardent leur date en infobulle, désormais au format jj/mm/aaaa
+- vues list et tree, sélecteurs de créneaux (filtre créneau, choix du créneau d'une tâche) : la date des mois (mm/aaaa) et des semaines (jj/mm/aaaa, date du lundi) est affichée en clair à côté de leur nom ; les jours gardent leur date en infobulle, désormais au format jj/mm/aaaa
 
 01/12/2026
 ==========

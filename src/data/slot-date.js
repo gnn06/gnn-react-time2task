@@ -200,8 +200,8 @@ export function getDisplayDate(slot, snapDates) {
 }
 
 /**
- * true pour les niveaux mois et semaine : leur date est affichée en clair dans le titre des sélecteurs.
- * Jour et heure gardent la date en infobulle (cartes trop étroites).
+ * true pour les niveaux mois et semaine : leur date est affichée en clair dans le titre (sélecteurs et vues).
+ * Jour et heure gardent la date en infobulle (cases trop étroites).
  */
 export function isDateShownInTitle(slot) {
     const level = getSlotIdLevel(slot.id.match(/^\S+/)[0])
