@@ -13,22 +13,38 @@ réécrit ni stocké : sans table (ou table vide), tout se comporte comme avant 
 
 ## Vue d'ensemble
 
-```
-UI            slot-panel.jsx ── Switch « Fusion today »
-                 │ setSlotViewFilterConfMergeToday + saveUserConfThunk
-Store         state.tasks.slotViewFilterConf.mergeToday  (persisté, clé user_confs « slotviewconf »)
-                 │
-Hook          useDayEquivalence()  ── mergeToday ? getDayEquivalence(snapDates) : {}
-                 │
-                 ├─ task-container / useTodoAction ── filterSlotExpr ── makeFilterCombine   (filtre)
-                 ├─ task-in-slot ───────────────────── taskSlotsOutsideFilter               (« aussi sur »)
-                 ├─ slotview ── SlotViewList / SlotViewTree                                 (cases retirées)
-                 ├─ slot ────── findTaskBySlotExpr, keepTasksOnFilteredSlot, fusedDayLabel  (placement, titre)
-                 └─ slot-picker ── slotViewPicker, fusedDayLabel, isSlotEqual    (sélecteur du filtre)
-                                       │
-Data          isSlotEqualOrInclude / isSlotEqual / isSlotNested  (slot-expr.js)
-                                       │
-              branchApplyDayEquivalence(branch, table)  (slot-branch.js)  ── normalisation
+```mermaid
+flowchart TB
+    subgraph UI["UI"]
+        switch["slot-panel.jsx<br/>(Switch « Fusion today »)"]
+    end
+
+    subgraph Store["Store"]
+        store["state.tasks.slotViewFilterConf.mergeToday<br/>(persisté, clé user_confs « slotviewconf »)"]
+    end
+
+    subgraph Hook["Hook"]
+        hook["useDayEquivalence()<br/>(mergeToday ? getDayEquivalence(snapDates) : {})"]
+    end
+
+    subgraph Composants["Composants"]
+        filtre["task-container / useTodoAction<br/>filterSlotExpr → makeFilterCombine<br/>(filtre)"]
+        aussi["task-in-slot<br/>taskSlotsOutsideFilter<br/>(« aussi sur »)"]
+        cases["slotview<br/>SlotViewList / SlotViewTree<br/>(cases retirées)"]
+        slot["slot<br/>findTaskBySlotExpr, keepTasksOnFilteredSlot, fusedDayLabel<br/>(placement, titre)"]
+        picker["slot-picker<br/>slotViewPicker, fusedDayLabel, isSlotEqual<br/>(sélecteur du filtre)"]
+    end
+
+    subgraph Data["Data"]
+        compare["isSlotEqualOrInclude / isSlotEqual / isSlotNested<br/>(slot-expr.js)"]
+        normalise["branchApplyDayEquivalence(branch, table)<br/>(slot-branch.js, normalisation)"]
+    end
+
+    switch -->|"setSlotViewFilterConfMergeToday + saveUserConfThunk"| store
+    store --> hook
+    hook --> filtre & aussi & cases & slot & picker
+    filtre & aussi & cases & slot & picker --> compare
+    compare --> normalise
 ```
 
 La suite part du booléen et remonte jusqu'à l'interface.
