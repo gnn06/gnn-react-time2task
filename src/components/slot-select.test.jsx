@@ -14,20 +14,27 @@ const renderSlot = (slot, snapDates = SNAP_DATES) => render(
     <SlotSelect slot={slot} selection={new Map()} snapDates={snapDates} />
 );
 
-describe('SlotSelect — date dans l\'infobulle du titre', () => {
+describe('SlotSelect — date du titre (dd/mm/yyyy)', () => {
     test.each([
-        ['mois courant',                  { id: 'this_month',  path: 'this_month' },                                 '2025-01'],
-        ['mois suivant',                  { id: 'next_month',  path: 'next_month' },                                 '2025-02'],
-        ['semaine suivante',              { id: 'next_week',   path: 'this_month next_week' },                       '2025-01-06'],
-        ['jour de la semaine courante',   { id: 'mardi',       path: 'this_month this_week mardi' },                 '2024-12-31'],
-        ['jour de la semaine suivante',   { id: 'mardi',       path: 'this_month next_week mardi' },                 '2025-01-07'],
-        ['jour d\'une semaine décalée',   { id: 'lundi',       path: 'this_month following_week + 1 lundi' },        '2025-01-20'],
-        ['semaine décalée',               { id: 'following_week + 1', path: 'this_month following_week + 1' },       '2025-01-20'],
-        ['today',                         { id: 'today',       path: 'this_month this_week today' },                 '2025-01-03'],
-        ['tomorrow',                      { id: 'tomorrow',    path: 'this_month this_week tomorrow' },              '2025-01-04'],
-    ])('%s', (_, slot, expected) => {
+        ['mois courant',                  { id: 'this_month',  path: 'this_month' },                                 '01/2025'],
+        ['mois suivant',                  { id: 'next_month',  path: 'next_month' },                                 '02/2025'],
+        ['semaine suivante',              { id: 'next_week',   path: 'this_month next_week' },                       '06/01/2025'],
+        ['semaine décalée',               { id: 'following_week + 1', path: 'this_month following_week + 1' },       '20/01/2025'],
+    ])('%s : date affichée en clair', (_, slot, expected) => {
+        renderSlot({ ...slot, inner: [] });
+        expect(screen.getByText(expected)).toBeInTheDocument();
+    });
+
+    test.each([
+        ['jour de la semaine courante',   { id: 'mardi',       path: 'this_month this_week mardi' },                 '31/12/2024'],
+        ['jour de la semaine suivante',   { id: 'mardi',       path: 'this_month next_week mardi' },                 '07/01/2025'],
+        ['jour d\'une semaine décalée',   { id: 'lundi',       path: 'this_month following_week + 1 lundi' },        '20/01/2025'],
+        ['today',                         { id: 'today',       path: 'this_month this_week today' },                 '03/01/2025'],
+        ['tomorrow',                      { id: 'tomorrow',    path: 'this_month this_week tomorrow' },              '04/01/2025'],
+    ])('%s : date dans l\'infobulle seulement', (_, slot, expected) => {
         renderSlot({ ...slot, inner: [] });
         expect(screen.getByLabelText(expected)).toBeInTheDocument();
+        expect(screen.queryByText(expected)).not.toBeInTheDocument();
     });
 
     test.each([
@@ -35,7 +42,7 @@ describe('SlotSelect — date dans l\'infobulle du titre', () => {
         ['aprem', 'this_month next_week mardi aprem'],
     ])('niveau heure (%s) : aucune date', (id, path) => {
         renderSlot({ id, path, inner: [] });
-        expect(screen.queryByLabelText(/\d{4}-\d{2}/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/\d{2}\/\d{4}/)).not.toBeInTheDocument();
     });
 
     describe('sans snapDates (pas encore chargées) : dates calculées depuis les valeurs par défaut', () => {
@@ -47,7 +54,7 @@ describe('SlotSelect — date dans l\'infobulle du titre', () => {
 
         test.each([undefined, []])('snapDates = %j', (snapDates) => {
             renderSlot({ id: 'mardi', path: 'this_month next_week mardi', inner: [] }, snapDates);
-            expect(screen.getByLabelText('2025-01-07')).toBeInTheDocument();
+            expect(screen.getByLabelText('07/01/2025')).toBeInTheDocument();
         });
     });
 });

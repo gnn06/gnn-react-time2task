@@ -60,7 +60,7 @@ describe('SlotPicker', () => {
     expect(screen.getByText('this_week')).toBeInTheDocument()
   })
 
-  test('les créneaux affichent leur date (infobulle) à partir des snapDates', () => {
+  test('les créneaux affichent leur date (en clair pour mois et semaine) à partir des snapDates', () => {
     const snapDates = [
       { slotid: 'this_month', date: '2025-01' },
       { slotid: 'this_week',  date: '2024-12-30' },
@@ -69,8 +69,8 @@ describe('SlotPicker', () => {
     render(<Provider store={store}><SlotPicker snapDates={snapDates} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} /></Provider>)
     const slotEl = (path) => document.querySelector(`[data-slot-path="${path}"]`)
 
-    expect(within(slotEl('this_month')).getByLabelText('2025-01')).toBeInTheDocument()
-    expect(within(slotEl('this_month this_week')).getByLabelText('2024-12-30')).toBeInTheDocument()
-    expect(within(slotEl('this_month next_week')).getByLabelText('2025-01-06')).toBeInTheDocument()
+    expect(within(slotEl('this_month')).getByText('01/2025')).toBeInTheDocument()
+    expect(within(slotEl('this_month this_week')).getByText('30/12/2024')).toBeInTheDocument()
+    expect(within(slotEl('this_month next_week')).getByText('06/01/2025')).toBeInTheDocument()
   })
 })

@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '01/12/2026';
+export const RELEASE = '02/12/2026';
 
 const text = `
+02/12/2026
+==========
+- sélecteurs de créneaux (filtre créneau, choix du créneau d'une tâche) : la date des mois (mm/aaaa) et des semaines (jj/mm/aaaa, date du lundi) est affichée en clair à côté de leur nom ; les jours gardent leur date en infobulle, désormais au format jj/mm/aaaa
+
 01/12/2026
 ==========
 - fusion today : aujourd'hui et demain sont traités comme leur jour de la semaine (today = mercredi, tomorrow = jeudi quand on est mercredi), au filtre comme dans les vues. Le créneau des tâches n'est jamais modifié

@@ -137,6 +137,6 @@ describe('SlotPickerButton', () => {
 
     const popper = await screen.findByTestId('slot-picker-popper')
     expect(popper.querySelector('[data-slot-path="this_month"]')).toHaveTextContent('this_month')
-    expect(within(popper.querySelector('[data-slot-path="this_month this_week"]')).getByLabelText('2024-12-30')).toBeInTheDocument()
+    expect(within(popper.querySelector('[data-slot-path="this_month this_week"]')).getByText('30/12/2024')).toBeInTheDocument()
   })
 })

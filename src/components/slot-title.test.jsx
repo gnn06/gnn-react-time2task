@@ -47,4 +47,22 @@ describe('SlotTitle', () => {
         expect(id).not.toHaveClass('underline');
         expect(id).not.toHaveClass('decoration-dotted');
     });
+
+    describe('dateInline : date affichée en clair à côté de l\'id (mois, semaine)', () => {
+        const week = { id: 'next_week', title: '', path: 'this_month next_week' };
+
+        test('la date est visible dans le titre', () => {
+            render(<SlotTitle slot={week} date="06/01/2025" dateInline />);
+            expect(screen.getByText('next_week')).toBeInTheDocument();
+            expect(screen.getByText('06/01/2025')).toBeInTheDocument();
+        });
+
+        test('pas d\'infobulle ni de soulignement', async () => {
+            render(<SlotTitle slot={week} date="06/01/2025" dateInline />);
+            const id = screen.getByText('next_week');
+            expect(id).not.toHaveClass('underline');
+            await userEvent.hover(id);
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        });
+    });
 });

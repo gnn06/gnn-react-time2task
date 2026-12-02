@@ -3,7 +3,7 @@ import React from "react";
 import './slot.css';
 
 import SlotTitle from "./slot-title";
-import { getDate } from "../data/slot-date";
+import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
 import { fusedDayLabel } from "../data/slot-view";
 import { isSlotEqual } from "../data/slot-expr";
 
@@ -32,7 +32,7 @@ export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSl
     return (
         <div className={slotStyle + " cursor-pointer min-w-[8.5em] min-h-[5.5em]"} data-slot-path={path} onClick={onSlotClick}>
             <div className="flex flex-row">
-                <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={getDate(slot, snapDates ?? [])} />
+                <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={getDisplayDate(slot, snapDates ?? [])} dateInline={isDateShownInTitle(slot)} />
                 <div>                    
                     {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}
                 </div>            
