@@ -22,7 +22,7 @@ function renderDialog(selectionExpr, onConfirm = noop) {
     )
 }
 
-describe('SlotSelectDialog — dates des créneaux (infobulle)', () => {
+describe('SlotSelectDialog — dates des créneaux (en clair pour mois et semaine, infobulle pour le jour)', () => {
     // this_week = lundi 2024-12-30 ; today = 2025-01-03
     const SNAP_DATES = [
         { slotid: 'this_month', date: '2025-01' },
@@ -33,21 +33,21 @@ describe('SlotSelectDialog — dates des créneaux (infobulle)', () => {
 
     test('chaque créneau de niveau mois, semaine ou jour affiche sa date réelle', () => {
         render(<SlotSelectDialog selectionExpr="" conf={DEFAULT_CONF} snapDates={SNAP_DATES} onConfirm={noop} onCancel={noop} title="test" />)
-        expect(within(slotEl('this_month')).getByLabelText('2025-01')).toBeInTheDocument()
-        expect(within(slotEl('this_month this_week')).getByLabelText('2024-12-30')).toBeInTheDocument()
-        expect(within(slotEl('this_month this_week mardi')).getByLabelText('2024-12-31')).toBeInTheDocument()
-        expect(within(slotEl(TODAY)).getByLabelText('2025-01-03')).toBeInTheDocument()
-        expect(within(slotEl(TOMORROW)).getByLabelText('2025-01-04')).toBeInTheDocument()
+        expect(within(slotEl('this_month')).getByText('01/2025')).toBeInTheDocument()
+        expect(within(slotEl('this_month this_week')).getByText('30/12/2024')).toBeInTheDocument()
+        expect(within(slotEl('this_month this_week mardi')).getByLabelText('31/12/2024')).toBeInTheDocument()
+        expect(within(slotEl(TODAY)).getByLabelText('03/01/2025')).toBeInTheDocument()
+        expect(within(slotEl(TOMORROW)).getByLabelText('04/01/2025')).toBeInTheDocument()
     })
 
     test('un jour de la semaine suivante (injecté par la sélection de la tâche) porte la date de SA semaine', () => {
         render(<SlotSelectDialog selectionExpr="next_week mardi" conf={DEFAULT_CONF} snapDates={SNAP_DATES} onConfirm={noop} onCancel={noop} title="test" />)
-        expect(within(slotEl('this_month next_week mardi')).getByLabelText('2025-01-07')).toBeInTheDocument()
+        expect(within(slotEl('this_month next_week mardi')).getByLabelText('07/01/2025')).toBeInTheDocument()
     })
 
     test('le niveau heure n\'affiche aucune date', () => {
         render(<SlotSelectDialog selectionExpr="" conf={DEFAULT_CONF} snapDates={SNAP_DATES} onConfirm={noop} onCancel={noop} title="test" />)
-        expect(within(slotEl(TODAY_MATIN)).queryByLabelText(/\d{4}-\d{2}/)).not.toBeInTheDocument()
+        expect(within(slotEl(TODAY_MATIN)).queryByLabelText(/\d{2}\/\d{4}/)).not.toBeInTheDocument()
     })
 })
 

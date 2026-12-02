@@ -184,3 +184,26 @@ export function getDateString(date, level) {
         return getISODate(date)
     } else return ""
 }
+/**
+ * Format d'affichage d'une date ISO renvoyée par getDate : 'YYYY-MM' → 'mm/yyyy', 'YYYY-MM-DD' → 'dd/mm/yyyy'.
+ * '' (niveau heure) → ''.
+ */
+export function formatDisplayDate(isoDate) {
+    if (!isoDate) return ""
+    const [year, month, day] = isoDate.split("-")
+    return day ? `${day}/${month}/${year}` : `${month}/${year}`
+}
+
+/** Date d'un slot au format d'affichage (cf. formatDisplayDate), '' pour le niveau heure. */
+export function getDisplayDate(slot, snapDates) {
+    return formatDisplayDate(getDate(slot, snapDates))
+}
+
+/**
+ * true pour les niveaux mois et semaine : leur date est affichée en clair dans le titre (sélecteurs et vues).
+ * Jour et heure gardent la date en infobulle (cases trop étroites).
+ */
+export function isDateShownInTitle(slot) {
+    const level = getSlotIdLevel(slot.id.match(/^\S+/)[0])
+    return level === 1 || level === 2
+}

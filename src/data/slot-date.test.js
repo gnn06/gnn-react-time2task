@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, vi } from 'vitest'
 
-import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getCurrentWeekdayId, getDayEquivalence } from "./slot-date";
+import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getCurrentWeekdayId, getDayEquivalence, formatDisplayDate, getDisplayDate, isDateShownInTitle } from "./slot-date";
 
 describe('getDate', () => {
     beforeEach(() => {
@@ -368,5 +368,44 @@ describe('getDayEquivalence — today/tomorrow vers leur weekday, depuis les sna
         ['sans this_week', [{ slotid: 'today', date: '2023-12-20' }]],
     ])('%s : pas d\'équivalence (jamais l\'horloge)', (_, snapDates) => {
         expect(getDayEquivalence(snapDates)).toEqual({})
+    })
+})
+
+describe('formatDisplayDate', () => {
+    test.each([
+        ['mois YYYY-MM → mm/yyyy',       '2025-01',    '01/2025'],
+        ['jour YYYY-MM-DD → dd/mm/yyyy', '2024-12-31', '31/12/2024'],
+        ['vide → vide',                  '',           ''],
+    ])('%s', (_, iso, expected) => {
+        expect(formatDisplayDate(iso)).toBe(expected)
+    })
+})
+
+describe('getDisplayDate', () => {
+    const SNAP_DATES = [
+        { slotid: 'this_month', date: '2025-01' },
+        { slotid: 'this_week',  date: '2024-12-30' },
+        { slotid: 'today',      date: '2025-01-03' },
+    ]
+    test.each([
+        ['mois',    { id: 'next_month', path: 'next_month' },                    '02/2025'],
+        ['semaine', { id: 'next_week',  path: 'this_month next_week' },          '06/01/2025'],
+        ['jour',    { id: 'mardi',      path: 'this_month this_week mardi' },    '31/12/2024'],
+        ['heure',   { id: 'matin',      path: 'this_month this_week mardi matin' }, ''],
+    ])('%s', (_, slot, expected) => {
+        expect(getDisplayDate(slot, SNAP_DATES)).toBe(expected)
+    })
+})
+
+describe('isDateShownInTitle', () => {
+    test.each([
+        ['mois',            { id: 'this_month' },         true],
+        ['semaine',         { id: 'next_week' },          true],
+        ['semaine décalée', { id: 'following_week + 1' }, true],
+        ['jour weekday',    { id: 'mardi' },              false],
+        ['today',           { id: 'today' },              false],
+        ['heure',           { id: 'matin' },              false],
+    ])('%s', (_, slot, expected) => {
+        expect(isDateShownInTitle(slot)).toBe(expected)
     })
 })

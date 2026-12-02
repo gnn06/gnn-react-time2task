@@ -13,7 +13,7 @@ import PushPinIcon from '@mui/icons-material/PushPin';
 import { getSlotIdLevel, isComplement, isAnchor } from "../data/slot-id";
 import { isInsideSelected } from "../data/selection-tree";
 import { IDizer } from "../utils/stringUtil";
-import { getDate } from "../data/slot-date";
+import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
 
 function showRepeat(id) {
     return getSlotIdLevel(id) <= 2 || isAnchor(id)
@@ -84,7 +84,7 @@ export default function SlotSelect({slot, selection, snapDates, handleSelection,
     return <React.Fragment>
         <div className={slotStyle + " cursor-pointer min-w-[8.5em] min-h-[5.5em] group"} data-slot-path={path} onClick={onSlotClick} >
             <div className="flex flex-row">
-                <SlotTitle slot={slot} date={getDate(slot, snapDates ?? [])} />
+                <SlotTitle slot={slot} date={getDisplayDate(slot, snapDates ?? [])} dateInline={isDateShownInTitle(slot)} />
                 { isComplement(id) && getSlotIdLevel(id) === 3 && <PushPinIcon sx={{ fontSize: 14, opacity: 0.5 }} /> }
                 <div>
                     {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}

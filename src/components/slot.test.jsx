@@ -26,26 +26,36 @@ const renderSlot = (slot, tasks = [], props = {}) => render(
     </Provider>
 );
 
-describe('Slot — date dans l\'infobulle du titre', () => {
+describe('Slot — date du titre (dd/mm/yyyy)', () => {
+    test.each([
+        ['mois courant',     { id: 'this_month', path: 'this_month' },                     '01/2025'],
+        ['mois suivant',     { id: 'next_month', path: 'next_month' },                     '02/2025'],
+        ['semaine courante', { id: 'this_week',  path: 'this_month this_week' },           '30/12/2024'],
+        ['semaine suivante', { id: 'next_week',  path: 'this_month next_week' },           '06/01/2025'],
+    ])('%s : date affichée en clair', (_, slot, expected) => {
+        renderSlot({ ...slot, inner: [] });
+        expect(screen.getByText(expected)).toBeInTheDocument();
+    });
+
     test('jour de la semaine courante : date de cette semaine', () => {
         renderSlot({ id: 'mardi', path: 'this_month this_week mardi', inner: [] });
-        expect(screen.getByLabelText('2024-12-31')).toBeInTheDocument();
+        expect(screen.getByLabelText('31/12/2024')).toBeInTheDocument();
     });
 
     test('jour de next_week : date de la semaine suivante (et non celle de la semaine courante)', () => {
         renderSlot({ id: 'mardi', path: 'this_month next_week mardi', inner: [] });
-        expect(screen.getByLabelText('2025-01-07')).toBeInTheDocument();
-        expect(screen.queryByLabelText('2024-12-31')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('07/01/2025')).toBeInTheDocument();
+        expect(screen.queryByLabelText('31/12/2024')).not.toBeInTheDocument();
     });
 
     test('jour de following_week + 1', () => {
         renderSlot({ id: 'lundi', path: 'this_month following_week + 1 lundi', inner: [] });
-        expect(screen.getByLabelText('2025-01-20')).toBeInTheDocument();
+        expect(screen.getByLabelText('20/01/2025')).toBeInTheDocument();
     });
 
     test('niveau heure : aucune date', () => {
         renderSlot({ id: 'matin', path: 'this_month next_week mardi matin', inner: [] });
-        expect(screen.queryByLabelText(/\d{4}-\d{2}/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/\d{2}\/\d{4}/)).not.toBeInTheDocument();
     });
 });
 
@@ -69,7 +79,7 @@ describe('Slot — titre des cases jour fusionnées', () => {
     test('case today : titre « today/vendredi », date conservée en infobulle', () => {
         renderSlot({ id: 'today', path: 'today', inner: [] });
         expect(screen.getByText('today/vendredi')).toBeInTheDocument();
-        expect(screen.getByLabelText('2025-01-03')).toBeInTheDocument();
+        expect(screen.getByLabelText('03/01/2025')).toBeInTheDocument();
     });
     test('case vendredi de la semaine courante (arbre) : même titre', () => {
         renderSlot({ id: 'vendredi', path: 'this_month this_week vendredi', inner: [] });

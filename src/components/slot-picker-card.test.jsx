@@ -7,7 +7,7 @@ import SlotPickerCard from './slot-picker-card'
 // Mock du composant SlotTitle
 vi.mock('./slot-title', () => ({
   default: (props) => {
-    return <div data-testid="slot-title" data-date={props.date}>{props.label ?? props.slot.id}</div>
+    return <div data-testid="slot-title" data-date={props.date} data-inline={String(!!props.dateInline)}>{props.label ?? props.slot.id}</div>
   }
 }))
 
@@ -77,14 +77,15 @@ describe('SlotPickerCard', () => {
     const dateOf = () => screen.getByTestId('slot-title').getAttribute('data-date')
 
     test.each([
-      ['mois',                          { id: 'this_month', path: 'this_month' },                         '2025-01'],
-      ['semaine suivante',              { id: 'next_week',  path: 'this_month next_week' },               '2025-01-06'],
-      ['jour de la semaine courante',   { id: 'mardi',      path: 'this_month this_week mardi' },         '2024-12-31'],
-      ['jour de la semaine suivante',   { id: 'mardi',      path: 'this_month next_week mardi' },         '2025-01-07'],
-      ['today',                         { id: 'today',      path: 'this_month this_week today' },         '2025-01-03'],
-    ])('%s', (_, slot, expected) => {
+      ['mois',                          { id: 'this_month', path: 'this_month' },                         '01/2025',    'true'],
+      ['semaine suivante',              { id: 'next_week',  path: 'this_month next_week' },               '06/01/2025', 'true'],
+      ['jour de la semaine courante',   { id: 'mardi',      path: 'this_month this_week mardi' },         '31/12/2024', 'false'],
+      ['jour de la semaine suivante',   { id: 'mardi',      path: 'this_month next_week mardi' },         '07/01/2025', 'false'],
+      ['today',                         { id: 'today',      path: 'this_month this_week today' },         '03/01/2025', 'false'],
+    ])('%s : date dd/mm/yyyy, en clair pour mois et semaine, en infobulle pour le jour', (_, slot, expected, inline) => {
       render(<SlotPickerCard slot={slot} snapDates={SNAP_DATES} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} />)
       expect(dateOf()).toBe(expected)
+      expect(screen.getByTestId('slot-title').getAttribute('data-inline')).toBe(inline)
     })
 
     test('niveau heure : aucune date', () => {
@@ -97,7 +98,7 @@ describe('SlotPickerCard', () => {
       vi.setSystemTime(new Date(2025, 0, 3, 13, 35, 45)) // vendredi 2025-01-03 → this_week = 2024-12-30
       try {
         render(<SlotPickerCard slot={{ id: 'mardi', path: 'this_month next_week mardi' }} selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} />)
-        expect(dateOf()).toBe('2025-01-07')
+        expect(dateOf()).toBe('07/01/2025')
       } finally {
         vi.useRealTimers()
       }
