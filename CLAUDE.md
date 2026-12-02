@@ -9,6 +9,14 @@
 ## Design
 - privilégier des modifications sur la couche data
 
+## Garde-fous de structure (à vérifier à chaque évolution)
+
+- **Pas de correction en aval** : si une nouvelle règle oblige à retoucher le résultat d'une étape existante (tronquer, retirer, recouper, refiltrer), modifier l'étape qui produit ce résultat ou créer un objet intermédiaire. Ne pas ajouter une fonction de correction après coup.
+- **Pas d'effet de bord par la structure** : ne jamais modifier une structure (vider un `inner`, injecter un nœud) pour obtenir un effet ailleurs (placement, visibilité). Si l'effet est voulu, le rendre explicite là où il s'applique.
+- **Une règle métier = un seul point d'application** : avant d'appliquer une règle (ex. fusion today, filtre créneau) à un deuxième endroit, la centraliser. Ne pas la dupliquer avec une variante.
+- **Calculer en amont, une fois** : normaliser les données (parsing, règles transverses) avant les traitements. Les composants reçoivent des données prêtes : pas de calcul métier ni de recalcul par case dans le JSX.
+- **Signal d'alerte** : quand une évolution ajoute un 3e paramètre optionnel ou cas particulier à une même chaîne de fonctions, ou nécessite un commentaire du type « sinon … disparaît » / « ÉCART CONNU », s'arrêter et proposer une restructuration (cf. `/analyse-structure`) avant de continuer.
+
 ## Pendant le développement
 
 Le code doit toujours refléter la spécification — toute divergence est soit un bug, soit un signe que la spec doit être mise à jour.
