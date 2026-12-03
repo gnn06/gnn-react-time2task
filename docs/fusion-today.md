@@ -3,6 +3,13 @@
 Documentation de l'implémentation. Les règles fonctionnelles font foi dans la page Notion
 « spéc-vue » (section *Fusion today*) ; ce document décrit **comment** le code les réalise.
 
+## rappel Objectif
+
+On traite today et son weekday associé comme le même slot.
+Ainsi,
+- Ne plus avoir à choisir les deux slots au filtrage. On choisit l’un et ça matche les deux.
+- Voir les tâches deux deux types ensemble, alléger la ui et surtout pouvoir les trier à la journee.
+
 ## En une phrase
 
 Un booléen de la conf de vue (`mergeToday`) décide si une **table d'équivalence**
