@@ -31,11 +31,17 @@ describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses a
     });
 
     describe('alternatives désactivées (disable)', () => {
-        test('tâche simple désactivée : aucune alternative', () => {
-            expect(exprs(normalizeTasks([t(1, 'disable this_week mardi')]))).toEqual([[1, []]]);
+        test('tâche simple désactivée : garde son créneau, placée comme une tâche active (vérité unique)', () => {
+            expect(exprs(normalizeTasks([t(1, 'disable this_week mardi')]))).toEqual([[1, ['this_month this_week mardi']]]);
         });
 
-        test('tâche multiple : seule l\'alternative désactivée est retirée', () => {
+        test('tâche multiple entièrement désactivée : garde tous ses créneaux', () => {
+            expect(exprs(normalizeTasks([t(1, 'disable this_week lundi | disable this_week jeudi')]))).toEqual([
+                [1, ['this_month this_week lundi', 'this_month this_week jeudi']],
+            ]);
+        });
+
+        test('tâche multiple avec un créneau actif : seule l\'alternative désactivée est retirée', () => {
             expect(exprs(normalizeTasks([t(1, 'this_week lundi | disable this_week jeudi')]))).toEqual([
                 [1, ['this_month this_week lundi']],
             ]);

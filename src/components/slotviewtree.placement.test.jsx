@@ -117,7 +117,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche désactivée (disable) : non affichée ; tâche multiple : seule l\'alternative active est affichée', () => {
+    test('tâche entièrement désactivée (disable) : placée comme une tâche active ; tâche multiple : seule l\'alternative active est affichée', () => {
         expect(renderTree({ tasks: [
             t('off', 'disable this_week mardi'),
             t('multi-off', 'this_week lundi | disable this_week jeudi'),
@@ -129,7 +129,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month this_week : ",
             "# weekDays",
             "this_month this_week lundi [tcell-weekdays-jour-lundi] : multi-off",
-            "this_month this_week mardi [tcell-weekdays-jour-mardi] : ",
+            "this_month this_week mardi [tcell-weekdays-jour-mardi] : off",
             "this_month this_week mercredi [tcell-weekdays-jour-mercredi] : ",
             "this_month this_week jeudi [tcell-weekdays-jour-jeudi] : ",
             "this_month this_week vendredi [tcell-weekdays-jour-vendredi] : ",
