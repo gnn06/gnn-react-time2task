@@ -1,7 +1,7 @@
 # Fusion today — fonctionnement technique
 
-Documentation de l'implémentation. Les règles fonctionnelles font foi dans la page Notion
-« spéc-vue » (section *Fusion today*) ; ce document décrit **comment** le code les réalise.
+Documentation de l'implémentation. Les règles fonctionnelles font foi dans `docs/slot-view-spec.md`
+(section *Fusion today*) ; ce document décrit **comment** le code les réalise.
 
 ## rappel Objectif
 

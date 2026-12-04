@@ -1,32 +1,22 @@
 # Spécifications fonctionnelles — Vue des slots
 
-Deux vues présentent les mêmes tâches sous deux dispositions : le **mode arbre** (hiérarchie
-mois > semaine > jour > heure) et le **mode liste** (grille temporelle Past / Present /
-Future).
+Deux vues présentent les mêmes tâches sous deux dispositions : le **mode arbre** (hiérarchie mois > semaine > jour > heure) et le **mode liste** (grille temporelle Past / Present / Future).
 
-Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de choix). La
-**table de loi** énonce ensuite les décisions, une règle atomique par ligne — chaque règle
-peut être violée par une implémentation, donc testée. Le **détail** en donne les
-justifications. En cas de doute, la table de loi fait foi.
+Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de choix). La **table de loi** énonce ensuite les décisions, une règle atomique par ligne — chaque règle peut être violée par une implémentation, donc testée. Le **détail** en donne les justifications. En cas de doute, la table de loi fait foi.
 
-> Les alternatives conçues puis écartées (partition par famille, projection des weekdays)
-> sont archivées dans `docs/slot-view-spec-dormant.md`.
+> Les alternatives conçues puis écartées (partition par famille, projection des weekdays) sont archivées dans `docs/slot-view-spec-dormant.md`.
 
 ---
 
 ## Vocabulaire
 
-> Définitions du modèle. Elles clarifient, elles ne décident pas — on ne peut que les
-> comprendre, pas y désobéir.
+> Définitions du modèle. Elles clarifient, elles ne décident pas — on ne peut que les comprendre, pas y désobéir.
 
-- **Famille du jour** : un créneau jour est soit **relatifParent** (`lundi`..`vendredi`,
-  relatif à sa semaine), soit **relatifPresent** (`today`/`tomorrow`, relatif au présent).
+- **Famille du jour** : un créneau jour est soit **relatifParent** (`lundi`..`vendredi`, relatif à sa semaine), soit **relatifPresent** (`today`/`tomorrow`, relatif au présent).
 - **Créneau mixte** : un créneau portant les deux familles à la fois (ex. `today jeudi`).
-- **Tâche imprécise** : dont le créneau est exactement le slot affiché (pas de sous-niveau
-  plus précis). **Tâche remontée** : dont le créneau pointe vers un slot plus profond, non
-  visible dans la vue courante.
-- **Grille de la vue liste** : lignes = niveaux (mois, semaine, jour), colonnes = **Past**
-  (slot précédent), **Present** (slot courant), **Future** (slots futurs).
+- **Fusion today** : réglage qui rend `today`/`tomorrow` équivalents au weekday de même jour réel dans la semaine courante (`today` stocké un mercredi : `today` ≡ `mercredi`, `tomorrow` ≡ `jeudi`). L'équivalence est calculée depuis les dates stockées (**table d'équivalence**) et appliquée au moment de comparer deux créneaux ; elle ne réécrit rien. Un **jour fusionné** est un jour réel couvert par cette table.
+- **Tâche imprécise** : dont le créneau est exactement le slot affiché (pas de sous-niveau plus précis). **Tâche remontée** : dont le créneau pointe vers un slot plus profond, non visible dans la vue courante.
+- **Grille de la vue liste** : lignes = niveaux (mois, semaine, jour), colonnes = **Past** (slot précédent), **Present** (slot courant), **Future** (slots futurs).
 
 ---
 
@@ -41,20 +31,47 @@ justifications. En cas de doute, la table de loi fait foi.
 
 ### Familles du jour
 
-- Les deux familles ne fusionnent ni ne se réécrivent jamais : un même jour réel reste deux créneaux distincts.
+- Sans fusion today, les deux familles ne fusionnent jamais : un même jour réel reste deux créneaux distincts.
+- Avec la fusion today, `today`/`tomorrow` et leur weekday équivalent sont traités comme un même créneau, au filtre comme à l'affichage (voir Fusion today).
+- Dans tous les cas, le créneau d'une tâche n'est jamais réécrit.
 - `today`/`tomorrow` sont ancrés sur le `today` stocké, pas sur l'horloge.
-- Une tâche mixte apparaît sous chaque famille.
+- Une tâche mixte apparaît sous chaque famille, une seule fois par jour réel quand la fusion le couvre (sauf filtre créneau actif : voir Placement).
+
+### Fusion today
+
+- La fusion est un réglage unique, global à l'application : il commande ensemble le filtre créneau et l'affichage des deux vues.
+- Le réglage est activé par défaut et persisté dans la configuration de vue ; une configuration enregistrée sans ce réglage restaure la fusion activée.
+- L'équivalence ne vaut que dans la semaine courante (`today` ≡ le weekday de `this_week`, jamais celui de `next_week`).
+- Un jour roulant sans weekday équivalent n'est pas fusionné : `today` un samedi ou un dimanche, `tomorrow` un vendredi (samedi), ou un `today` stocké hors de la semaine courante.
+- Filtre créneau : filtrer `today` montre aussi les tâches de son weekday, et inversement. La barre de recherche n'applique pas la fusion.
+- Les ids décalés (`tomorrow + 1`) n'ont pas d'équivalent.
+- L'équivalence porte sur le jour : `today matin` ≡ `mercredi matin`.
+- Le sélecteur du filtre créneau fonctionne en deux modes, que la fusion soit active ou non. **Clic simple** : un seul créneau, il remplace le filtre ; rechoisir le créneau filtré (ou son équivalent sous fusion : `today` quand `mercredi` est filtré) retire le filtre, ou le laisse seul s'il y en avait deux. **Ctrl+clic** (Cmd+clic sur Mac) : ajoute un second créneau (review de planning en fin de journée : `today` + `tomorrow`), deux au plus ; un créneau déjà filtré (ou son équivalent) est retiré, un troisième choix remplace le plus ancien. Le popper rappelle le Ctrl+clic. L'icône cible d'une case reste à un seul créneau : elle remplace tout le filtre. **Limite connue** : l'application n'est pas responsive à ce stade ; sur mobile ou tablette, sans touche Ctrl/Cmd, on ne peut pas ajouter de second créneau. Une alternative tactile (interrupteur « Ajouter un créneau » dans le popper) est à prévoir avec le chantier responsive.
+- Affichage : un jour fusionné n'a qu'une case par vue. La liste garde la case `today`/`tomorrow` (`rollingDays`), l'arbre garde la case weekday (`weekDays`).
+- Une case jour fusionnée s'intitule « jour roulant/weekday » (`today/mercredi`, `tomorrow/jeudi`), dans les deux vues ; les cases heure gardent leur titre.
+- L'action « Todo » agit sur ce que voit l'utilisateur : elle applique la même équivalence.
+- L'affectation n'applique jamais la fusion : le sélecteur d'affectation propose et affiche les créneaux réels.
+- Le sélecteur du filtre créneau ne propose un jour fusionné qu'une fois, sous sa carte jour roulant intitulée `today/mercredi` et placée à la place du weekday équivalent de la semaine courante (ordre du calendrier : `lundi`, `mardi`, `today/mercredi`, `tomorrow/jeudi`, `vendredi`) ; un jour roulant sans équivalent (`tomorrow` un vendredi) va en fin de semaine. Le filtre enregistré est donc le jour roulant, qui suit le jour courant d'une session à l'autre.
+- Un filtre enregistré sur le weekday équivalent (ancien filtre, icône cible d'une case) met en évidence la carte du jour roulant.
 
 ### Placement
 
 - Une tâche s'affiche au slot le plus précis qui la contient et qui est visible.
 - Si ce slot n'est pas visible, la tâche remonte au parent visible le plus proche.
 - Le placement ne réécrit jamais le créneau de la tâche.
+- Avec la fusion today, toutes les cases (mois, semaine, jour, heure) appliquent l'équivalence : une tâche `today` va dans la case de son weekday et quitte les cases parentes, comme une tâche `this_week mercredi`.
+- Quand un filtre créneau est actif, une tâche multiple n'apparaît qu'aux slots du créneau filtré, donc une seule fois ; ses autres créneaux ne la montrent plus. Sans filtre créneau, elle apparaît à chacun de ses slots.
 
 ### Distinction imprécis / remonté
 
 - Les tâches imprécises et remontées sont distinguables visuellement.
 - Le marqueur d'imprécision n'apparaît que sous `this_month`, hors niveau heure.
+
+### Date affichée
+
+- Dans les vues arbre et liste et dans les sélecteurs de créneaux (affectation d'une tâche, filtre créneau), chaque slot de niveau mois, semaine ou jour affiche sa date réelle, dans une infobulle au survol de son nom (la date n'encombre pas le titre) ; un slot de niveau heure n'affiche aucune date.
+- La date d'un jour est celle de sa position dans le calendrier : un weekday (`lundi`..`vendredi`) est daté depuis le lundi de la semaine de son chemin (le `mardi` de `next_week` est le mardi de la semaine suivante), `today`/`tomorrow` depuis le `today` stocké.
+- Formats : mois `AAAA-MM` ; semaine et jour `AAAA-MM-JJ` (une semaine est datée par son lundi).
 
 ### Construction
 
@@ -64,33 +81,54 @@ justifications. En cas de doute, la table de loi fait foi.
 ### Mode arbre
 
 - Les colonnes jour sont les weekdays `lundi`..`vendredi`.
-- `today`/`tomorrow` s'affichent dans une section `rollingDays` séparée, sous la semaine courante seulement.
-- `today`/`tomorrow` restent affichés même au week-end (quand leur jour tombe hors `lundi`..`vendredi`).
-- Une tâche mixte est affichée deux fois : sous son weekday et sous `today`.
+- `today`/`tomorrow` s'affichent dans une ligne `rollingDays` séparée, sous la semaine courante seulement.
+- Avec la fusion today, la ligne `rollingDays` perd les cases des jours fusionnés : leurs tâches vont dans la case weekday équivalente. La ligne n'apparaît que si une case restante porte une tâche (en semaine, elle disparaît ; un vendredi, il ne reste que `tomorrow`).
+- Sans fusion, une tâche mixte est affichée deux fois : sous son weekday et sous `today` (sauf filtre créneau actif : voir Placement). Avec la fusion, `today mercredi` n'apparaît qu'une fois, dans la case `mercredi`.
 
 ### Mode liste
 
-- La case Future réunit tous les slots futurs (nextWeek, followingWeek, nextWeek+3).
-- Au niveau jour, deux sections parallèles `rollingDays` et `weekDays` partagent les colonnes.
-- `rollingDays` (famille principale) : `today` → Present, `tomorrow` → Future ; ces cellules sont structurelles, affichées même vides. `rollingDays` n'a pas de cellule Past.
-- `weekDays` (famille secondaire) : le jour de `today` → Present ; les weekdays après `today` → Future (empilés) ; ceux avant `today` → Past (empilés). Chaque weekday a sa case, aucun ne remonte à `this_week`.
-- Un slot `weekDays` en Past ou Future n'est affiché que s'il porte une tâche ; le present est toujours affiché (aligné sur le `today` de `rollingDays`).
-- Une cellule `weekDays` hors `lundi`..`vendredi` est vide.
-- La ligne `weekDays` est omise si aucune de ses cellules ne porte de slot affiché ; la ligne `rollingDays` reste.
-- Les sous-lignes Matin/Aprem ne sont émises que si elles portent des tâches.
+- Chaque case Past/Future réunit tous les slots de son côté (passés pour Past, futurs pour Future), empilés.
+- Chaque ligne n'affiche que les slots de son parent courant. Exemple : la ligne hour ne montre que les créneaux (`matin`/`aprem`) de `today`. Une ligne relativeParent comme weekDays ou hour n'affiche que les tâches de son parent (this_week ou today).
+- Le bubbling s'effectue quand une ligne est masquée par le levelMax
+- Au niveau jour, deux lignes parallèles `rollingDays` et `weekDays` s'affichent (`weekDays` seulement si nécessaire, voir ci-dessous)
+- `weekDays` : le jour de `today` → Present (sans fusion) ; les weekdays de la semaine **après** `today` → Future (empilés) ; les weekdays **avant** `today` → Past (empilés).
+- En liste, un slot `weekDays` (famille secondaire) en Past ou Future n'est affiché que s'il porte une tâche ; sans fusion, le Present est toujours affiché (aligné sur le `today` de `rollingDays`). Un jour passé ou futur vide est masqué.
+- Avec la fusion today, la liste retire de `weekDays` les jours fusionnés (le Present `mercredi` et le `jeudi` du Future) ; leurs tâches vont dans `today`/`tomorrow`. La ligne `weekDays` n'apparaît que si un jour Past/Future restant porte une tâche, et la ligne `weekHours` disparaît avec le Present.
+- Les lignes du type principal (weekDay ou rollingDay) sont toujours visibles. Celles du type secondaire ne sont visibles que si nécessaire.
 
 ### Mise en forme (secondaire)
 
-> Règles de présentation pure : elles règlent l'agencement visuel, jamais la visibilité
-> d'une tâche ni sa position temporelle/hiérarchique.
+> Règles de présentation pure : elles règlent l'agencement visuel, jamais la visibilité d'une tâche ni sa position temporelle/hiérarchique.
 
 - La colonne de titre matérialise la profondeur du niveau par des chevrons cumulés.
 - Dans le tree, il n'y a pas de séparateur entre `weekDays` et `rollingDays` ; leurs en-têtes suffisent à distinguer les deux sections.
-- Dans le tree, `today` est aligné sur la colonne de son jour stocké et `tomorrow` sur le lendemain — repère visuel, jamais une projection.
+- Dans le tree, `today` est aligné sur la colonne de son jour stocké et `tomorrow` sur le lendemain — repère visuel, jamais une projection (sans fusion, ou pour un jour non fusionné).
+- L'interrupteur « Fusion today » se trouve dans la barre du panneau des créneaux, à droite du choix Tree/List.
 - Dans le tree au week-end, une cellule rolling sans colonne weekday va dans une colonne overflow en fin de ligne ; si `today` et `tomorrow` y tombent tous deux, ils sont empilés.
 - En liste, les lignes vont du plus profond (heure, en haut) au plus superficiel (mois, en bas).
-- En liste, les sections `rollingDays`/`weekDays` sont entrelacées par niveau (`rollingDays` puis `weekDays`), ce qui aligne verticalement le même jour réel sous ses deux familles.
-- En liste au niveau jour, une cellule `rollingDays` ne contient qu'un seul slot (pas d'overflow). Une cellule `weekDays` Past/Future peut empiler plusieurs weekdays ; la colonne Past se lit du plus récent (en haut) au plus ancien (en bas), miroir de la colonne Future en ordre calendaire.
+- En liste, les sections `rollingDays`/`weekDays` sont entrelacées par niveau (`rollingDays` puis `weekDays`), ce qui aligne verticalement le même jour réel sous ses deux familles quand la fusion est désactivée.
+- En liste, une cellule `rollingDays` ne contient qu'un seul slot (ni empilement, ni overflow) ; une cellule `weekDays` (Past/Future) peut empiler plusieurs jours, comme la case Future de la ligne semaine empile ses slots.
+- En liste, la colonne Past ordonne ses slots empilés de bas en haut (le plus récent en tête), pour rapprocher visuellement les slots proches du présent.
+
+---
+
+## Historique
+
+> Journal des décisions datées. Chaque règle en vigueur vit dans la Table de loi ; cette liste ne fait que tracer quand elle a été introduite.
+
+- **07/07/2026** — les tâches this_week/vendredi passent en case Future (fin du bubbling vers this_week).
+- **11/07/2026** — chaque weekday a sa case en vue liste (Past/Present/Future), plus aucun bubbling de weekday vers this_week ; comportement week-end défini.
+- **16/07/2026** — ligne hour restreinte au parent today ; ordre et entrelacement des lignes jour/heure fixés ; type principal toujours visible, type secondaire seulement si nécessaire.
+- **17/07/2026** — colonne Past ordonnée de bas en haut ; masquage des slots weekDays vides en Past/Future.
+- **26/11/2026** — filtre créneau actif : une tâche multiple n'apparaît qu'aux slots du créneau filtré (une seule fois).
+- **27/11/2026** — date des slots : un jour est daté dans la semaine de son chemin (correction du `mardi` de `next_week`) ; aucune date au niveau heure.
+- **27/11/2026** — le sélecteur d'affectation d'une tâche affiche la date de chaque créneau (hors niveau heure).
+- **28/11/2026** — la date des slots passe dans une infobulle au survol du nom, dans les vues comme dans les sélecteurs, y compris celui du filtre créneau.
+- **30/11/2026** — fusion today au filtre créneau : filtrer `today` montre aussi son weekday, et inversement ; le filtre créneau repasse à un seul créneau à la fois.
+- **30/11/2026** — fusion today à l'affichage : une seule case par jour fusionné (liste : `today`/`tomorrow` ; arbre : weekday) ; la règle de séparation des familles devient conditionnelle.
+- **30/11/2026** — interrupteur « Fusion today », activé par défaut et persisté dans la configuration de vue ; titre « today/mercredi » sur les cases jour fusionnées.
+- **01/12/2026** — sélecteur du filtre sous fusion : un jour fusionné n'y est proposé qu'une fois (carte jour roulant), le filtre enregistré suit le jour courant.
+- **04/12/2026** — le sélecteur du filtre créneau accepte à nouveau deux créneaux (remplacement du plus ancien au 3e choix, retrait d'un créneau rechoisi, équivalence today comprise). Motif : faire la review de planning en fin de journée en voyant aujourd'hui (`today`) et demain (`tomorrow`) ensemble, que la fusion today ne permettait plus depuis le 30/11. Le second créneau s'ajoute par Ctrl+clic (Cmd+clic sur Mac) ; le clic simple reste à un seul créneau, comme avant, pour ne pas multiplier les filtres par inadvertance. L'icône cible des cases reste à un seul créneau.
 
 ---
 
@@ -98,91 +136,75 @@ justifications. En cas de doute, la table de loi fait foi.
 
 ### Vérité unique
 
-Le **filtre courant est la seule source de vérité**. Le panneau des créneaux montre le même
-ensemble que le panneau des tâches — tous deux affichent le résultat du même filtre. La
-configuration de vue (mode, profondeur, nœuds réduits ou masqués) ne règle que la
-**disposition**, jamais la présence d'une tâche.
+Le **filtre courant est la seule source de vérité**. Le panneau des créneaux montre le même ensemble que le panneau des tâches — tous deux affichent le résultat du même filtre. La configuration de vue (mode, profondeur, nœuds réduits ou masqués) ne règle que la **disposition**, jamais la présence d'une tâche.
 
-Le tri (par famille de jour, par répétition, par créneau) se fait donc **en amont**, dans le
-filtre. Les anciennes options de vue qui filtraient (inclure les weekdays, afficher les
-répétitions, créneau strict) ont été retirées : elles violaient cet invariant.
+Le tri (par famille de jour, par répétition, par créneau) se fait donc **en amont**, dans le filtre. Les anciennes options de vue qui filtraient (inclure les weekdays, afficher les répétitions, créneau strict) ont été retirées : elles violaient cet invariant.
 
 ### Familles du jour
 
 - **relatifParent** : `lundi`..`vendredi`, relatifs à la semaine qui les contient.
-- **relatifPresent** : `today`/`tomorrow`, relatifs à l'instant présent, ancrés sur le
-  `today` **stocké** (pas l'horloge — sinon décalage si les jours ont été roulés manuellement).
+- **relatifPresent** : `today`/`tomorrow`, relatifs à l'instant présent, ancrés sur le `today` **stocké** (pas l'horloge — sinon décalage si les jours ont été roulés manuellement).
 
-Les familles restent distinctes même quand elles désignent le même jour réel : `today` stocké
-un mercredi ≠ le mercredi de la semaine courante. La famille prime : un relatifPresent n'est
-jamais assimilé au weekday de même rang. Une tâche mixte apparaît sous chaque famille (voir
-chaque vue).
+Sans fusion, les familles restent distinctes même quand elles désignent le même jour réel : `today` stocké un mercredi ≠ le mercredi de la semaine courante. Une tâche mixte apparaît sous chaque famille (voir chaque vue). Avec la fusion today (cas par défaut), elles sont traitées comme un même créneau, sans jamais être réécrites (voir ci-dessous).
+
+### Fusion today
+
+Objectif : ne plus avoir à choisir deux créneaux pour filtrer une seule journée (les deux créneaux sont désormais réservés à deux jours ou périodes différents, ex. aujourd'hui et demain), voir ensemble les tâches `today` et `this_week mercredi`, et pouvoir les trier à la journée dans une même case.
+
+Rien n'est réécrit ni stocké : une table d'équivalence (`{ today: 'mercredi', tomorrow: 'jeudi' }`) est calculée depuis les dates stockées, jamais depuis l'horloge, et appliquée au moment de comparer deux créneaux. Elle est vide quand la fusion est désactivée, le week-end ou si les dates sont incohérentes : le comportement est alors celui des familles séparées. L'équivalence est symétrique et limitée à la semaine courante.
+
+Un seul réglage commande le filtre et l'affichage : s'ils divergeaient, la case `today` pourrait montrer une tâche `mercredi` que le filtre `today` ne garderait pas. Il est persisté dans la configuration de vue, comme le choix Tree/List.
+
+À l'affichage, chaque vue garde sa famille principale : `rollingDays` en liste, `weekDays` en arbre. Les cases en double de l'autre famille sont retirées, et toutes les cases appliquent l'équivalence au placement, de sorte que la remontée reste exacte (une tâche `today` captée par `mercredi` ne remonte pas à `this_week`). Une tâche décalée (`tomorrow + 1`), sans équivalent, remonte à `this_week` quand sa case disparaît. Si l'utilisateur replie `this_week` ou retire un jour, les tâches fusionnées remontent comme les autres.
+
+L'affectation ne transforme rien : on voit et on affecte des créneaux réels. Le sélecteur du filtre, lui, suit la liste : il garde le jour roulant et retire le weekday équivalent. Ce choix fixe le chemin enregistré : un filtre `today` persisté vise le bon jour le lendemain, alors qu'un filtre `this_week mercredi` resterait sur mercredi. Le choix de la famille conservée par vue est reporté (page « À trancher plus tard » de l'évolution Fusion today).
 
 ### Placement — remontée (bubbling)
 
-Une tâche s'affiche au slot S si son créneau est égal à S ou contenu dans S, et n'est contenu
-dans aucun sous-slot visible de S. Si le sous-slot d'accueil n'est pas visible (niveau trop
-profond ou nœud réduit), la tâche remonte au parent visible le plus proche. Le placement ne
-réécrit **jamais** le créneau : une tâche sans colonne dédiée remonte, elle n'est pas projetée
-ailleurs.
+Une tâche s'affiche au slot S si son créneau est égal à S ou contenu dans S, et n'est contenu dans aucun sous-slot visible de S. Si le sous-slot d'accueil n'est pas visible (niveau trop profond ou nœud réduit), la tâche remonte au parent visible le plus proche. Le placement ne réécrit **jamais** le créneau : une tâche sans colonne dédiée remonte, elle n'est pas projetée ailleurs.
+
+### Tâche multiple et filtre créneau
+
+Une tâche multiple (plusieurs créneaux) apparaît normalement à chacun de ses slots. Quand on se concentre sur un créneau (filtre créneau actif), cette répétition est perturbante : la tâche ne s'affiche alors qu'aux slots du créneau filtré. C'est une règle de **placement**, pas de filtrage : le filtre courant décide toujours seul de la présence de la tâche, la vue n'en règle que la disposition. Les autres créneaux de la tâche sont signalés sur sa carte (icône « multi », infobulle « aussi sur : … »).
+
+Périmètre : le filtre du sélecteur de créneau uniquement, pas les créneaux saisis dans la barre de recherche. Avec la fusion today, un créneau filtré couvre aussi son équivalent : une tâche `today vendredi` filtrée sur `mercredi` reste visible sur `today`, sans `today` dans « aussi sur ». Le filtre porte sur deux créneaux au plus ; la règle vaut pour chacun, une tâche multiple n'apparaît qu'aux slots de l'un ou l'autre. Reste inchangé : une tâche sur plusieurs sous-slots du créneau filtré (`mardi matin` et `mardi aprem` sous `mardi`).
 
 ### Distinction imprécis / remonté
 
-Distinguer visuellement ces deux catégories permet de repérer les tâches pas encore assez
-précisément planifiées. Le marqueur d'imprécision ne concerne que la branche `this_month`
-(mois courant, `this_week` et ses jours) : le manque de précision n'est pas un problème pour
-des slots non actionnables à court terme. Le niveau heure est exclu.
+Distinguer visuellement ces deux catégories permet de repérer les tâches pas encore assez précisément planifiées. Le marqueur d'imprécision ne concerne que la branche `this_month` (mois courant, `this_week` et ses jours) : le manque de précision n'est pas un problème pour des slots non actionnables à court terme. Le niveau heure est exclu.
+
+### Date affichée
+
+Un slot est daté par sa position réelle dans le calendrier, pas par son seul identifiant : `mardi` désigne un jour différent selon la semaine qui le contient. La date d'un weekday se calcule donc depuis le lundi de la semaine de son chemin (`this_week`, `next_week`, `following_week` et ses décalages), sans jamais retomber sur la semaine courante. Les ancres `today`/`tomorrow` restent ancrées sur le `today` stocké. Le niveau heure n'affiche pas de date : la plage horaire du slot suffit, et son jour porte déjà la date. La date est dans une infobulle plutôt qu'à côté du nom, pour alléger l'interface ; elle sert aussi de nom accessible. Limite connue : sur appareil tactile, sans survol, la date n'est pas consultable.
+
+La règle vaut pour toutes les vues et tous les sélecteurs de créneaux (affectation d'une tâche et filtre créneau). Les dates s'affichent sans attendre les dates d'ancrage : tant qu'elles ne sont pas chargées, elles sont calculées depuis les valeurs par défaut.
 
 ### Construction — injection dynamique
 
-La vue par défaut couvre les slots courants et proches (mois en cours, semaines en cours et
-suivantes, jours proches), mais pas tous les slots possibles. Un slot requis par une tâche et
-absent de la vue par défaut est injecté — slots ordinaires (`following_week`) comme shiftés
-(`following_week+1`, `next_month+1`).
+La vue par défaut couvre les slots courants et proches (mois en cours, semaines en cours et suivantes, jours proches), mais pas tous les slots possibles. Un slot requis par une tâche et absent de la vue par défaut est injecté — slots ordinaires (`following_week`) comme shiftés (`following_week+1`, `next_month+1`).
 
 ### Mode arbre — section `rollingDays`
 
-`today`/`tomorrow` n'ont pas de colonne weekday. Plutôt que de les projeter ou de les laisser
-remonter à la semaine, ils occupent une section `rollingDays` séparée, sous la semaine
-courante uniquement, avec ses sous-lignes Jour / Matin / Aprem.
+`today`/`tomorrow` n'ont pas de colonne weekday. Plutôt que de les projeter ou de les laisser remonter à la semaine, ils occupent une section `rollingDays` séparée, sous la semaine courante uniquement, avec ses sous-lignes Jour / Matin / Aprem.
 
-La cellule `today` est positionnée dans la colonne du jour du `today` stocké, `tomorrow` dans
-celle du lendemain. C'est un positionnement de colonne, pas une projection : le pire cas d'une
-incohérence est un décalage cosmétique, jamais une tâche perdue.
+La cellule `today` est positionnée dans la colonne du jour du `today` stocké, `tomorrow` dans celle du lendemain. C'est un positionnement de colonne, pas une projection : le pire cas d'une incohérence est un décalage cosmétique, jamais une tâche perdue.
 
-Débordement week-end (app ouverte le week-end) : un jour hors `lundi`..`vendredi` va dans une
-colonne overflow dédiée en fin de ligne. `today` un vendredi → `tomorrow` (samedi) déborde
-seul ; `today` un samedi/dimanche → les deux débordent et sont empilés. Une tâche mixte
-(`today jeudi`) est placée dans la colonne `jeudi` **et** dans la cellule `today` → deux fois.
+Avec la fusion today, les cellules `today`/`tomorrow` des jours fusionnés sont retirées : leurs tâches rejoignent la case weekday de leur colonne, intitulée `today/mercredi`. La section n'apparaît donc plus en semaine ; elle reste pour un jour sans équivalent (le week-end, `tomorrow` un vendredi).
 
-Présentation : pas de séparateur entre `weekDays` et `rollingDays` ; la colonne de titre
-distingue les sections par leurs libellés et matérialise la profondeur par des chevrons
-cumulés (`› Mois`, `›› Semaine`, `››› weekDays`/`rollingDays`, `›››› Matin`/`Aprem`).
+Débordement week-end (app ouverte le week-end) : un jour hors `lundi`..`vendredi` va dans une colonne overflow dédiée en fin de ligne. `today` un vendredi → `tomorrow` (samedi) déborde seul ; `today` un samedi/dimanche → les deux débordent et sont empilés. Une tâche mixte (`today jeudi`) est placée dans la colonne `jeudi` **et** dans la cellule `today` → deux fois.
+
+Présentation : pas de séparateur entre `weekDays` et `rollingDays` ; la colonne de titre distingue les sections par leurs libellés et matérialise la profondeur par des chevrons cumulés (`› Mois`, `›› Semaine`, `››› weekDays`/`rollingDays`, `›››› Matin`/`Aprem`).
 
 ### Mode liste — sections `rollingDays` / `weekDays`
 
-Miroir de la section `rollingDays` du tree, adapté à l'axe temporel. Les colonnes étant déjà
-temporelles, today/tomorrow y tombent naturellement ; une seconde ligne accueille les
-weekdays. Deux sections parallèles partagent les colonnes Present/Future :
+Miroir de la section `rollingDays` du tree, adapté à l'axe temporel. Les colonnes étant déjà temporelles, today/tomorrow y tombent naturellement ; une seconde ligne accueille les weekdays. Deux sections parallèles partagent les colonnes Past/Present/Future :
 
-- `rollingDays` (**principale**) : `today` → Present, `tomorrow` → Future. Cellules
-  structurelles, affichées même vides ; pas de cellule Past.
-- `weekDays` (**secondaire**) : le jour de `today` → Present ; les weekdays après `today` →
-  Future ; ceux avant → Past. Chaque weekday a sa case, aucun ne remonte à `this_week`.
+- `rollingDays` : `today` → Present, `tomorrow` → Future.
+- `weekDays` : le jour de `today` → Present (sans fusion) ; les weekdays postérieurs à `today` dans la semaine → Future (empilés) ; les weekdays antérieurs → Past (empilés). Aucun weekday ne remonte à `this_week`.
 
-Comme au niveau semaine, les colonnes Past/Future de `weekDays` empilent leurs slots ; Past se
-lit du plus récent (haut) au plus ancien (bas). `weekDays` étant la famille **secondaire** en
-liste (symétrique du tree, où `weekDays` est principale et `rollingDays` secondaire), un slot
-Past/Future ne s'affiche **que s'il porte une tâche** — un jour passé ou futur vide est du
-bruit qu'on masque. Le present reste toujours affiché, aligné verticalement sur le `today` de
-`rollingDays`. Même logique que la ligne heure secondaire (`weekHours`), émise seulement si
-elle porte des tâches.
+L'ordre entrelacé par niveau (`rollingDays Matin`, `weekDays Matin`, puis Aprem, puis jour) fait lire **le même jour réel sous ses deux familles** verticalement, puisque les sections partagent les colonnes. Pas de projection ; sans fusion today, pas de fusion non plus. Une cellule `rollingDays` = un seul slot ; une cellule `weekDays` (Past/Future) empile les jours concernés, à l'image de la case Future de la ligne semaine. Puisque chaque weekday a désormais sa cellule, `this_week`/Present ne reçoit plus que les tâches réellement imprécises (assignées à `this_week` sans jour), ce qui rend le marqueur d'imprécision exact. `weekDays` étant la famille **secondaire** en liste (symétrique du tree, où elle est principale et `rollingDays` secondaire), un slot Past/Future ne s'affiche **que s'il porte une tâche** — un jour passé ou futur vide est du bruit qu'on masque ; le Present reste toujours affiché. Même logique que la ligne heure secondaire (`weekHours`), émise seulement si elle porte des tâches. Bord week-end : une cellule `weekDays` hors `lundi`..`vendredi` est vide, et la ligne `weekDays` est omise si ses trois cellules le sont.
 
-L'ordre entrelacé par niveau (`rollingDays Matin`, `weekDays Matin`, puis Aprem, puis jour)
-fait lire **le même jour réel sous ses deux familles** verticalement, puisque les sections
-partagent les colonnes. Contrairement au tree : pas de projection ni de fusion. Bord week-end :
-une cellule `weekDays` hors `lundi`..`vendredi` est vide, et la ligne `weekDays` est omise si
-aucune cellule ne porte de slot affiché.
+Avec la fusion today, la case Present `mercredi` et le `jeudi` du Future sont retirés ; leurs tâches vont dans `today`/`tomorrow`, intitulées `today/mercredi` et `tomorrow/jeudi`. Le Present n'étant plus forcé, la ligne `weekDays` n'apparaît que si un jour Past/Future restant porte une tâche. La ligne `weekHours` disparaît avec le Present : `mercredi matin` rejoint `today matin`.
 
 ---
 
@@ -190,25 +212,30 @@ aucune cellule ne porte de slot affiché.
 
 ### Semaine courante, today stocké = mercredi (→ tomorrow = jeudi)
 
-Avec une tâche sur `mardi` (passé) et une sur `vendredi` (futur), les autres jours vides :
-
 | Niveau | Past | Present | Future |
-|--------|------|---------|--------|
+| --- | --- | --- | --- |
 | rollingDays | — | today | tomorrow |
 | weekDays | mardi | mercredi | vendredi |
 | semaine | — | this_week | next_week · following_week |
 | mois | — | this_month | next_month · next_month+1 |
 
-`weekDays` étant secondaire, seuls les jours Past/Future porteurs de tâche apparaissent :
-lundi (Past vide) et jeudi (Future vide) sont **masqués**. Le present `mercredi` reste affiché
-même vide. Sans aucune tâche weekday, la ligne se réduit à `| — | mercredi | — |`. Matin/Aprem
-s'ajoutent au-dessus quand des tâches les occupent, dans l'ordre entrelacé.
+Fusion today active (cas par défaut) :
+
+| Niveau | Past | Present | Future |
+| --- | --- | --- | --- |
+| rollingDays | — | today/mercredi | tomorrow/jeudi |
+| weekDays | mardi | — | vendredi |
+| semaine | — | this_week | next_week · following_week |
+| mois | — | this_month | next_month · next_month+1 |
+
+Les tâches `this_week mercredi` et `this_week jeudi` s'affichent dans `today/mercredi` et `tomorrow/jeudi`. Sans tâche sur `lundi`, `mardi` ou `vendredi`, la ligne `weekDays` est absente.
+
+Fusion désactivée (tableau du début de section) : avec une tâche sur `mardi` (passé) et une sur `vendredi` (futur), les autres jours vides : `weekDays` étant secondaire, seuls les jours Past/Future porteurs de tâche apparaissent — lundi et jeudi (vides) sont masqués ; `mercredi` (Present) reste affiché même vide. Sans aucune tâche weekday, la ligne se réduit à `— | mercredi | —`. Aucun weekday ne remonte à `this_week`. Matin/Aprem s'ajoutent au-dessus quand des tâches les occupent, dans l'ordre entrelacé.
 
 ### Affichage limité au niveau mois
 
-Seule la ligne mois est affichée ; les sous-slots sont absents → toutes les tâches d'un mois
-remontent à ce mois.
+Seule la ligne mois est affichée ; les sous-slots sont absents → toutes les tâches d'un mois remontent à ce mois.
 
 | Niveau | Past | Present | Future |
-|--------|------|---------|--------|
+| --- | --- | --- | --- |
 | mois | — | this_month (↑ this_week, next_week, following_week) | next_month · next_month+1 |
