@@ -151,6 +151,22 @@ flowchart TD
 `Slot` garde en repli son ancien calcul (`findTaskBySlotExpr` puis `keepTasksOnFilteredSlot`) tant que la vue
 list n'est pas migrée.
 
+| Étape | Fonction | Fichier | Rôle |
+|---|---|---|---|
+| — | `SlotViewTree` | `components/slotviewtree.jsx` | Enchaîne les étapes A à D et rend les lignes calculées, en passant à chaque `Slot` ses tâches déjà placées. |
+| A | `normalizeTasks` | `data/view-tasks.ts` | Réduit chaque tâche à ses alternatives (une branche par créneau), parsées, complétées, fusionnées et filtrées une seule fois. |
+| A | `parseNormalized` | `data/view-tasks.ts` | Lit une expression de créneau en branche complétée avec la fusion today appliquée, ou `undefined` si illisible. |
+| A | `keepAlternativesOnFilter` | `data/view-tasks.ts` | Sous filtre créneau, ne garde d'une tâche multiple que les alternatives égales, contenues ou contenantes d'un créneau filtré. |
+| B | `buildTreeGrid` | `data/tree-view.ts` | Construit les cases de la vue tree à partir de la conf seule (niveaux, repli, retrait, niveau max), sans tâches. |
+| B | `addRollingDays` | `data/tree-view.ts` | Ajoute today/tomorrow sous la semaine courante dépliée, sauf les jours retirés par la fusion today. |
+| C | `placeTasks` | `data/tree-view.ts` | Place chaque alternative dans la case la plus profonde qui la contient (bubbling) et renvoie les tâches par chemin de case. |
+| C | `addMissingCell` | `data/tree-view.ts` | Crée la case d'un créneau absent de la vue par défaut, jusqu'au niveau semaine, seulement sous une case dépliée. |
+| C | `deepestCells` | `data/tree-view.ts` | Descend dans la grille et renvoie les cases les plus profondes qui contiennent une alternative. |
+| B, C | `isExpanded` | `data/tree-view.ts` | Dit si une case affiche ses enfants, c'est-à-dire qu'elle n'est ni repliée ni au niveau max. |
+| D | `layoutTree` | `data/tree-view.ts` | Calcule les colonnes (weekdays, overflow) et les lignes (mois, semaine, jours, heures, section roulante) à afficher. |
+| D | `hasTasks` | `data/tree-view.ts` | Dit si une case ou l'une de ses sous-cases porte une tâche, pour n'afficher les lignes roulantes qu'utiles. |
+| — | `Slot` | `components/slot.jsx` | Affiche une case et ses tâches : celles reçues en `placedTasks` (vue tree), sinon calculées elle-même (vue list). |
+
 ### A. Normaliser les tâches, une seule fois
 
 Chaque tâche devient `{ task, alternatives: Branch[] }` :
