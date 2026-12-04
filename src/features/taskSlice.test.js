@@ -74,18 +74,23 @@ describe('toggleFilterSlot — sélecteur de créneau : deux créneaux au plus',
     const MARDI = 'this_month this_week mardi';
     const JEUDI = 'this_month this_week jeudi';
 
-    test('ajoute un second créneau', () => {
-        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI })).currentFilter.slots).toEqual([MARDI, JEUDI]);
+    test('multi (Ctrl+clic) : ajoute un second créneau', () => {
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI, multi: true })).currentFilter.slots).toEqual([MARDI, JEUDI]);
+    });
+
+    test('sans multi (clic simple) : le créneau remplace le filtre', () => {
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI })).currentFilter.slots).toEqual([JEUDI]);
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI, multi: false })).currentFilter.slots).toEqual([JEUDI]);
     });
 
     test('applique la table d’équivalence fournie', () => {
         const result = reducer(withSlots(['this_month this_week mercredi']),
-            toggleFilterSlot({ path: 'today', dayEquivalence: { today: 'mercredi' } }));
+            toggleFilterSlot({ path: 'today', dayEquivalence: { today: 'mercredi' }, multi: true }));
         expect(result.currentFilter.slots).toEqual([]);
     });
 
-    test('path vide : retire tout le filtre', () => {
-        expect(reducer(withSlots([MARDI, JEUDI]), toggleFilterSlot({ path: null })).currentFilter.slots).toEqual([]);
+    test.each([[true], [false]])('path vide (multi=%s) : retire tout le filtre', (multi) => {
+        expect(reducer(withSlots([MARDI, JEUDI]), toggleFilterSlot({ path: null, multi })).currentFilter.slots).toEqual([]);
     });
 });
 

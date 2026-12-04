@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import { arrayPut } from '../utils/arrayUtil';
 import { DEFAULT_CONF, reduceCollapseOnConf } from '../data/slot-view';
-import { toggleFilterSlots } from '../data/filter-conf';
+import { toggleFilterSlots, selectFilterSlot } from '../data/filter-conf';
 
 const initialState = {
     tasks : [],
@@ -97,12 +97,14 @@ export const taskSlice = createSlice({
             //     state.currentFilter = {...state.currentFilter, slots: [current[1], path] }
             // }
         },
-        /* Sélecteur de créneau du filtre : deux créneaux au plus (cf. toggleFilterSlots). setFilterSlot reste
-           à un seul créneau, pour l'icône cible des cases. ÉCART CONNU : deux règles de sélection coexistent
-           selon le point d'entrée (spec : « uniquement le picker »). À harmoniser si l'icône cible évolue. */
+        /* Sélecteur de créneau du filtre. Clic simple : un seul créneau (selectFilterSlot). Ctrl+clic (multi) :
+           deux créneaux au plus (toggleFilterSlots). setFilterSlot reste à un seul créneau, pour l'icône cible
+           des cases. ÉCART CONNU : setFilterSlot et selectFilterSlot sont deux règles « un seul créneau »
+           (setFilterSlot ignore l'équivalence today). À harmoniser si l'icône cible évolue. */
         toggleFilterSlot: (state, action) => {
-            const { path, dayEquivalence } = action.payload
-            state.currentFilter = {...state.currentFilter, slots: toggleFilterSlots(state.currentFilter.slots, path, dayEquivalence) }
+            const { path, dayEquivalence, multi } = action.payload
+            const choose = multi ? toggleFilterSlots : selectFilterSlot
+            state.currentFilter = {...state.currentFilter, slots: choose(state.currentFilter.slots, path, dayEquivalence) }
         },
         /* Restauration depuis la conf persistée : remplace uniquement la partie persistée du filtre */
         setFilterConf: (state, action) => {

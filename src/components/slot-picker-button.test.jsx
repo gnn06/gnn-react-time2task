@@ -78,7 +78,16 @@ describe('SlotPickerButton', () => {
     const thisWeekSlot = screen.getByText('this_week')
     await user.click(thisWeekSlot)
     
-    expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week')
+    expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week', false)
+  })
+
+  test('le popper rappelle que Ctrl+clic ajoute un second créneau', async () => {
+    const user = userEvent.setup()
+    render(<Provider store={store}><SlotPickerButton selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} /></Provider>)
+
+    await user.click(screen.getByRole('button', { name: /créneau/i }))
+
+    expect(screen.getByText(/Ctrl\+clic : ajouter un second créneau/)).toBeInTheDocument()
   })
 
   test('shows clear icon when slot is selected', () => {

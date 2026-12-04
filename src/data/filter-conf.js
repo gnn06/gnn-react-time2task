@@ -6,7 +6,25 @@ const EMPTY_CONF = () => ({ expression: '', slots: [], genericFilters: {} });
 const SLOTS_MAX = 2;
 
 /**
- * Sélection du sélecteur de créneau : bascule `path` dans la liste des créneaux filtrés.
+ * Clic simple du sélecteur de créneau (mode classique, un seul créneau) :
+ * - path vide : retire tout le filtre ;
+ * - créneau déjà filtré (équivalence today comprise) : s'il est seul, le filtre est retiré ; sinon il reste seul ;
+ * - sinon il remplace tout le filtre.
+ * @param {string[]} slots créneaux actuellement filtrés
+ * @param {string|null} path créneau choisi
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
+ * @returns {string[]} nouvelle liste (l'entrée n'est pas modifiée)
+ */
+export function selectFilterSlot(slots, path, dayEquivalence = undefined) {
+    if (!path) return [];
+    const current = slots ?? [];
+    const already = current.find(slot => isSlotEqual(slot, path, false, dayEquivalence));
+    if (already === undefined) return [path];
+    return current.length === 1 ? [] : [already];
+}
+
+/**
+ * Ctrl+clic du sélecteur de créneau : bascule `path` dans la liste des créneaux filtrés.
  * - path vide : retire tout le filtre ;
  * - créneau déjà filtré (équivalence today comprise) : il est retiré, les autres sont conservés ;
  * - sinon il est ajouté ; au-delà de SLOTS_MAX le plus ancien est remplacé (FIFO).

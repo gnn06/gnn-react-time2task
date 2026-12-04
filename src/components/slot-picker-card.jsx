@@ -26,7 +26,8 @@ export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSl
     }
 
     const onSlotClick = (e) => {
-        onSlotChange && onSlotChange(path);
+        // Ctrl (ou Cmd sur Mac, où Ctrl+clic ouvre le menu contextuel) : ajout au filtre, sinon un seul créneau
+        onSlotChange && onSlotChange(path, e.ctrlKey || e.metaKey);
     };
 
     return (

@@ -1,4 +1,54 @@
-import { serializeFilterConf, restoreFilterConf, toggleFilterSlots } from './filter-conf';
+import { serializeFilterConf, restoreFilterConf, toggleFilterSlots, selectFilterSlot } from './filter-conf';
+
+describe('selectFilterSlot — clic simple du sélecteur de créneau (mode classique, un seul créneau)', () => {
+    const MARDI = 'this_month this_week mardi';
+    const MERCREDI = 'this_month this_week mercredi';
+    const JEUDI = 'this_month this_week jeudi';
+    const FUSION = { today: 'mercredi', tomorrow: 'jeudi' };
+
+    test('aucun créneau : le créneau choisi devient le filtre', () => {
+        expect(selectFilterSlot([], MARDI)).toEqual([MARDI]);
+    });
+
+    test('un autre créneau remplace le précédent', () => {
+        expect(selectFilterSlot([MARDI], JEUDI)).toEqual([JEUDI]);
+    });
+
+    test('deux créneaux filtrés, un troisième choisi : il remplace les deux', () => {
+        expect(selectFilterSlot([MARDI, JEUDI], MERCREDI)).toEqual([MERCREDI]);
+    });
+
+    test('le seul créneau filtré rechoisi retire le filtre', () => {
+        expect(selectFilterSlot([MARDI], MARDI)).toEqual([]);
+    });
+
+    test('un des deux créneaux filtrés rechoisi : il reste seul', () => {
+        expect(selectFilterSlot([MARDI, JEUDI], JEUDI)).toEqual([JEUDI]);
+        expect(selectFilterSlot([MARDI, JEUDI], MARDI)).toEqual([MARDI]);
+    });
+
+    test.each([['vide', ''], ['null', null], ['undefined', undefined]])('valeur %s : retire tout le filtre', (_, value) => {
+        expect(selectFilterSlot([MARDI, JEUDI], value)).toEqual([]);
+    });
+
+    test('état courant absent : traité comme vide', () => {
+        expect(selectFilterSlot(undefined, MARDI)).toEqual([MARDI]);
+    });
+
+    describe('fusion today', () => {
+        test('rechoisir today alors que son weekday équivalent est filtré retire le filtre', () => {
+            expect(selectFilterSlot([MERCREDI], 'today', FUSION)).toEqual([]);
+        });
+
+        test('today choisi alors que mercredi et jeudi sont filtrés : le filtre garde le créneau équivalent seul', () => {
+            expect(selectFilterSlot([MERCREDI, JEUDI], 'today', FUSION)).toEqual([MERCREDI]);
+        });
+
+        test('sans fusion, today remplace son weekday', () => {
+            expect(selectFilterSlot([MERCREDI], 'today', {})).toEqual(['today']);
+        });
+    });
+});
 
 describe('toggleFilterSlots — sélection du sélecteur de créneau (deux créneaux au plus)', () => {
     const MARDI = 'this_month this_week mardi';

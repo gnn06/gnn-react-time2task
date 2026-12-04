@@ -182,8 +182,8 @@ export default function TaskFilter() {
         }
     }, [levelMaxIncluded]);
 
-    const onSlotChange = (slotExpr) => {
-        dispatch(toggleFilterSlot({ path: slotExpr, dayEquivalence }));
+    const onSlotChange = (slotExpr, multi) => {
+        dispatch(toggleFilterSlot({ path: slotExpr, dayEquivalence, multi }));
     }
 
     const onCtrlK = () => {

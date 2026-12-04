@@ -6,7 +6,7 @@ export const RELEASE = '04/12/2026';
 const text = `
 04/12/2026
 ==========
-- filtre créneau : le sélecteur permet de choisir deux créneaux (par exemple today et tomorrow, pour la review de planning de fin de journée). Un troisième choix remplace le plus ancien ; rechoisir un créneau le retire. L'icône cible des cases reste à un seul créneau
+- filtre créneau : le sélecteur reste à un seul créneau par défaut ; Ctrl+clic (Cmd+clic sur Mac) ajoute un second créneau (par exemple today et tomorrow, pour la review de planning de fin de journée). Un troisième remplace le plus ancien ; rechoisir un créneau le retire. L'icône cible des cases reste à un seul créneau
 - table des tâches : l'ordre des tâches se change par glisser-déposer. Glissez la poignée d'une tâche sur une autre ligne du même créneau : elle se place avant (en montant) ou après (en descendant) la ligne cible. La ligne cible se surligne quand le dépôt est possible ; sur un autre créneau, ou hors du groupe en cas de regroupement, il est ignoré. Déposer sur un créneau du panneau de gauche assigne toujours le créneau. Les tâches sans ordre (anciennes tâches) sont aussi réordonnables : les tâches du créneau reçoivent alors un ordre
 - FIX : les tâches sans créneau ne respectaient pas leur ordre dans la table ; elles sont maintenant triées par ordre
 - FIX : dans les cases des vues par créneau, une tâche sans ordre passait avant les autres ; elle passe maintenant après, comme dans la table
