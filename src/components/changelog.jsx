@@ -1,9 +1,15 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '02/12/2026';
+export const RELEASE = '04/12/2026';
 
 const text = `
+04/12/2026
+==========
+- table des tâches : l'ordre des tâches se change par glisser-déposer. Glissez la poignée d'une tâche sur une autre ligne du même créneau : elle se place avant (en montant) ou après (en descendant) la ligne cible. La ligne cible se surligne quand le dépôt est possible ; sur un autre créneau, ou hors du groupe en cas de regroupement, il est ignoré. Déposer sur un créneau du panneau de gauche assigne toujours le créneau. Les tâches sans ordre (anciennes tâches) sont aussi réordonnables : les tâches du créneau reçoivent alors un ordre
+- FIX : les tâches sans créneau ne respectaient pas leur ordre dans la table ; elles sont maintenant triées par ordre
+- FIX : dans les cases des vues par créneau, une tâche sans ordre passait avant les autres ; elle passe maintenant après, comme dans la table
+
 02/12/2026
 ==========
 - vues list et tree, sélecteurs de créneaux (filtre créneau, choix du créneau d'une tâche) : la date des mois (mm/aaaa) et des semaines (jj/mm/aaaa, date du lundi) est affichée en clair à côté de leur nom ; les jours gardent leur date en infobulle, désormais au format jj/mm/aaaa

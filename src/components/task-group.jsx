@@ -9,7 +9,7 @@ export default function TaskGroup({ tasks, group }) {
   const { data: activities } = useGetActivitiesQuery();
 
     if (group === "0") {
-        return <>{tasks.map(task => <TaskRow key={task.id} task={task} />)}</>
+        return <>{tasks.map(task => <TaskRow key={task.id} task={task} siblings={tasks} />)}</>
     }
 
     function gettaskGroup() {
@@ -38,6 +38,6 @@ export default function TaskGroup({ tasks, group }) {
 
     return Object.entries(groupLst).map(([key, value]) => <React.Fragment key={key}>
         <tr><td className='pt-2 pb-0.5 text-lg ' colSpan={10}>{getGroupLabel(key) }</td></tr>
-        { value.map(task => <TaskRow key={task.id} task={task} />) }
+        { value.map(task => <TaskRow key={task.id} task={task} siblings={value} />) }
     </React.Fragment>)    
 }

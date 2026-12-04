@@ -85,9 +85,15 @@ export function isBranchEqualOrInclude(branch1, branch2, withRepeat = false) {
  * @returns -1 | 0 | 1
  */
 export function branchCompare(branch1, branch2) {
-    if (branch1 === undefined || (branch1.flags && branch1.flags.indexOf('disable') >= 0))
+    const isLast1 = branch1 === undefined || (branch1.flags && branch1.flags.indexOf('disable') >= 0)
+    const isLast2 = branch2 === undefined || (branch2.flags && branch2.flags.indexOf('disable') >= 0)
+    // deux branches rangées en dernier (vide ou disable) sont ex aequo : sinon le comparateur est incohérent
+    // (a > b et b > a) et taskCompare ne départage jamais ces tâches par order
+    if (isLast1 && isLast2)
+        return 0;
+    if (isLast1)
         return 1;
-    if (branch2 === undefined || (branch2.flags && branch2.flags.indexOf('disable') >= 0))
+    if (isLast2)
         return -1;
     if (branch1.type === 'branch' && branch2.type === 'branch') {
         const familyRank1 = getSlotIdFamilyRank(getBranchFirstSlot(branch1));

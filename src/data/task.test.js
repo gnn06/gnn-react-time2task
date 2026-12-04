@@ -3,6 +3,8 @@ import { taskCompare, taskPredicateEqualAndInclude, taskPredicateEqual, taskPred
     taskPredicateEvery1,
     taskPredicateError,
     getNewOrder,
+    getTaskMovePatches,
+    taskCompareOrder,
     taskGroupActivity,
     getTaskNextSlotLabel,
     isTaskImprecise,
@@ -28,6 +30,12 @@ describe('taskCompare', () => {
         const task2 = { slotExpr: 'this_month this_week vendredi', order: 2 }
         const result = taskCompare(task1, task2)
         expect(result).toEqual(-1)
+    })
+
+    it('tâches sans créneau : départagées par order', () => {
+        expect(taskCompare({ slotExpr: null, order: 1 }, { slotExpr: null, order: 2 })).toBe(-1)
+        expect(taskCompare({ slotExpr: null, order: 2 }, { slotExpr: null, order: 1 })).toBe(1)
+        expect(taskCompare({ slotExpr: '', order: 2 }, { slotExpr: undefined, order: 2 })).toBe(0)
     })
 
     it('compare task by slot and order lower', () => {
@@ -996,6 +1004,147 @@ describe('getNewOrder', () => {
         expect(result).toEqual(8);
     })
 });
+
+describe('taskCompareOrder', () => {
+    test('compare sur order seul, sans regarder le créneau', () => {
+        expect(taskCompareOrder({ order: 1, slotExpr: 'this_week vendredi' }, { order: 2, slotExpr: 'this_week lundi' })).toBe(-1)
+        expect(taskCompareOrder({ order: 3 }, { order: 2 })).toBe(1)
+        expect(taskCompareOrder({ order: 2 }, { order: 2 })).toBe(0)
+    })
+    test('order nul ou absent vaut 999 : après les tâches ordonnées', () => {
+        expect(taskCompareOrder({ order: null }, { order: 5 })).toBe(1)
+        expect(taskCompareOrder({}, { order: 5 })).toBe(1)
+        expect(taskCompareOrder({ order: 5 }, { order: undefined })).toBe(-1)
+        expect(taskCompareOrder({ order: null }, {})).toBe(0)
+    })
+    test('order 0 est un vrai ordre : avant les tâches ordonnées', () => {
+        expect(taskCompareOrder({ order: 0 }, { order: 1 })).toBe(-1)
+    })
+    test('trie une liste : les tâches sans order en fin', () => {
+        const tasks = [{ id: 'a', order: null }, { id: 'b', order: 2 }, { id: 'c', order: 1 }]
+        expect(tasks.sort(taskCompareOrder).map(t => t.id)).toEqual(['c', 'b', 'a'])
+    })
+})
+
+describe('getTaskMovePatches', () => {
+    // tâches affichées, déjà triées (créneau puis order) ; même créneau sauf mention
+    const S = 'this_week jeudi'
+    const t = (id, order, slotExpr = S) => ({ id, order, slotExpr })
+
+    describe('place disponible : une seule écriture', () => {
+        test('descendre : se place après la cible, entre cible et suivant', () => {
+            const tasks = [t('a', 1), t('b', 2), t('c', 4)]
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([{ id: 'a', order: 3 }])
+        })
+        test('monter : se place avant la cible, entre précédent et cible', () => {
+            const tasks = [t('a', 1), t('b', 2), t('c', 4)]
+            expect(getTaskMovePatches(tasks, 'c', 'b')).toEqual([{ id: 'c', order: 1.5 }])
+        })
+        test('descendre en dernière position : cible + 1', () => {
+            const tasks = [t('a', 1), t('b', 2), t('c', 4)]
+            expect(getTaskMovePatches(tasks, 'a', 'c')).toEqual([{ id: 'a', order: 5 }])
+        })
+        test('monter en première position : cible - 1 (gère order 0)', () => {
+            const tasks = [t('a', 0), t('b', 2), t('c', 4)]
+            expect(getTaskMovePatches(tasks, 'c', 'a')).toEqual([{ id: 'c', order: -1 }])
+        })
+        test('order 0 comme voisin est un vrai ordre, pas une absence', () => {
+            const tasks = [t('a', 0), t('b', 2), t('c', 4)]
+            expect(getTaskMovePatches(tasks, 'c', 'b')).toEqual([{ id: 'c', order: 1 }])
+        })
+        test('ignore les tâches d\'un autre créneau pour trouver le voisin', () => {
+            const tasks = [t('a', 1), t('x', 2, 'this_week vendredi'), t('b', 3), t('c', 10)]
+            // a descend sur b : voisin suivant dans le même créneau = c, x est ignoré
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([{ id: 'a', order: 6.5 }])
+        })
+        test('monter sur la première tâche d\'un créneau à deux tâches : cible - 1', () => {
+            const tasks = [t('a', 1), t('b', 2)]
+            expect(getTaskMovePatches(tasks, 'b', 'a')).toEqual([{ id: 'b', order: 0 }])
+        })
+        test('order nul : descendre en dernière position donne 999 + 1', () => {
+            const tasks = [t('a', 1), t('b', null), t('c', undefined)]
+            expect(getTaskMovePatches(tasks, 'a', 'c')).toEqual([{ id: 'a', order: 1000 }])
+        })
+    })
+
+    describe('tâches sans order en bout de créneau : une seule écriture', () => {
+        test('descendre en dernière position : 999 + 1', () => {
+            const tasks = [t('a', null), t('b', null), t('c', undefined)]
+            expect(getTaskMovePatches(tasks, 'a', 'c')).toEqual([{ id: 'a', order: 1000 }])
+        })
+        test('monter en première position : 999 - 1', () => {
+            const tasks = [t('a', null), t('b', null), t('c', null)]
+            expect(getTaskMovePatches(tasks, 'c', 'a')).toEqual([{ id: 'c', order: 998 }])
+        })
+    })
+
+    describe('pas de place (voisin ex aequo avec la cible) : renumérotation des tâches du créneau', () => {
+        test('monter entre deux tâches sans order : toutes numérotées dans l\'ordre obtenu', () => {
+            const tasks = [t('a', null), t('b', null), t('c', undefined)]
+            // c monte sur b : voisin a ex aequo avec b → ordre obtenu a, c, b
+            expect(getTaskMovePatches(tasks, 'c', 'b')).toEqual([
+                { id: 'a', order: 1 }, { id: 'c', order: 2 }, { id: 'b', order: 3 } ])
+        })
+        test('descendre entre deux tâches sans order', () => {
+            const tasks = [t('a', 1), t('b', null), t('c', null)]
+            // a descend sur b : voisin c ex aequo avec b → ordre obtenu b, a, c
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([
+                { id: 'b', order: 1 }, { id: 'a', order: 2 }, { id: 'c', order: 3 } ])
+        })
+        test('order identiques non nuls : même renumérotation', () => {
+            const tasks = [t('a', 5), t('b', 5), t('c', 5)]
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([
+                { id: 'b', order: 1 }, { id: 'a', order: 2 }, { id: 'c', order: 3 } ])
+        })
+        test('n\'écrit que les tâches dont l\'order change', () => {
+            const tasks = [t('x', 1), t('a', 2), t('b', 2), t('c', 2)]
+            // a descend sur b : voisin c ex aequo → ordre obtenu x, b, a, c = 1, 2, 3, 4 ; x et b valent déjà 1 et 2
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([
+                { id: 'a', order: 3 }, { id: 'c', order: 4 } ])
+        })
+        test('la renumérotation ne touche que le créneau de la tâche', () => {
+            const tasks = [t('a', null), t('x', null, 'this_week vendredi'), t('b', null), t('c', null)]
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([
+                { id: 'b', order: 1 }, { id: 'a', order: 2 }, { id: 'c', order: 3 } ])
+        })
+        test.each([null, ''])('tâches sans créneau (slotExpr %s) et sans order', (empty) => {
+            const tasks = [t('a', null, empty), t('b', null, empty), t('c', null, empty)]
+            expect(getTaskMovePatches(tasks, 'c', 'b')).toEqual([
+                { id: 'a', order: 1 }, { id: 'c', order: 2 }, { id: 'b', order: 3 } ])
+        })
+    })
+
+    describe('tâches sans créneau avec order', () => {
+        test.each([null, ''])('slotExpr %s : réordonnables', (empty) => {
+            const tasks = [t('a', 1, empty), t('b', 2, empty), t('c', 4, empty)]
+            expect(getTaskMovePatches(tasks, 'c', 'a')).toEqual([{ id: 'c', order: 0 }])
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([{ id: 'a', order: 3 }])
+        })
+        test('tâche sans créneau et tâche avec créneau : créneaux différents, aucune écriture', () => {
+            const tasks = [t('a', 1, null), t('b', 2)]
+            expect(getTaskMovePatches(tasks, 'a', 'b')).toEqual([])
+        })
+    })
+
+    describe('drop invalide : aucune écriture', () => {
+        test('cible d\'un autre créneau', () => {
+            const tasks = [t('a', 1), t('x', 2, 'this_week vendredi')]
+            expect(getTaskMovePatches(tasks, 'a', 'x')).toEqual([])
+        })
+        test('cible absente de la liste (autre groupe)', () => {
+            const tasks = [t('a', 1), t('b', 2)]
+            expect(getTaskMovePatches(tasks, 'a', 'inconnu')).toEqual([])
+        })
+        test('active absente de la liste', () => {
+            const tasks = [t('a', 1), t('b', 2)]
+            expect(getTaskMovePatches(tasks, 'inconnu', 'b')).toEqual([])
+        })
+        test('drop sur soi-même', () => {
+            const tasks = [t('a', 1), t('b', 2)]
+            expect(getTaskMovePatches(tasks, 'a', 'a')).toEqual([])
+        })
+    })
+})
 
 describe('isTaskImprecise', () => {
     // date mockée : mercredi 2023-12-20 → this_month, this_week
