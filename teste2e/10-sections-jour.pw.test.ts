@@ -364,6 +364,37 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         await expect(page.getByLabel('merge-today-switch')).not.toBeChecked();
     });
 
+    // --- Repli : une semaine repliée garde ses tâches, sans case jour (le repli l'emporte sur l'injection) ---
+
+    test('arbre, repli — une semaine repliée garde ses tâches ; la déplier les répartit dans ses jours', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        const t1 = uniqueTitle('repli-mardi');
+        const t2 = uniqueTitle('repli-jeudi');
+        await tacheAvecCreneau(page, t1, 'next_week mardi');
+        await tacheAvecCreneau(page, t2, 'next_week jeudi');
+        await page.reload();
+        await waitForAppReady(page);
+        await ouvrirVue(page, 'Tree');
+
+        // next_week est repliée par défaut : les deux tâches sont dans sa case, aucune case jour en dessous
+        const nextWeek = page.locator('[data-slot-path="this_month next_week"]');
+        await expect(nextWeek).toContainText(t1);
+        await expect(nextWeek).toContainText(t2);
+        await expect(page.locator('[data-slot-path="this_month next_week mardi"]')).toHaveCount(0);
+
+        // Déplier : chaque tâche rejoint son jour
+        await nextWeek.getByRole('button', { name: 'expand' }).click();
+        await expect(page.locator('[data-slot-path="this_month next_week mardi"]')).toContainText(t1);
+        await expect(page.locator('[data-slot-path="this_month next_week jeudi"]')).toContainText(t2);
+        await expect(nextWeek).not.toContainText(t1);
+
+        // Replier : les jours disparaissent, les tâches reviennent dans la semaine
+        await nextWeek.getByRole('button', { name: 'collapse' }).click();
+        await expect(page.locator('[data-slot-path="this_month next_week mardi"]')).toHaveCount(0);
+        await expect(nextWeek).toContainText(t1);
+        await expect(nextWeek).toContainText(t2);
+    });
+
     // --- Bubbling : réduire le niveau max fait remonter la tâche (elle reste visible) ---
 
     for (const vue of ['List', 'Tree'] as const) {
