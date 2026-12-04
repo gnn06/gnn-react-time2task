@@ -52,7 +52,11 @@ doute, la table de loi fait foi.
 - En montant (la cible est avant la tâche), la tâche se place juste avant la cible.
 - Lâcher une tâche sur elle-même ne change rien.
 - Le réordonnancement ne modifie que l'`order` de la tâche déplacée ; son créneau n'est jamais touché.
-- Si le déplacement n'aurait aucun effet visible, aucune écriture n'est faite.
+- Quand il y a de la place entre la cible et son voisin dans le créneau (ou que la cible est en bout
+  de créneau), seule la tâche déplacée est écrite.
+- Quand le voisin est ex aequo avec la cible (typiquement plusieurs tâches sans `order`), il n'y a pas
+  de valeur entre les deux : les tâches du créneau, dans la zone de tri, sont renumérotées 1..n dans
+  l'ordre obtenu après le déplacement, et seules celles dont l'`order` change sont écrites.
 
 ### Retour visuel
 
@@ -63,9 +67,10 @@ doute, la table de loi fait foi.
 
 ### Limites connues
 
-- Plusieurs tâches d'un même créneau sans `order` valent toutes 999 : il n'y a pas de place entre
-  elles, les réordonner entre elles est ignoré. Les tâches créées dans l'application reçoivent un
-  `order` distinct (nombre de tâches + 1) ; seules des données anciennes sont concernées.
+- La renumérotation ne porte que sur la zone de tri : avec un regroupement, les tâches du même créneau
+  rangées dans un autre groupe ne sont pas renumérotées. Leur `order` peut alors coïncider avec celui
+  d'une tâche renumérotée, ce qui n'a d'effet que dans les cases de la vue par créneau, qui réunissent
+  les groupes.
 
 ---
 
@@ -96,7 +101,13 @@ zone de tri, jamais parmi toutes les lignes affichées.
 | Entre la cible et son voisin | moyenne des deux |
 | En descendant, cible en dernier de son créneau | `order` de la cible + 1 |
 | En montant, cible en premier de son créneau | `order` de la cible − 1 |
-| Cible et voisin ex aequo | aucun (pas de place entre deux valeurs égales) |
+| Voisin ex aequo avec la cible | renumérotation 1..n des tâches du créneau (voir ci-dessous) |
+
+Entre deux valeurs égales il n'existe pas de moyenne qui les départage. C'est le cas des tâches
+anciennes sans `order` (toutes à 999) : le déplacement renumérote alors les tâches du créneau dans
+l'ordre obtenu, et n'écrit que celles dont l'`order` change. Les ordres sont ensuite tous distincts,
+et les déplacements suivants retombent sur le cas d'une seule écriture. En bout de créneau il n'y a
+pas de voisin : une tâche sans `order` placée en dernier ou en premier prend `999 ± 1`, sans renumérotation.
 
 `order` = 0 est un ordre ordinaire, pas une absence : monter en tête donne `cible − 1`, qui reste
 correct avec 0 ou des valeurs négatives.
@@ -115,6 +126,8 @@ qui est accepté.
 
 - **04/12/2026** — la table se réordonne par glisser-déposer : même poignée que l'affectation de
   créneau, tri limité au même créneau et à la zone de tri (groupe), surlignage des cibles valides.
+- **04/12/2026** — tâches sans `order` (ou à `order` identiques) réordonnables : renumérotation du
+  créneau quand il n'y a pas de place entre la cible et son voisin.
 - **04/12/2026** — les cases de la vue par créneau et la table partagent la même règle d'ordre
   (`taskCompareOrder`) : une tâche sans `order` passe après les autres, aussi dans les cases.
 - **04/12/2026** — correctif : deux créneaux vides ou désactivés sont ex aequo, les tâches sans
@@ -126,9 +139,11 @@ qui est accepté.
 
 | Règle | Niveau |
 |---|---|
-| Calcul de l'`order` (monter, descendre, bords, 0, nul, ex aequo) | unitaire — `getTaskMoveOrder` |
-| Autre créneau, hors zone de tri, soi-même : ignoré | unitaire — `getTaskMoveOrder` |
+| Calcul de l'`order` (monter, descendre, bords, 0, nul) | unitaire — `getTaskMovePatches` |
+| Renumérotation en cas d'ex aequo, écriture des seules tâches modifiées | unitaire — `getTaskMovePatches` |
+| Autre créneau, hors zone de tri, soi-même : ignoré | unitaire — `getTaskMovePatches` |
 | Tâches sans créneau, créneaux vides ou `disable` | unitaire — `slotCompare`, `taskCompare` |
 | Monter / descendre avec le geste réel | E2E — `11-reordonner-table.pw.test.ts` |
+| Tâches sans `order`, nouvel ordre conservé après rechargement | E2E — `11-reordonner-table.pw.test.ts` |
 | Surlignage des cibles valides | visuel uniquement |
 | Réordonnancement avec regroupement actif | unitaire uniquement (pas d'E2E) |

@@ -7,7 +7,7 @@ import SlotPanel from "./slot-panel";
 import TaskDialog from "./task-dialog";
 import { useDeleteTaskMutation, useGetTasksQuery, useUpdateTaskMutation } from "../features/apiSlice.js";
 import { dragging, editTask } from "../features/taskSlice";
-import { filterSlotExpr, getTaskMoveOrder } from '../data/task.js';
+import { filterSlotExpr, getTaskMovePatches } from '../data/task.js';
 import { slotExprAdd } from "../data/slot-expr.js";
 import { Box } from "@mui/material";
 import { useDayEquivalence } from "../hooks/useDayEquivalence";
@@ -36,8 +36,7 @@ export default function TaskContainer() {
       // drop sur une ligne de la table (cible = tâche) : réordonnancement dans la zone de tri de la ligne
       const siblings = event.over.data.current?.siblings
       if (siblings) {
-        const order = getTaskMoveOrder(siblings, source, dest)
-        if (order !== undefined) updateTask({id: source, order})
+        getTaskMovePatches(siblings, source, dest).forEach(patch => updateTask(patch))
         return
       }
       const task = tasksRedux.find(el => el.id === source)

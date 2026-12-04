@@ -15,6 +15,20 @@ export async function setTaskSlotExpr(title: string, slotExpr: string): Promise<
     }
 }
 
+// Efface l'order d'une tâche en base (colonne `ordre`), pour reproduire les tâches anciennes sans order
+// que l'UI ne sait plus créer (elle attribue toujours nombre de tâches + 1). La tâche doit déjà exister.
+export async function clearTaskOrder(title: string): Promise<void> {
+    const { token } = await authenticate();
+    const res = await backendFetch(token, `/tasks?Sujet=eq.${encodeURIComponent(title)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ ordre: null }),
+    });
+    if (!res.ok) {
+        throw new Error(`PATCH ordre échoué : HTTP ${res.status} ${await res.text()}`);
+    }
+}
+
 // Purge les tâches de test (E2E-TEST*). Appelé en afterEach pour isoler chaque test :
 // les assertions de vue portent sur l'occupation des slots, sensible à l'accumulation.
 export async function deleteE2ETasks(): Promise<void> {

@@ -109,29 +109,39 @@ export function taskCompare(task1, task2) {
 }
 
 /**
- * order à donner à la tâche activeId pour qu'elle prenne la place de la tâche overId dans la liste affichée
+ * écritures à faire pour que la tâche activeId prenne la place de la tâche overId dans la liste affichée
  * (descendre : juste après la cible ; monter : juste avant). Le voisinage se calcule parmi les tâches de même créneau
  * (même règle que le tri : slotCompare sur le premier créneau), l'ordre n'ayant de sens qu'à l'intérieur d'un créneau.
+ * - place disponible entre la cible et son voisin (ou en bout de créneau) : une seule écriture, l'order de activeId ;
+ * - voisin ex aequo avec la cible (ex. plusieurs tâches sans order) : pas de valeur entre deux égales, les tâches du
+ *   créneau sont renumérotées 1..n dans l'ordre obtenu, seules celles dont l'order change sont écrites.
  * @param tasks tâches affichées, déjà triées, restreintes par l'appelant à la zone de tri (ex. un groupe)
- * @returns le nouvel order, ou undefined si le déplacement est sans effet ou impossible : même tâche, tâche absente
- *   de la liste, autre créneau, ou ex aequo sans place entre les deux voisins (ex. plusieurs tâches sans order)
- * public, used by task-container.jsx
+ * @returns [{ id, order }] à écrire ; vide si le déplacement est impossible : même tâche, tâche absente de la liste
+ *   (autre groupe), autre créneau
+ * public, used by task-container.jsx et task-row.jsx
  */
-export function getTaskMoveOrder(tasks, activeId, overId) {
+export function getTaskMovePatches(tasks, activeId, overId) {
     const active = tasks.find(task => task.id === activeId)
     const over   = tasks.find(task => task.id === overId)
-    if (!active || !over || active === over) return undefined
-    if (slotCompare(active.slotExpr, over.slotExpr) !== 0) return undefined
+    if (!active || !over || active === over) return []
+    if (slotCompare(active.slotExpr, over.slotExpr) !== 0) return []
 
     const siblings = tasks.filter(task => slotCompare(task.slotExpr, over.slotExpr) === 0)
-    const isMovingDown = siblings.indexOf(active) < siblings.indexOf(over)
+    const overIndex = siblings.indexOf(over)
+    const isMovingDown = siblings.indexOf(active) < overIndex
     const overOrder = taskOrderValue(over)
-    const neighbor = siblings[siblings.indexOf(over) + (isMovingDown ? 1 : -1)]
+    const neighbor = siblings[overIndex + (isMovingDown ? 1 : -1)]
 
-    if (!neighbor) return isMovingDown ? overOrder + 1 : overOrder - 1
+    if (!neighbor) return [{ id: activeId, order: isMovingDown ? overOrder + 1 : overOrder - 1 }]
     const neighborOrder = taskOrderValue(neighbor)
-    if (neighborOrder === overOrder) return undefined
-    return (neighborOrder + overOrder) / 2
+    if (neighborOrder !== overOrder) return [{ id: activeId, order: (neighborOrder + overOrder) / 2 }]
+
+    const reordered = siblings.filter(task => task !== active)
+    reordered.splice(reordered.indexOf(over) + (isMovingDown ? 1 : 0), 0, active)
+    return reordered
+        .map((task, index) => ({ task, order: index + 1 }))
+        .filter(({ task, order }) => task.order !== order)
+        .map(({ task, order }) => ({ id: task.id, order }))
 }
 
 /**

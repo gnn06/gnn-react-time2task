@@ -1,6 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import { uniqueTitle, creerTache, getTaskRowIndex } from './helpers/tasks';
 import { waitForApiIdle } from './helpers/api';
+import { clearTaskOrder } from './helpers/tasks-api';
 
 const taskRows = (page: Page) =>
     page.locator('tr').filter({ has: page.locator('input[placeholder="Titre"]') });
@@ -9,6 +10,9 @@ const taskRows = (page: Page) =>
 async function dragRowOnto(page: Page, title: string, targetTitle: string) {
     const from = taskRows(page).nth(await getTaskRowIndex(page, title));
     const to   = taskRows(page).nth(await getTaskRowIndex(page, targetTitle));
+    // le panneau des tâches défile : les deux lignes doivent être visibles pour viser la cible à la souris
+    await to.scrollIntoViewIfNeeded();
+    await from.scrollIntoViewIfNeeded();
     const handle = await from.locator('td').first().locator('svg').boundingBox();
     const target = await to.boundingBox();
     expect(handle).not.toBeNull();
@@ -53,6 +57,41 @@ test.describe('Réordonnancement des tâches par drag and drop dans la table', (
 
         await expect(async () => {
             expect(await getTaskRowIndex(page, titleA)).toBeGreaterThan(await getTaskRowIndex(page, titleB));
+        }).toPass({ timeout: 10000 });
+    });
+
+    test('tâches sans order : réordonnables, le nouvel ordre survit au rechargement', async ({ page }) => {
+        const titleA = uniqueTitle('reorder-null-A');
+        const titleB = uniqueTitle('reorder-null-B');
+        const titleC = uniqueTitle('reorder-null-C');
+        await creerTache(page, titleA);
+        await creerTache(page, titleB);
+        await creerTache(page, titleC);
+        // tâches anciennes : plus aucun order, donc égales pour le tri (999)
+        for (const title of [titleA, titleB, titleC]) await clearTaskOrder(title);
+        await page.reload();
+        await expect(page.getByRole('button', { name: 'login' })).not.toBeVisible();
+        await expect(async () => {
+            expect(await getTaskRowIndex(page, titleC)).toBeGreaterThanOrEqual(0);
+        }).toPass({ timeout: 10000 });
+        const sansOrder = [titleA, titleB, titleC];
+        const rangs = async () => {
+            const idx = await Promise.all(sansOrder.map(t => getTaskRowIndex(page, t)));
+            return sansOrder.slice().sort((x, y) => idx[sansOrder.indexOf(x)] - idx[sansOrder.indexOf(y)]);
+        };
+        const avant = await rangs();
+        const [premier, deuxieme, troisieme] = avant;
+
+        // le dernier monte sur le deuxième : ordre attendu premier, troisième, deuxième
+        await dragRowOnto(page, troisieme, deuxieme);
+
+        const attendu = [premier, troisieme, deuxieme];
+        await expect(async () => { expect(await rangs()).toEqual(attendu); }).toPass({ timeout: 10000 });
+
+        await page.reload();
+        await expect(async () => {
+            expect(await getTaskRowIndex(page, titleC)).toBeGreaterThanOrEqual(0);
+            expect(await rangs()).toEqual(attendu);
         }).toPass({ timeout: 10000 });
     });
 });

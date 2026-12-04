@@ -22,7 +22,7 @@ npx playwright test
 | `08-filtrage.pw.test.ts` | chromium | Filtrage statut, activité, créneau, réinitialisation |
 | `09-mode-vue.pw.test.ts` | chromium | Modes list/tree, option répétitions |
 | `10-sections-jour.pw.test.ts` | chromium | Sections jour `rollingDays`/`weekDays` en liste et arbre, fusion today (case unique, filtre créneau, sélecteur, interrupteur), vérité unique avec filtre statut, bubbling |
-| `11-reordonner-table.pw.test.ts` | chromium | Réordonner une tâche par glisser-déposer sur une ligne de la table (monter, descendre) |
+| `11-reordonner-table.pw.test.ts` | chromium | Réordonner une tâche par glisser-déposer sur une ligne de la table (monter, descendre, tâches sans order, persistance après rechargement) |
 | `98-noauth-login.pw.test.ts` | chromium-unauth | Login, logout, redirection si non authentifié |
 | `99-noauth-userconf.pw.test.ts` | chromium-unauth | Persistance des préférences utilisateur |
 

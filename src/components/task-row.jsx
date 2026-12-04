@@ -22,7 +22,7 @@ import { editTask, setFilterTaskId, selectTask as selectTaskAction } from "../fe
 import { useUpdateTaskMutation, useGetSnapDatesQuery } from "../features/apiSlice";
 
 import { getSlotIdAndKeywords } from "../data/slot-id.js";
-import { isTaskUnique, isTaskMulti, isTaskRepeat, getTaskNextSlotLabel, getTaskMoveOrder } from "../data/task.js";
+import { isTaskUnique, isTaskMulti, isTaskRepeat, getTaskNextSlotLabel, getTaskMovePatches } from "../data/task.js";
 
 
 /**
@@ -40,7 +40,7 @@ export default function TaskRow({ task, siblings = [] }) {
     // la ligne est aussi une cible de drop pour réordonner ; siblings voyage dans data pour que le drop
     // (task-container) applique la même zone de tri que le surlignage
     const { isOver, setNodeRef: setNodeRefDrop } = useDroppable({ id: task.id, data: { siblings } })
-    const isReorderTarget = isOver && active && getTaskMoveOrder(siblings, active.id, task.id) !== undefined
+    const isReorderTarget = isOver && active && getTaskMovePatches(siblings, active.id, task.id).length > 0
     const myClassName = 'rounded p-1 my-1 hover:bg-gray-100' + (isReorderTarget ? ' bg-blue-200' : '');
 
     const style = {
