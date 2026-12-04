@@ -77,14 +77,18 @@ export function taskPredicateError(task) {
     }
 }
 
+/** order utilisé pour le tri : une tâche sans order vaut 999 (reste en fin de son créneau) */
+function taskOrderValue(task) {
+    return task.order === undefined || task.order === null ? 999 : task.order
+}
+
 /* public, used by apiSlice.js */
 export function taskCompare(task1, task2) {
     // if multi slot, compare on the first one
     const slotComp = slotCompare(task1.slotExpr, task2.slotExpr)
     if (slotComp === 0) {
-        // put no order task at begin
-        const order1 = task1.order === undefined || task1.order === null ? 999 : task1.order
-        const order2 = task2.order === undefined || task2.order === null ? 999 : task2.order
+        const order1 = taskOrderValue(task1)
+        const order2 = taskOrderValue(task2)
         if (order1 < order2) {
             return -1
         } else if (order1 > order2) {
@@ -94,6 +98,32 @@ export function taskCompare(task1, task2) {
         }
     }
     return slotComp
+}
+
+/**
+ * order à donner à la tâche activeId pour qu'elle prenne la place de la tâche overId dans la liste affichée
+ * (descendre : juste après la cible ; monter : juste avant). Le voisinage se calcule parmi les tâches de même créneau
+ * (même règle que le tri : slotCompare sur le premier créneau), l'ordre n'ayant de sens qu'à l'intérieur d'un créneau.
+ * @param tasks tâches affichées, déjà triées, restreintes par l'appelant à la zone de tri (ex. un groupe)
+ * @returns le nouvel order, ou undefined si le déplacement est sans effet ou impossible : même tâche, tâche absente
+ *   de la liste, autre créneau, ou ex aequo sans place entre les deux voisins (ex. plusieurs tâches sans order)
+ * public, used by task-container.jsx
+ */
+export function getTaskMoveOrder(tasks, activeId, overId) {
+    const active = tasks.find(task => task.id === activeId)
+    const over   = tasks.find(task => task.id === overId)
+    if (!active || !over || active === over) return undefined
+    if (slotCompare(active.slotExpr, over.slotExpr) !== 0) return undefined
+
+    const siblings = tasks.filter(task => slotCompare(task.slotExpr, over.slotExpr) === 0)
+    const isMovingDown = siblings.indexOf(active) < siblings.indexOf(over)
+    const overOrder = taskOrderValue(over)
+    const neighbor = siblings[siblings.indexOf(over) + (isMovingDown ? 1 : -1)]
+
+    if (!neighbor) return isMovingDown ? overOrder + 1 : overOrder - 1
+    const neighborOrder = taskOrderValue(neighbor)
+    if (neighborOrder === overOrder) return undefined
+    return (neighborOrder + overOrder) / 2
 }
 
 /**

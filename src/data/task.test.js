@@ -3,6 +3,7 @@ import { taskCompare, taskPredicateEqualAndInclude, taskPredicateEqual, taskPred
     taskPredicateEvery1,
     taskPredicateError,
     getNewOrder,
+    getTaskMoveOrder,
     taskGroupActivity,
     getTaskNextSlotLabel,
     isTaskImprecise,
@@ -996,6 +997,65 @@ describe('getNewOrder', () => {
         expect(result).toEqual(8);
     })
 });
+
+describe('getTaskMoveOrder', () => {
+    // tâches affichées, déjà triées (créneau puis order) ; même créneau sauf mention
+    const S = 'this_week jeudi'
+    const t = (id, order, slotExpr = S) => ({ id, order, slotExpr })
+
+    test('descendre : se place après la cible, entre cible et suivant', () => {
+        const tasks = [t('a', 1), t('b', 2), t('c', 4)]
+        expect(getTaskMoveOrder(tasks, 'a', 'b')).toEqual(3)
+    })
+    test('monter : se place avant la cible, entre précédent et cible', () => {
+        const tasks = [t('a', 1), t('b', 2), t('c', 4)]
+        expect(getTaskMoveOrder(tasks, 'c', 'b')).toEqual(1.5)
+    })
+    test('descendre en dernière position : cible + 1', () => {
+        const tasks = [t('a', 1), t('b', 2), t('c', 4)]
+        expect(getTaskMoveOrder(tasks, 'a', 'c')).toEqual(5)
+    })
+    test('monter en première position : cible - 1 (gère order 0)', () => {
+        const tasks = [t('a', 0), t('b', 2), t('c', 4)]
+        expect(getTaskMoveOrder(tasks, 'c', 'a')).toEqual(-1)
+    })
+    test('order 0 comme voisin est un vrai ordre, pas une absence', () => {
+        const tasks = [t('a', 0), t('b', 2), t('c', 4)]
+        expect(getTaskMoveOrder(tasks, 'c', 'b')).toEqual(1)
+    })
+    test('order nul compte pour 999 comme dans taskCompare', () => {
+        const tasks = [t('a', 1), t('b', null), t('c', undefined)]
+        // a descend sur b : voisin suivant c (999) = ex aequo avec b (999) → pas de place
+        expect(getTaskMoveOrder(tasks, 'a', 'b')).toBeUndefined()
+        // a descend sur c (dernier) : 999 + 1
+        expect(getTaskMoveOrder(tasks, 'a', 'c')).toEqual(1000)
+    })
+    test('ignore les tâches d\'un autre créneau pour trouver le voisin', () => {
+        const tasks = [t('a', 1), t('x', 2, 'this_week vendredi'), t('b', 3), t('c', 10)]
+        // a descend sur b : voisin suivant dans le même créneau = c, x est ignoré
+        expect(getTaskMoveOrder(tasks, 'a', 'b')).toEqual(6.5)
+    })
+    test('cible d\'un autre créneau : drop ignoré', () => {
+        const tasks = [t('a', 1), t('x', 2, 'this_week vendredi')]
+        expect(getTaskMoveOrder(tasks, 'a', 'x')).toBeUndefined()
+    })
+    test('cible absente de la liste (autre groupe) : drop ignoré', () => {
+        const tasks = [t('a', 1), t('b', 2)]
+        expect(getTaskMoveOrder(tasks, 'a', 'inconnu')).toBeUndefined()
+    })
+    test('active absente de la liste : drop ignoré', () => {
+        const tasks = [t('a', 1), t('b', 2)]
+        expect(getTaskMoveOrder(tasks, 'inconnu', 'b')).toBeUndefined()
+    })
+    test('drop sur soi-même : aucun changement', () => {
+        const tasks = [t('a', 1), t('b', 2)]
+        expect(getTaskMoveOrder(tasks, 'a', 'a')).toBeUndefined()
+    })
+    test('monter sur la première tâche d\'un créneau à deux tâches : cible - 1', () => {
+        const tasks = [t('a', 1), t('b', 2)]
+        expect(getTaskMoveOrder(tasks, 'b', 'a')).toEqual(0)
+    })
+})
 
 describe('isTaskImprecise', () => {
     // date mockée : mercredi 2023-12-20 → this_month, this_week
