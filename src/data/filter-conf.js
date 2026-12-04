@@ -1,8 +1,28 @@
 import { makeFilterExpr } from './filter-engine.js';
+import { isSlotEqual } from './slot-expr.js';
 
 const EMPTY_CONF = () => ({ expression: '', slots: [], genericFilters: {} });
-// Un seul créneau filtré à la fois (cf. setFilterSlot) : un ancien filtre persisté à deux créneaux garde le premier.
-const SLOTS_MAX = 1;
+// Deux créneaux filtrés au plus (sélecteur de créneau) : review de planning en fin de journée, today + tomorrow.
+const SLOTS_MAX = 2;
+
+/**
+ * Sélection du sélecteur de créneau : bascule `path` dans la liste des créneaux filtrés.
+ * - path vide : retire tout le filtre ;
+ * - créneau déjà filtré (équivalence today comprise) : il est retiré, les autres sont conservés ;
+ * - sinon il est ajouté ; au-delà de SLOTS_MAX le plus ancien est remplacé (FIFO).
+ * @param {string[]} slots créneaux actuellement filtrés
+ * @param {string|null} path créneau choisi
+ * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
+ * @returns {string[]} nouvelle liste (l'entrée n'est pas modifiée)
+ */
+export function toggleFilterSlots(slots, path, dayEquivalence = undefined) {
+    if (!path) return [];
+    const current = slots ?? [];
+    if (current.some(slot => isSlotEqual(slot, path, false, dayEquivalence))) {
+        return current.filter(slot => !isSlotEqual(slot, path, false, dayEquivalence));
+    }
+    return [...current, path].slice(-SLOTS_MAX);
+}
 
 /**
  * Extrait de currentFilter la partie persistable : expression, slots et genericFilters.

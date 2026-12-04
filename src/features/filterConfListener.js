@@ -1,6 +1,6 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
 
-import { setTaskFilter, setFilterGeneric, setFilterSlot } from './taskSlice';
+import { setTaskFilter, setFilterGeneric, setFilterSlot, toggleFilterSlot } from './taskSlice';
 import { saveFilterConfThunk } from './filterConfThunk';
 
 export const FILTER_CONF_SAVE_DELAY = 500;
@@ -19,7 +19,7 @@ export const FILTER_CONF_SAVE_DELAY = 500;
 export function createFilterConfListener() {
     const listener = createListenerMiddleware();
     listener.startListening({
-        matcher: isAnyOf(setTaskFilter, setFilterGeneric, setFilterSlot),
+        matcher: isAnyOf(setTaskFilter, setFilterGeneric, setFilterSlot, toggleFilterSlot),
         effect: async (_action, listenerApi) => {
             listenerApi.cancelActiveListeners();
             await listenerApi.delay(FILTER_CONF_SAVE_DELAY);

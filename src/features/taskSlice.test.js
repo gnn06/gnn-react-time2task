@@ -1,4 +1,4 @@
-import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
+import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, toggleFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
 
 describe('userConfLoaded', () => {
     test('faux à l’initialisation', () => {
@@ -69,7 +69,27 @@ describe('setFilterSlot — un seul créneau filtré à la fois (la fusion today
     });
 });
 
-describe('setSlotViewFilterConfMergeToday — réglage de la fusion today', () => {
+describe('toggleFilterSlot — sélecteur de créneau : deux créneaux au plus', () => {
+    const withSlots = (slots) => ({ currentFilter: { slots } });
+    const MARDI = 'this_month this_week mardi';
+    const JEUDI = 'this_month this_week jeudi';
+
+    test('ajoute un second créneau', () => {
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI })).currentFilter.slots).toEqual([MARDI, JEUDI]);
+    });
+
+    test('applique la table d’équivalence fournie', () => {
+        const result = reducer(withSlots(['this_month this_week mercredi']),
+            toggleFilterSlot({ path: 'today', dayEquivalence: { today: 'mercredi' } }));
+        expect(result.currentFilter.slots).toEqual([]);
+    });
+
+    test('path vide : retire tout le filtre', () => {
+        expect(reducer(withSlots([MARDI, JEUDI]), toggleFilterSlot({ path: null })).currentFilter.slots).toEqual([]);
+    });
+});
+
+describe('setSlotViewFilterConfMergeToday— réglage de la fusion today', () => {
     test('met à jour le seul champ mergeToday de la conf de vue', () => {
         const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
         const after = reducer(undefined, setSlotViewFilterConfMergeToday({ mergeToday: false })).slotViewFilterConf;
