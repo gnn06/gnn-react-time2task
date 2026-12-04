@@ -10,7 +10,7 @@ import CollapseButton from "./collapse-button";
 import { selectSlot, setFilterSlot } from "../features/taskSlice";
 
 import { SortedTaskList } from "./sorted-task-list";
-import { findTaskBySlotExpr, keepTasksOnFilteredSlot } from "../data/task";
+import { findTaskBySlotExpr, keepTasksOnFilteredSlot, taskCompareOrder } from "../data/task";
 import { SlotPath } from "../data/slot-path";
 import { slotHasImpreciseIcon, fusedDayLabel } from "../data/slot-view";
 import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
@@ -40,14 +40,7 @@ export default function Slot({slot, tasks}) {
     let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false, dayEquivalence), slot, filterPaths, dayEquivalence);
 
     // need to reorder tasks byb order because task order is affected by multi slots
-    tasksInSlot = tasksInSlot.sort((a, b) => {
-        if (a.order < b.order) {
-            return -1;
-        } else if (a.order > b.order) {
-            return 1;
-        } else {
-            return 0;
-        }});
+    tasksInSlot = tasksInSlot.sort(taskCompareOrder);
     
     const onSlotClick = e => {
         const slotId = slot.id;

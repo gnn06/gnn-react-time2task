@@ -82,20 +82,28 @@ function taskOrderValue(task) {
     return task.order === undefined || task.order === null ? 999 : task.order
 }
 
+/**
+ * compare deux tâches sur leur seul order (une tâche sans order passe après les autres), sans regarder le créneau
+ * public, used by slot.jsx
+ */
+export function taskCompareOrder(task1, task2) {
+    const order1 = taskOrderValue(task1)
+    const order2 = taskOrderValue(task2)
+    if (order1 < order2) {
+        return -1
+    } else if (order1 > order2) {
+        return 1
+    } else {
+        return 0
+    }
+}
+
 /* public, used by apiSlice.js */
 export function taskCompare(task1, task2) {
     // if multi slot, compare on the first one
     const slotComp = slotCompare(task1.slotExpr, task2.slotExpr)
     if (slotComp === 0) {
-        const order1 = taskOrderValue(task1)
-        const order2 = taskOrderValue(task2)
-        if (order1 < order2) {
-            return -1
-        } else if (order1 > order2) {
-            return 1
-        } else {
-            return 0
-        }
+        return taskCompareOrder(task1, task2)
     }
     return slotComp
 }

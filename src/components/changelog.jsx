@@ -8,6 +8,7 @@ const text = `
 ==========
 - table des tâches : l'ordre des tâches se change par glisser-déposer. Glissez la poignée d'une tâche sur une autre ligne du même créneau : elle se place avant (en montant) ou après (en descendant) la ligne cible. La ligne cible se surligne quand le dépôt est possible ; sur un autre créneau, ou hors du groupe en cas de regroupement, il est ignoré. Déposer sur un créneau du panneau de gauche assigne toujours le créneau
 - FIX : les tâches sans créneau ne respectaient pas leur ordre dans la table ; elles sont maintenant triées par ordre
+- FIX : dans les cases des vues par créneau, une tâche sans ordre passait avant les autres ; elle passe maintenant après, comme dans la table
 
 02/12/2026
 ==========

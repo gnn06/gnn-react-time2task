@@ -66,8 +66,6 @@ doute, la table de loi fait foi.
 - Plusieurs tâches d'un même créneau sans `order` valent toutes 999 : il n'y a pas de place entre
   elles, les réordonner entre elles est ignoré. Les tâches créées dans l'application reçoivent un
   `order` distinct (nombre de tâches + 1) ; seules des données anciennes sont concernées.
-- Les cases de la vue par créneau (`slot.jsx`) trient par `order` brut, alors que la table traite
-  un `order` nul comme 999 : un `order` nul s'y place en tête de la case. Incohérence à harmoniser.
 
 ---
 
@@ -117,6 +115,8 @@ qui est accepté.
 
 - **04/12/2026** — la table se réordonne par glisser-déposer : même poignée que l'affectation de
   créneau, tri limité au même créneau et à la zone de tri (groupe), surlignage des cibles valides.
+- **04/12/2026** — les cases de la vue par créneau et la table partagent la même règle d'ordre
+  (`taskCompareOrder`) : une tâche sans `order` passe après les autres, aussi dans les cases.
 - **04/12/2026** — correctif : deux créneaux vides ou désactivés sont ex aequo, les tâches sans
   créneau se trient donc par `order`.
 

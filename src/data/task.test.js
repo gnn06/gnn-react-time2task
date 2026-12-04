@@ -4,6 +4,7 @@ import { taskCompare, taskPredicateEqualAndInclude, taskPredicateEqual, taskPred
     taskPredicateError,
     getNewOrder,
     getTaskMoveOrder,
+    taskCompareOrder,
     taskGroupActivity,
     getTaskNextSlotLabel,
     isTaskImprecise,
@@ -1003,6 +1004,27 @@ describe('getNewOrder', () => {
         expect(result).toEqual(8);
     })
 });
+
+describe('taskCompareOrder', () => {
+    test('compare sur order seul, sans regarder le créneau', () => {
+        expect(taskCompareOrder({ order: 1, slotExpr: 'this_week vendredi' }, { order: 2, slotExpr: 'this_week lundi' })).toBe(-1)
+        expect(taskCompareOrder({ order: 3 }, { order: 2 })).toBe(1)
+        expect(taskCompareOrder({ order: 2 }, { order: 2 })).toBe(0)
+    })
+    test('order nul ou absent vaut 999 : après les tâches ordonnées', () => {
+        expect(taskCompareOrder({ order: null }, { order: 5 })).toBe(1)
+        expect(taskCompareOrder({}, { order: 5 })).toBe(1)
+        expect(taskCompareOrder({ order: 5 }, { order: undefined })).toBe(-1)
+        expect(taskCompareOrder({ order: null }, {})).toBe(0)
+    })
+    test('order 0 est un vrai ordre : avant les tâches ordonnées', () => {
+        expect(taskCompareOrder({ order: 0 }, { order: 1 })).toBe(-1)
+    })
+    test('trie une liste : les tâches sans order en fin', () => {
+        const tasks = [{ id: 'a', order: null }, { id: 'b', order: 2 }, { id: 'c', order: 1 }]
+        expect(tasks.sort(taskCompareOrder).map(t => t.id)).toEqual(['c', 'b', 'a'])
+    })
+})
 
 describe('getTaskMoveOrder', () => {
     // tâches affichées, déjà triées (créneau puis order) ; même créneau sauf mention
