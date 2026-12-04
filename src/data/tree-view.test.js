@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildTreeGrid, placeTasks } from './tree-view';
+import { buildTreeGrid, placeTasks, layoutTree, OVERFLOW_COLUMN } from './tree-view';
 import { normalizeTasks } from './view-tasks';
 import { DEFAULT_CONF } from './slot-view';
 
@@ -144,5 +144,81 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
 
     test('créneau illisible : placé nulle part', () => {
         expect(placed(place([t('x', '')]))).toEqual({});
+    });
+});
+
+describe('layoutTree — étape D : colonnes et lignes de la vue tree', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const layout = (tasks, { conf = CONF, dayEquivalence, currentWeekday = 'mercredi' } = {}) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, dayEquivalence), normalizeTasks(tasks, { dayEquivalence }), dayEquivalence);
+        return layoutTree(grid, tasksByPath, currentWeekday);
+    };
+    /** lignes lisibles : `kind: chemins par cellule` */
+    const rows = (l) => l.rows.map(r => `${r.kind}: ${r.cells.map(c => c.slots.map(s => s.path).join('+') || '-').join(' | ')}`);
+
+    test('colonnes : les weekdays présents dans la grille', () => {
+        expect(layout([]).columns).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+    });
+
+    test('levelMax = semaine : aucune colonne jour', () => {
+        expect(layout([], { conf: { ...CONF, levelMaxIncluded: 2 } }).columns).toEqual([]);
+    });
+
+    test('mois et semaines : une ligne chacun, sur toute la largeur', () => {
+        const r = layout([], { conf: { ...CONF, levelMaxIncluded: 2 } }).rows;
+        expect(r.map(x => [x.kind, x.span])).toEqual([
+            ['mois', true], ['semaine', true], ['semaine', true], ['semaine', true], ['mois', true],
+        ]);
+    });
+
+    test('sans tâche today/tomorrow : pas de ligne rollingDays ; lignes heure weekday affichées même vides', () => {
+        const r = rows(layout([t('a', 'this_week mardi')]));
+        expect(r.filter(x => x.startsWith('rolling'))).toEqual([]);
+        expect(r.filter(x => x.startsWith('weekHours'))).toHaveLength(2);
+    });
+
+    test('today/tomorrow : ligne rollingDays alignée sur la colonne du jour courant et du lendemain', () => {
+        const r = rows(layout([t('a', 'today'), t('b', 'tomorrow')]));
+        expect(r).toContain('rollingDays: - | - | today | tomorrow | -');
+    });
+
+    test('ligne rollingDays : seulement les jours roulants qui portent une tâche', () => {
+        expect(rows(layout([t('a', 'today')]))).toContain('rollingDays: - | - | today | - | -');
+    });
+
+    test('ligne rollingHours : seulement si une case heure roulante porte une tâche ; seulement cette heure', () => {
+        const r = rows(layout([t('a', 'today aprem')]));
+        expect(r.filter(x => x.startsWith('rollingHours'))).toEqual(['rollingHours: - | - | today aprem | - | -']);
+    });
+
+    test('ordre : weekDays, rollingDays, heures weekday, heures roulantes', () => {
+        const kinds = layout([t('a', 'today matin')]).rows.map(r => r.kind);
+        const i = kinds.indexOf('weekDays');
+        expect(kinds.slice(i, i + 5)).toEqual(['weekDays', 'rollingDays', 'weekHours', 'weekHours', 'rollingHours']);
+    });
+
+    test('vendredi : tomorrow déborde dans une colonne overflow', () => {
+        const l = layout([t('b', 'tomorrow')], { currentWeekday: 'vendredi' });
+        expect(l.columns).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', OVERFLOW_COLUMN]);
+        expect(rows(l)).toContain('rollingDays: - | - | - | - | - | tomorrow');
+    });
+
+    test('week-end : today et tomorrow empilés dans la colonne overflow', () => {
+        expect(rows(layout([t('a', 'today'), t('b', 'tomorrow aprem')], { currentWeekday: 'samedi' })))
+            .toContain('rollingDays: - | - | - | - | - | today+tomorrow');
+    });
+
+    test('identifiants de test des cellules jour : par ligne et par colonne', () => {
+        const l = layout([t('b', 'tomorrow')], { currentWeekday: 'vendredi' });
+        const rolling = l.rows.find(r => r.kind === 'rollingDays');
+        expect(rolling.cells.map(c => c.testId)).toEqual([
+            'tcell-rolling-jour-lundi', 'tcell-rolling-jour-mardi', 'tcell-rolling-jour-mercredi',
+            'tcell-rolling-jour-jeudi', 'tcell-rolling-jour-vendredi', 'tcell-rolling-jour-overflow',
+        ]);
+    });
+
+    test('colonne d\'un jour roulant forcée même quand la grille n\'a pas ce weekday (retiré par la conf)', () => {
+        const conf = { ...CONF, remove: ['this_month this_week mercredi'] };
+        expect(layout([t('a', 'today')], { conf }).columns).toContain('mercredi');
     });
 });

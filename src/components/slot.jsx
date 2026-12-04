@@ -17,7 +17,12 @@ import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
 import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
-export default function Slot({slot, tasks}) {
+/**
+ * @param tasks toutes les tâches : la case calcule elle-même les siennes (vue list, à migrer)
+ * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (vue tree, cf. placeTasks) ;
+ *   prioritaire sur tasks. ÉCART TEMPORAIRE : deux sources tant que la vue list n'est pas migrée.
+ */
+export default function Slot({slot, tasks, placedTasks}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
@@ -37,10 +42,9 @@ export default function Slot({slot, tasks}) {
     // Filtre créneau actif : une tâche multiple n'apparaît qu'aux slots du créneau filtré.
     // Fusion today (T6) : le placement applique la table, une tâche today va dans la case de son weekday (et
     // inversement) et quitte les cases parentes ; chaque vue a retiré ses cases en double. Table vide sans fusion.
-    let tasksInSlot = keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false, dayEquivalence), slot, filterPaths, dayEquivalence);
-
-    // need to reorder tasks byb order because task order is affected by multi slots
-    tasksInSlot = tasksInSlot.sort(taskCompareOrder);
+    const tasksInSlot = (placedTasks ?? keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false, dayEquivalence), slot, filterPaths, dayEquivalence))
+        // need to reorder tasks byb order because task order is affected by multi slots
+        .slice().sort(taskCompareOrder);
     
     const onSlotClick = e => {
         const slotId = slot.id;
