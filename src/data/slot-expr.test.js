@@ -12,6 +12,24 @@ describe('slotCompare', () => {
         expect(result).toEqual(expected);
     }
 
+    describe('créneaux vides ou désactivés (rangés en dernier)', () => {
+        it('un créneau vide après un créneau', () => {
+            inner_test(undefined, 'this_month', 1);
+            inner_test('this_month', undefined, -1);
+        })
+        it('deux créneaux vides sont ex aequo (comparateur de tri cohérent)', () => {
+            inner_test(undefined, undefined, 0);
+            inner_test(null, '', 0);
+        })
+        it('deux créneaux désactivés sont ex aequo', () => {
+            inner_test('disable this_month', 'disable next_month', 0);
+        })
+        it('un créneau désactivé après un créneau actif', () => {
+            inner_test('disable this_month', 'next_month', 1);
+            inner_test('next_month', 'disable this_month', -1);
+        })
+    })
+
     describe('compare at level 1', () => {
         it('lower', () => {
             inner_test('this_month', 'next_month', -1);
