@@ -66,7 +66,8 @@ conf  ──► B. grille     ──► Grid (cases visibles, sans tâches)
 
 Lecture de gauche à droite, dans l'ordre d'appel : le composant appelle les étapes A, B, C puis D ; chaque
 fonction appelle celles situées à sa droite. Flèches pleines : appels. Flèches pointillées : données passées d'une
-étape à la suivante (le `TreeLayout` renvoyé par D revient au composant). En gris : fonctions existantes réutilisées.
+étape à la suivante (le `TreeLayout` renvoyé par D revient au composant). Les fonctions existantes réutilisées
+(`isBranchEqualOrInclude`, `slotViewFilter`, `branchComplete`…) ne sont pas représentées.
 
 ```mermaid
 flowchart LR
@@ -100,67 +101,37 @@ flowchart LR
         HT["hasTasks"]
     end
 
-    subgraph EXIST["fonctions existantes"]
-        direction TB
-        PARSE["Parser.parse"]
-        BC["branchComplete"]
-        BADE["branchApplyDayEquivalence"]
-        BA["branchAlternatives"]
-        BEOI["isBranchEqualOrInclude"]
-        SVF["slotViewFilter"]
-        DSHF["daySlotIdsHiddenByFusion"]
-        RPDS["relativePresentDayPickerSlots"]
-        GBH["getBranchHash + IDizer"]
-        GRDC["getRollingDayColumnId"]
-        GCWI["getCurrentWeekdayId"]
-    end
-
     SLOT["Slot<br/>(prop placedTasks)"]
 
     %% appels du composant, dans l'ordre
     SVT -->|"1"| NT
     SVT -->|"2"| BTG
     SVT -->|"3"| PT
-    SVT -->|"4"| GCWI
-    SVT -->|"5"| LT
-    SVT -->|"6 : tasksByPath.get(path)"| SLOT
+    SVT -->|"4"| LT
+    SVT -->|"5 : tasksByPath.get(path)"| SLOT
 
     %% A
     NT --> PN
-    NT --> BA
     NT --> KAF
     KAF --> NEST
-    NEST --> BEOI
-    PN --> PARSE
-    PN --> BC
-    PN --> BADE
 
     %% B
-    BTG --> SVF
     BTG --> ARD
-    ARD --> DSHF
-    ARD --> RPDS
     ARD --> EXP
 
     %% C
-    PT --> GBH
     PT --> AMC
     AMC --> EXP
     PT --> DC
-    DC --> BEOI
     PT -->|"branche de chaque case"| PN
 
     %% D
     LT --> HT
-    LT --> GRDC
 
     %% données d'une étape à la suivante
     NT -.->|"NormalizedTask[]"| PT
     BTG -.->|"grille"| PT
     PT -.->|"grid + tasksByPath"| LT
-
-    classDef existing fill:#eee,stroke:#999,color:#333
-    class PARSE,BC,BADE,BA,BEOI,SVF,DSHF,RPDS,GBH,GRDC,GCWI existing
 ```
 
 `Slot` garde en repli son ancien calcul (`findTaskBySlotExpr` puis `keepTasksOnFilteredSlot`) tant que la vue
