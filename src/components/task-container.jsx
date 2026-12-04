@@ -33,6 +33,8 @@ export default function TaskContainer() {
       const source = event.active.id
       const dest   = (event.over && event.over.id) || undefined
       if (dest === undefined) return
+      // drop sur une ligne de la table (cible = tâche) : réordonnancement, branché à l'étape suivante
+      if (event.over.data.current?.siblings) return
       const task = tasksRedux.find(el => el.id === source)
       const newExpr = slotExprAdd(task.slotExpr, dest)
       updateTask({id:source, slotExpr: newExpr})

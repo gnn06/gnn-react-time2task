@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from "react-redux";
 
-import { useDraggable } from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities"
 
 import { IconButton } from "@mui/material";
@@ -22,10 +22,13 @@ import { editTask, setFilterTaskId, selectTask as selectTaskAction } from "../fe
 import { useUpdateTaskMutation, useGetSnapDatesQuery } from "../features/apiSlice";
 
 import { getSlotIdAndKeywords } from "../data/slot-id.js";
-import { isTaskUnique, isTaskMulti, isTaskRepeat, getTaskNextSlotLabel } from "../data/task.js";
+import { isTaskUnique, isTaskMulti, isTaskRepeat, getTaskNextSlotLabel, getTaskMoveOrder } from "../data/task.js";
 
 
-export default function TaskRow({ task }) {
+/**
+ * @param siblings tâches de la zone de tri de cette ligne (le groupe affiché) : sert de cible de drop pour réordonner
+ */
+export default function TaskRow({ task, siblings = [] }) {
 
     const dispatch = useDispatch();
     const [ updateTask ] = useUpdateTaskMutation()
@@ -34,7 +37,11 @@ export default function TaskRow({ task }) {
     const selected = useSelector(state => state.tasks.selectedTaskId).some(taskId => taskId === task.id);
 
     const { attributes, listeners, setNodeRef, transform, isDraggingn, active } = useDraggable({ id: task.id })
-    const myClassName = 'rounded p-1 my-1 hover:bg-gray-100';
+    // la ligne est aussi une cible de drop pour réordonner ; siblings voyage dans data pour que le drop
+    // (task-container) applique la même zone de tri que le surlignage
+    const { isOver, setNodeRef: setNodeRefDrop } = useDroppable({ id: task.id, data: { siblings } })
+    const isReorderTarget = isOver && active && getTaskMoveOrder(siblings, active.id, task.id) !== undefined
+    const myClassName = 'rounded p-1 my-1 hover:bg-gray-100' + (isReorderTarget ? ' bg-blue-200' : '');
 
     const style = {
         transform: CSS.Translate.toString(transform),
@@ -83,7 +90,7 @@ export default function TaskRow({ task }) {
         updateTask({ id: task.id, favorite: !task.favorite, nextAction: task.nextAction, url: task.url });
     }
 
-    return <tr className={myClassName } style={style}>
+    return <tr ref={setNodeRefDrop} className={myClassName } style={style}>
                 <td style={{border:'1px dashed rgb(156 163 175 / 1)'}} ><DragIcon  ref={setNodeRef} {...listeners} {...attributes}/>
                     {isDraggingCurrent && <div className="fixed mt-4 p-2 w-40 bg-blue-500 rounded z-1000">Déposez cette tâche sur le créneau où elle doit être réalisée.</div>}</td>
                 <td style={{border:'1px dashed rgb(156 163 175 / 1)'}}><InputEdit key={task ? task.title : 'null'} defaultValue={task && task.title} saveHandler={onTitleChange} className="w-full" placeHolder="Titre"/></td>
