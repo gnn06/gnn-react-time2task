@@ -31,6 +31,12 @@ describe('taskCompare', () => {
         expect(result).toEqual(-1)
     })
 
+    it('tâches sans créneau : départagées par order', () => {
+        expect(taskCompare({ slotExpr: null, order: 1 }, { slotExpr: null, order: 2 })).toBe(-1)
+        expect(taskCompare({ slotExpr: null, order: 2 }, { slotExpr: null, order: 1 })).toBe(1)
+        expect(taskCompare({ slotExpr: '', order: 2 }, { slotExpr: undefined, order: 2 })).toBe(0)
+    })
+
     it('compare task by slot and order lower', () => {
         const task1 = { slotExpr: 'this_month this_week jeudi', order: 1}
         const task2 = { slotExpr: 'this_month this_week jeudi', order: 2}
@@ -1034,6 +1040,15 @@ describe('getTaskMoveOrder', () => {
         const tasks = [t('a', 1), t('x', 2, 'this_week vendredi'), t('b', 3), t('c', 10)]
         // a descend sur b : voisin suivant dans le même créneau = c, x est ignoré
         expect(getTaskMoveOrder(tasks, 'a', 'b')).toEqual(6.5)
+    })
+    test.each([null, undefined, ''])('tâches sans créneau (slotExpr %s) : même créneau, réordonnables', (empty) => {
+        const tasks = [t('a', 1, empty), t('b', 2, empty), t('c', 4, empty)]
+        expect(getTaskMoveOrder(tasks, 'c', 'a')).toEqual(0)
+        expect(getTaskMoveOrder(tasks, 'a', 'b')).toEqual(3)
+    })
+    test('tâche sans créneau et tâche avec créneau : créneaux différents, drop ignoré', () => {
+        const tasks = [t('a', 1, null), t('b', 2)]
+        expect(getTaskMoveOrder(tasks, 'a', 'b')).toBeUndefined()
     })
     test('cible d\'un autre créneau : drop ignoré', () => {
         const tasks = [t('a', 1), t('x', 2, 'this_week vendredi')]
