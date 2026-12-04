@@ -186,9 +186,12 @@ const parser = new Parser()
  * Règle de placement sous filtre créneau (cf. docs/slot-view-spec.md, Placement) : quand un filtre créneau est actif,
  * une tâche multiple n'apparaît qu'aux slots du créneau filtré. Un slot est lié au filtre s'il est égal,
  * contenu ou contenant. À composer avec findTaskBySlotExpr (tâches déjà placées dans le slot).
- * ÉCART CONNU : cette composition est écrite à chaque appelant (Slot, SlotViewList, SlotViewTree) plutôt que
+ * ÉCART CONNU : cette composition est écrite à chaque appelant (Slot, SlotViewList) plutôt que
  * regroupée dans un helper, pour garder findTaskBySlotExpr et cette règle indépendantes. À regrouper si un
  * nouvel appelant apparaît.
+ * ÉCART TEMPORAIRE : la vue tree applique cette même règle par alternative, une fois par tâche
+ * (keepAlternativesOnFilter, view-tasks.ts). Cette fonction ne sert plus qu'à la vue list ; à supprimer quand la
+ * vue list passera sur le pipeline des vues (cf. docs/vue-refactor.md).
  * Ce n'est pas un filtrage : le filtre courant a déjà décidé quelles tâches sont visibles.
  * @param {*} tasks tâches placées dans le slot
  * @param {*} slot with a path

@@ -43,6 +43,10 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
         expect(ids(node(buildTreeGrid(CONF, { today: 'vendredi' }), 'this_month this_week'))[0]).toBe('tomorrow');
     });
 
+    test('table de fusion vide (week-end, fusion désactivée) : grille identique à sans table', () => {
+        expect(buildTreeGrid(CONF, {})).toEqual(buildTreeGrid(CONF));
+    });
+
     test('levelMax = jour : ni matin ni aprem, y compris sous today/tomorrow', () => {
         const thisWeek = node(buildTreeGrid({ ...CONF, levelMaxIncluded: 3 }), 'this_month this_week');
         expect(thisWeek.inner.every(d => d.inner.length === 0)).toBe(true);
