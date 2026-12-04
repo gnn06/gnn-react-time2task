@@ -235,6 +235,55 @@ describe('SlotViewTree — placement (non-régression)', () => {
         `);
     });
 
+    test('créneaux absents de la vue par défaut : injectés', () => {
+        expect(renderTree({ conf: { ...CONF, levelMaxIncluded: 2 }, tasks: [
+            t('fw1', 'following_week + 1'),
+            t('fw1-lundi', 'following_week + 1 lundi'),
+            t('nm1', 'next_month + 1'),
+        ] })).toMatchInlineSnapshot(`
+          [
+            "# Mois",
+            "this_month : ",
+            "# Semaine",
+            "this_month this_week : ",
+            "# Semaine",
+            "this_month next_week : ",
+            "# Semaine",
+            "this_month following_week : ",
+            "# Semaine",
+            "this_month following_week + 1 : fw1,fw1-lundi",
+            "# Mois",
+            "next_month : ",
+            "# Mois",
+            "next_month + 1 : nm1",
+          ]
+        `);
+    });
+
+    test('this_week repliée : today/tomorrow remontent dans la semaine', () => {
+        expect(renderTree({ conf: { ...CONF, collapse: [...CONF.collapse, 'this_month this_week'] }, tasks: [
+            t('today', 'today'),
+            t('mardi', 'this_week mardi'),
+        ] })).toMatchInlineSnapshot(`
+          [
+            "# Mois",
+            "this_month : ",
+            "# Semaine",
+            "this_month this_week : ",
+            "# weekDays",
+            "this_month this_week mardi [tcell-weekdays-jour-mardi] : mardi",
+            "# rollingDays",
+            "today [tcell-rolling-jour-mercredi] : today",
+            "# Semaine",
+            "this_month next_week : ",
+            "# Semaine",
+            "this_month following_week : ",
+            "# Mois",
+            "next_month : ",
+          ]
+        `);
+    });
+
     test('levelMax = jour : les tâches heure remontent dans leur jour', () => {
         expect(renderTree({ conf: { ...CONF, levelMaxIncluded: 3 }, tasks: [
             t('mardi', 'this_week mardi'),
