@@ -105,7 +105,7 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
     Et la tâche "vendredi" disparaît de la vue et de la liste des tâches
 
   # --- Filtrage par slot avec la fusion today ---
-  # Un seul créneau filtré à la fois. Avec la fusion, today et son weekday (mercredi) sont
+  # Deux créneaux filtrés au plus (review de fin de journée : today + tomorrow). Avec la fusion, today et son weekday (mercredi) sont
   # équivalents : filtrer l'un montre les tâches des deux.
 
   Scénario: Fusion today — filtrer today montre aussi les tâches de son weekday
@@ -117,15 +117,24 @@ Fonctionnalité: Sections jour rollingDays / weekDays des deux vues
     Alors la tâche "today" et la tâche "mercredi" restent visibles dans la vue et dans la liste des tâches
     Et la tâche témoin "jeudi" disparaît de la vue et de la liste des tâches
 
-  Scénario: Un seul créneau filtré — choisir today après vendredi remplace le filtre
+  Scénario: Deux créneaux filtrés — today puis tomorrow montrent aujourd'hui et demain
     Étant donné que le today stocké est un mercredi
     Et qu'une tâche est affectée au créneau "today"
     Et qu'une tâche est affectée au créneau "mercredi"
-    Et qu'une tâche témoin est affectée au créneau "jeudi"
-    Quand je filtre sur le créneau "vendredi" puis sur le créneau "today"
-    Alors le filtre ne porte que sur "today"
-    Et la tâche "today" et la tâche "mercredi" restent visibles dans la vue et dans la liste des tâches
-    Et la tâche témoin "jeudi" disparaît de la vue et de la liste des tâches
+    Et qu'une tâche est affectée au créneau "jeudi"
+    Quand je filtre sur le créneau "today" puis sur le créneau "tomorrow"
+    Alors le filtre porte sur "today" et "tomorrow"
+    Et les trois tâches sont visibles dans la vue et dans la liste des tâches
+
+  Scénario: Troisième créneau filtré — le plus ancien est remplacé
+    Étant donné que le today stocké est un mercredi
+    Quand je filtre sur "vendredi", puis "tomorrow", puis "today"
+    Alors le filtre porte sur "tomorrow" et "today"
+
+  Scénario: Créneau rechoisi — il est retiré du filtre
+    Étant donné que le today stocké est un mercredi
+    Quand je filtre sur "today", puis "tomorrow", puis "today"
+    Alors le filtre ne porte que sur "tomorrow"
 
   Scénario: Sélecteur du filtre sous fusion — today/mercredi proposé une seule fois
     Étant donné que le today stocké est un mercredi

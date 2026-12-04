@@ -235,19 +235,47 @@ test.describe('Sections jour rollingDays / weekDays', () => {
         await expectTodayEtMercrediSeuls(page, t);
     });
 
-    test('un seul créneau filtré — choisir today après vendredi remplace le filtre', async ({ page }) => {
+    test('deux créneaux filtrés — today puis tomorrow montrent aujourd\'hui et demain (review de fin de journée)', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        const t = await tachesTodayMercrediJeudi(page);
+
+        await filtrerParSlots(page, ['today', 'tomorrow']);
+
+        // deux puces de filtre ; today/mercredi et tomorrow/jeudi sont tous visibles (vue + task-list)
+        const bouton = page.getByRole('button', { name: 'filtre-créneau' });
+        await expect(bouton.locator('.MuiChip-root')).toHaveCount(2);
+        for (const titre of [t.today, t.mercredi, t.jeudi]) {
+            await expect(page.getByText(titre)).toBeVisible();
+            expect(await getTaskRowIndex(page, titre)).toBeGreaterThanOrEqual(0);
+        }
+    });
+
+    test('troisième créneau filtré — le plus ancien est remplacé', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
         const t = await tachesTodayMercrediJeudi(page);
 
         // sous fusion, le sélecteur ne propose plus mercredi (fusionné avec today) : on part de vendredi
-        await filtrerParSlots(page, [WD('vendredi'), 'today']);
+        await filtrerParSlots(page, [WD('vendredi'), 'tomorrow', 'today']);
 
-        // une seule puce de filtre : today a remplacé vendredi
+        // deux puces : vendredi (le plus ancien) a été remplacé, today et tomorrow restent
+        const bouton = page.getByRole('button', { name: 'filtre-créneau' });
+        await expect(bouton.locator('.MuiChip-root')).toHaveCount(2);
+        await expect(bouton).not.toContainText('vendredi');
+        await expect(page.getByText(t.today)).toBeVisible();
+        await expect(page.getByText(t.jeudi)).toBeVisible();
+    });
+
+    test('créneau rechoisi — il est retiré du filtre, l\'autre est conservé', async ({ page }) => {
+        await ouvrirApp(page, 'mercredi');
+        const t = await tachesTodayMercrediJeudi(page);
+
+        await filtrerParSlots(page, ['today', 'tomorrow', 'today']);
+
         const bouton = page.getByRole('button', { name: 'filtre-créneau' });
         await expect(bouton.locator('.MuiChip-root')).toHaveCount(1);
-        await expect(bouton).toContainText('today');
-        await expect(bouton).not.toContainText('vendredi');
-        await expectTodayEtMercrediSeuls(page, t);
+        await expect(bouton).toContainText('tomorrow');
+        await expect(page.getByText(t.jeudi)).toBeVisible();
+        await expect(page.getByText(t.today)).toHaveCount(0);
     });
 
     test('sélecteur du filtre sous fusion — today/mercredi proposé une seule fois', async ({ page }) => {

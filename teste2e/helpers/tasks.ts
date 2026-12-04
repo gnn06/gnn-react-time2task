@@ -71,8 +71,10 @@ export async function affecterCreneau(page: Page, title: string, slotPath: strin
 
 /**
  * Applique un filtre par slot via le picker « filtre-créneau » : on clique chaque data-slot-path
- * dans le popper. Un seul slot est filtré à la fois (setFilterSlot) : chaque clic sur un autre slot
- * remplace le précédent, donc seul le dernier de `slotPaths` reste filtré. Le popper reste ouvert
+ * dans le popper. Deux slots au plus sont filtrés (toggleFilterSlot) : un troisième remplace le plus
+ * ancien, rechoisir un slot le retire, donc seuls les deux derniers de `slotPaths` restent filtrés
+ * (sauf retrait). ATTENTION : les appels existants passant plusieurs slots supposaient un seul slot
+ * filtré (le dernier) ; vérifier avant d'en passer plus d'un. Le popper reste ouvert
  * (le filtre est réactif) — il n'occulte pas les assertions de visibilité/task-list.
  */
 export async function filtrerParSlots(page: Page, slotPaths: string[]): Promise<void> {
