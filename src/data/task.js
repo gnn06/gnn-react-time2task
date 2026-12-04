@@ -183,7 +183,7 @@ export function findTaskBySlotExpr(tasks, slot, includeRepeat = true, dayEquival
 const parser = new Parser()
 
 /**
- * Règle de placement sous filtre créneau (cf. spec-vue, Placement) : quand un filtre créneau est actif,
+ * Règle de placement sous filtre créneau (cf. docs/slot-view-spec.md, Placement) : quand un filtre créneau est actif,
  * une tâche multiple n'apparaît qu'aux slots du créneau filtré. Un slot est lié au filtre s'il est égal,
  * contenu ou contenant. À composer avec findTaskBySlotExpr (tâches déjà placées dans le slot).
  * ÉCART CONNU : cette composition est écrite à chaque appelant (Slot, SlotViewList, SlotViewTree) plutôt que

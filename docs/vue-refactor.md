@@ -108,5 +108,5 @@ reçoit ses tâches en prop au lieu de les calculer.
 2. **Démarche.** Avant de toucher au code, écrire des tests de non-régression sur le résultat actuel de la vue
    tree : quelle tâche apparaît dans quelle case, sur des cas avec bubbling, filtre multiple, fusion today et
    week-end. Puis remplacer le moteur derrière ces tests.
-3. **Spec.** Ajouter ce découpage en quatre étapes à la page Notion « spéc-vue », ou le garder dans une note
+3. **Spec.** Ajouter ce découpage en quatre étapes à `docs/slot-view-spec.md`, ou le garder dans une note
    d'architecture séparée.
