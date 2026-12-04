@@ -64,34 +64,44 @@ conf  ──► B. grille     ──► Grid (cases visibles, sans tâches)
 
 ### Schéma des appels (vue tree, implémenté)
 
-Flèches pleines : appels. Flèches pointillées : données passées d'une étape à l'autre. En gris : fonctions
-existantes réutilisées.
+Lecture de gauche à droite, dans l'ordre d'appel : le composant appelle les étapes A, B, C puis D ; chaque
+fonction appelle celles situées à sa droite. Flèches pleines : appels. Flèches pointillées : données passées d'une
+étape à la suivante (le `TreeLayout` renvoyé par D revient au composant). En gris : fonctions existantes réutilisées.
 
 ```mermaid
-flowchart TD
-    subgraph CMP["slotviewtree.jsx"]
-        SVT["SlotViewTree"]
-    end
+flowchart LR
+    SVT["SlotViewTree<br/>(slotviewtree.jsx)"]
 
-    subgraph A["A. view-tasks.ts"]
+    subgraph A["A. normaliser (view-tasks.ts)"]
+        direction LR
         NT["normalizeTasks"]
-        PN["parseNormalized"]
         KAF["keepAlternativesOnFilter"]
         NEST["isNested"]
+        PN["parseNormalized"]
     end
 
-    subgraph BCD["B, C, D. tree-view.ts"]
+    subgraph B["B. grille (tree-view.ts)"]
+        direction LR
         BTG["buildTreeGrid"]
         ARD["addRollingDays"]
+    end
+
+    subgraph C["C. placer (tree-view.ts)"]
+        direction LR
         PT["placeTasks"]
         AMC["addMissingCell"]
         DC["deepestCells"]
         EXP["isExpanded"]
+    end
+
+    subgraph D["D. mettre en page (tree-view.ts)"]
+        direction LR
         LT["layoutTree"]
         HT["hasTasks"]
     end
 
     subgraph EXIST["fonctions existantes"]
+        direction TB
         PARSE["Parser.parse"]
         BC["branchComplete"]
         BADE["branchApplyDayEquivalence"]
@@ -105,15 +115,17 @@ flowchart TD
         GCWI["getCurrentWeekdayId"]
     end
 
-    SLOT["Slot (prop placedTasks)"]
+    SLOT["Slot<br/>(prop placedTasks)"]
 
-    SVT -->|"tasks, dayEquivalence, filterSlots"| NT
-    SVT -->|"conf, dayEquivalence"| BTG
-    SVT --> PT
-    SVT --> LT
-    SVT --> GCWI
-    SVT -->|"tasksByPath.get(path)"| SLOT
+    %% appels du composant, dans l'ordre
+    SVT -->|"1"| NT
+    SVT -->|"2"| BTG
+    SVT -->|"3"| PT
+    SVT -->|"4"| GCWI
+    SVT -->|"5"| LT
+    SVT -->|"6 : tasksByPath.get(path)"| SLOT
 
+    %% A
     NT --> PN
     NT --> BA
     NT --> KAF
@@ -123,26 +135,29 @@ flowchart TD
     PN --> BC
     PN --> BADE
 
+    %% B
     BTG --> SVF
     BTG --> ARD
     ARD --> DSHF
     ARD --> RPDS
     ARD --> EXP
 
+    %% C
     PT --> GBH
     PT --> AMC
     AMC --> EXP
-    PT -->|"branche de chaque case"| PN
     PT --> DC
     DC --> BEOI
+    PT -->|"branche de chaque case"| PN
 
+    %% D
     LT --> HT
     LT --> GRDC
 
+    %% données d'une étape à la suivante
     NT -.->|"NormalizedTask[]"| PT
-    BTG -.->|"grille Slot[]"| PT
+    BTG -.->|"grille"| PT
     PT -.->|"grid + tasksByPath"| LT
-    LT -.->|"TreeLayout {columns, rows}"| SVT
 
     classDef existing fill:#eee,stroke:#999,color:#333
     class PARSE,BC,BADE,BA,BEOI,SVF,DSHF,RPDS,GBH,GRDC,GCWI existing
