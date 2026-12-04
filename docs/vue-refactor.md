@@ -62,6 +62,95 @@ conf  ──► B. grille     ──► Grid (cases visibles, sans tâches)
           D. mettre en page ► TreeLayout { columns, rows[] }  ──► JSX
 ```
 
+### Schéma des appels (vue tree, implémenté)
+
+Flèches pleines : appels. Flèches pointillées : données passées d'une étape à l'autre. En gris : fonctions
+existantes réutilisées.
+
+```mermaid
+flowchart TD
+    subgraph CMP["slotviewtree.jsx"]
+        SVT["SlotViewTree"]
+    end
+
+    subgraph A["A. view-tasks.ts"]
+        NT["normalizeTasks"]
+        PN["parseNormalized"]
+        KAF["keepAlternativesOnFilter"]
+        NEST["isNested"]
+    end
+
+    subgraph BCD["B, C, D. tree-view.ts"]
+        BTG["buildTreeGrid"]
+        ARD["addRollingDays"]
+        PT["placeTasks"]
+        AMC["addMissingCell"]
+        DC["deepestCells"]
+        EXP["isExpanded"]
+        LT["layoutTree"]
+        HT["hasTasks"]
+    end
+
+    subgraph EXIST["fonctions existantes"]
+        PARSE["Parser.parse"]
+        BC["branchComplete"]
+        BADE["branchApplyDayEquivalence"]
+        BA["branchAlternatives"]
+        BEOI["isBranchEqualOrInclude"]
+        SVF["slotViewFilter"]
+        DSHF["daySlotIdsHiddenByFusion"]
+        RPDS["relativePresentDayPickerSlots"]
+        GBH["getBranchHash + IDizer"]
+        GRDC["getRollingDayColumnId"]
+        GCWI["getCurrentWeekdayId"]
+    end
+
+    SLOT["Slot (prop placedTasks)"]
+
+    SVT -->|"tasks, dayEquivalence, filterSlots"| NT
+    SVT -->|"conf, dayEquivalence"| BTG
+    SVT --> PT
+    SVT --> LT
+    SVT --> GCWI
+    SVT -->|"tasksByPath.get(path)"| SLOT
+
+    NT --> PN
+    NT --> BA
+    NT --> KAF
+    KAF --> NEST
+    NEST --> BEOI
+    PN --> PARSE
+    PN --> BC
+    PN --> BADE
+
+    BTG --> SVF
+    BTG --> ARD
+    ARD --> DSHF
+    ARD --> RPDS
+    ARD --> EXP
+
+    PT --> GBH
+    PT --> AMC
+    AMC --> EXP
+    PT -->|"branche de chaque case"| PN
+    PT --> DC
+    DC --> BEOI
+
+    LT --> HT
+    LT --> GRDC
+
+    NT -.->|"NormalizedTask[]"| PT
+    BTG -.->|"grille Slot[]"| PT
+    PT -.->|"grid + tasksByPath"| LT
+    LT -.->|"TreeLayout {columns, rows}"| SVT
+
+    classDef existing fill:#eee,stroke:#999,color:#333
+    class PARSE,BC,BADE,BA,BEOI,SVF,DSHF,RPDS,GBH,GRDC,GCWI existing
+```
+
+`Slot` garde en repli son ancien calcul (`findTaskBySlotExpr` puis `keepTasksOnFilteredSlot`) tant que la vue
+list n'est pas migrée.
+
 ### A. Normaliser les tâches, une seule fois
 
 Chaque tâche devient `{ task, alternatives: Branch[] }` :
