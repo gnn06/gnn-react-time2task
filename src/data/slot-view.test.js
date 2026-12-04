@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotFind, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewList, slotViewPicker, transPathToConf, slotHasImpreciseIcon, truncatePathAtAnchorDay, getRollingDayColumnId, slotViewTreeSelection, slotViewListDaySections, slotViewListSelection, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
+import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotFind, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewList, slotViewPicker, transPathToConf, slotHasImpreciseIcon, getRollingDayColumnId, slotViewListDaySections, slotViewListSelection, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
 import { getSlotsForRow, getHourSlotsForRow } from "./slot-view";
 import { getSlotIdLevel } from "./slot-id";
 
@@ -1915,86 +1915,6 @@ describe('getRollingDayColumnId — colonne weekday d\'alignement d\'un jour rol
     });
     test('tomorrow un samedi → dimanche hors plage → overflow (null)', () => {
         expect(getRollingDayColumnId('tomorrow', 'samedi')).toBe(null);
-    });
-});
-
-describe('slotViewTreeSelection — injecte today/tomorrow sous this_week (section rollingDays)', () => {
-    const findThisWeek = (roots) =>
-        roots.find(s => s.id === 'this_month').inner.find(s => s.id === 'this_week');
-
-    test('this_week contient today/tomorrow (avec matin/aprem) devant les weekdays', () => {
-        const thisWeek = findThisWeek(slotViewTreeSelection(DEFAULT_CONF, []));
-        expect(thisWeek.inner.map(s => s.id)).toEqual(
-            ['today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']
-        );
-        const today = thisWeek.inner.find(s => s.id === 'today');
-        expect(today.inner.map(s => s.id)).toEqual(['matin', 'aprem']);
-    });
-
-    test('next_week n\'a pas de section rollingDays (weekdays only)', () => {
-        const roots = slotViewTreeSelection(DEFAULT_CONF, []);
-        const nextWeek = roots.find(s => s.id === 'this_month').inner.find(s => s.id === 'next_week');
-        expect((nextWeek?.inner ?? []).some(s => s.id === 'today' || s.id === 'tomorrow')).toBe(false);
-    });
-
-    test('this_week sous next_month (semaine non courante) n\'a PAS de rollingDays', () => {
-        const roots = slotViewTreeSelection({ ...DEFAULT_CONF, collapse: [] }, []);
-        const nextMonthWeek = roots.find(s => s.id === 'next_month')?.inner.find(s => s.id === 'this_week');
-        expect((nextMonthWeek?.inner ?? []).some(s => s.id === 'today' || s.id === 'tomorrow')).toBe(false);
-    });
-
-    test('niveau max = semaine (2) : pas d\'injection rollingDays', () => {
-        const conf = { ...DEFAULT_CONF, levelMaxIncluded: 2 };
-        const thisWeek = findThisWeek(slotViewTreeSelection(conf, []));
-        expect((thisWeek.inner ?? []).some(s => s.id === 'today')).toBe(false);
-    });
-
-    test('niveau max = jour (3) : today/tomorrow présents mais sans matin/aprem', () => {
-        const conf = { ...DEFAULT_CONF, levelMaxIncluded: 3 };
-        const thisWeek = findThisWeek(slotViewTreeSelection(conf, []));
-        const today = thisWeek.inner.find(s => s.id === 'today');
-        expect(today).toBeTruthy();
-        expect(today.inner).toEqual([]);
-    });
-});
-
-describe('slotViewTreeSelection — fusion today (weekDays conservée, étape 4)', () => {
-    const findThisWeek = (roots) =>
-        roots.find(s => s.id === 'this_month').inner.find(s => s.id === 'this_week');
-
-    test('table complète (lundi → jeudi) : ni today ni tomorrow injectés', () => {
-        const thisWeek = findThisWeek(slotViewTreeSelection(DEFAULT_CONF, [], { today: 'mercredi', tomorrow: 'jeudi' }));
-        expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
-    });
-
-    test('vendredi (table partielle) : seul tomorrow reste injecté', () => {
-        const thisWeek = findThisWeek(slotViewTreeSelection(DEFAULT_CONF, [], { today: 'vendredi' }));
-        expect(thisWeek.inner.map(s => s.id)).toEqual(['tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
-    });
-
-    test('table vide (week-end) : injection inchangée', () => {
-        expect(slotViewTreeSelection(DEFAULT_CONF, [], {})).toEqual(slotViewTreeSelection(DEFAULT_CONF, []));
-    });
-});
-
-describe('truncatePathAtAnchorDay (grille tree : colonnes = weekdays)', () => {
-    test('tronque un jour ancre (today) → remonte à la semaine', () => {
-        expect(truncatePathAtAnchorDay(['this_month', 'this_week', 'today'])).toEqual(['this_month', 'this_week']);
-    });
-    test('tronque today et son heure (today aprem)', () => {
-        expect(truncatePathAtAnchorDay(['this_month', 'this_week', 'today', 'aprem'])).toEqual(['this_month', 'this_week']);
-    });
-    test('tomorrow est aussi tronqué', () => {
-        expect(truncatePathAtAnchorDay(['this_month', 'this_week', 'tomorrow'])).toEqual(['this_month', 'this_week']);
-    });
-    test('un weekday (vendredi) est conservé', () => {
-        expect(truncatePathAtAnchorDay(['this_month', 'this_week', 'vendredi'])).toEqual(['this_month', 'this_week', 'vendredi']);
-    });
-    test('weekday + heure conservés', () => {
-        expect(truncatePathAtAnchorDay(['this_month', 'this_week', 'vendredi', 'aprem'])).toEqual(['this_month', 'this_week', 'vendredi', 'aprem']);
-    });
-    test('chemin sans jour inchangé', () => {
-        expect(truncatePathAtAnchorDay(['this_month', 'this_week'])).toEqual(['this_month', 'this_week']);
     });
 });
 

@@ -1,14 +1,17 @@
-# Refactor des vues — analyse (mise de côté)
+# Architecture des vues — pipeline de calcul
 
-> Statut : analyse seule, non engagée. Mise de côté en attendant une refonte complète des vues.
-> Exemple étudié : la vue tree (bubbling, masquage sous filtre créneau, fusion today).
+> Statut : **vue tree migrée** (04/12/2026). La vue list utilise encore l'ancien calcul (voir Reste à faire).
+> Les règles métier (placement, repli, fusion, filtre créneau) sont dans `docs/slot-view-spec.md`, qui fait foi ;
+> cette note décrit où et comment le code les applique.
 
 ## Constat
 
 Les évolutions empilées ont produit de nombreuses fonctions unitaires qui corrigent le résultat des précédentes.
 Une structure d'objets intermédiaires, construite avant certains traitements, simplifierait les logiques.
 
-## Diagnostic : la vue tree est construite par couches de corrections
+## Diagnostic (avant refactor) : la vue tree était construite par couches de corrections
+
+> Section conservée pour mémoire : elle décrit le code remplacé et justifie le découpage ci-dessous.
 
 ### 1. L'arbre est fabriqué, puis retouché quatre fois
 
@@ -53,60 +56,169 @@ Le composant tree refait ce calcul de son côté pour décider s'il affiche les 
 Dans `slotviewtree.jsx` : colonnes, colonnes forcées, overflow, `dayById`, `matinById`,
 `rollingNodesForColumn`, six blocs de lignes presque identiques. C'est environ 120 lignes de logique dans du JSX.
 
-## Proposition : un pipeline en quatre étapes, avec des objets intermédiaires explicites
+## Architecture : un pipeline en quatre étapes, avec des objets intermédiaires explicites
 
 ```
-tasks ──► A. normaliser ──► PlacedTask[]
-conf  ──► B. grille     ──► Grid (cases visibles, sans tâches)
-          C. placer      ──► Map<cellPath, Task[]>   (bubbling)
-          D. mettre en page ► TreeLayout { columns, rows[] }  ──► JSX
+tasks ──► A. normaliser      ──► NormalizedTask[]  { task, alternatives }
+conf  ──► B. grille          ──► Slot[]            (cases, sans tâches)
+          C. placer           ──► { grid, tasksByPath: Map<chemin, Task[]> }   (bubbling)
+          D. mettre en page   ──► TreeLayout { columns, rows[] }  ──► JSX
 ```
 
-### A. Normaliser les tâches, une seule fois
+### Schéma des appels (vue tree, implémenté)
+
+Lecture de gauche à droite, dans l'ordre d'appel : le composant appelle les étapes A, B, C puis D ; chaque
+fonction appelle celles situées à sa droite. Flèches pleines : appels. Flèches pointillées : données passées d'une
+étape à la suivante (le `TreeLayout` renvoyé par D revient au composant). Les fonctions existantes réutilisées
+(`isBranchEqualOrInclude`, `slotViewFilter`, `branchComplete`…) ne sont pas représentées.
+
+```mermaid
+flowchart LR
+    SVT["SlotViewTree<br/>(slotviewtree.jsx)"]
+
+    subgraph A["A. normaliser (view-tasks.ts)"]
+        direction LR
+        NT["normalizeTasks"]
+        KAF["keepAlternativesOnFilter"]
+        NEST["isNested"]
+        PN["parseNormalized"]
+    end
+
+    subgraph B["B. grille (tree-view.ts)"]
+        direction LR
+        BTG["buildTreeGrid"]
+        ARD["addRollingDays"]
+    end
+
+    subgraph C["C. placer (tree-view.ts)"]
+        direction LR
+        PT["placeTasks"]
+        AMC["addMissingCell"]
+        DC["deepestCells"]
+        EXP["isExpanded"]
+    end
+
+    subgraph D["D. mettre en page (tree-view.ts)"]
+        direction LR
+        LT["layoutTree"]
+        HT["hasTasks"]
+    end
+
+    SLOT["Slot<br/>(prop placedTasks)"]
+
+    %% appels du composant, dans l'ordre
+    SVT -->|"1"| NT
+    SVT -->|"2"| BTG
+    SVT -->|"3"| PT
+    SVT -->|"4"| LT
+    SVT -->|"5 : tasksByPath.get(path)"| SLOT
+
+    %% A
+    NT --> PN
+    NT --> KAF
+    KAF --> NEST
+
+    %% B
+    BTG --> ARD
+    ARD --> EXP
+
+    %% C
+    PT --> AMC
+    AMC --> EXP
+    PT --> DC
+    PT -->|"branche de chaque case"| PN
+
+    %% D
+    LT --> HT
+
+    %% données d'une étape à la suivante
+    NT -.->|"NormalizedTask[]"| PT
+    BTG -.->|"grille"| PT
+    PT -.->|"grid + tasksByPath"| LT
+```
+
+`Slot` garde en repli son ancien calcul (`findTaskBySlotExpr` puis `keepTasksOnFilteredSlot`) tant que la vue
+list n'est pas migrée.
+
+| Étape | Fonction | Fichier | Rôle |
+|---|---|---|---|
+| — | `SlotViewTree` | `components/slotviewtree.jsx` | Enchaîne les étapes A à D et rend les lignes calculées, en passant à chaque `Slot` ses tâches déjà placées. |
+| A | `normalizeTasks` | `data/view-tasks.ts` | Réduit chaque tâche à ses alternatives (une branche par créneau), parsées, complétées, fusionnées et filtrées une seule fois. |
+| A | `keepActiveAlternatives` | `data/view-tasks.ts` | Retire les créneaux désactivés d'une tâche qui en garde un actif ; une tâche entièrement désactivée garde tous les siens. |
+| A | `parseNormalized` | `data/view-tasks.ts` | Lit une expression de créneau en branche complétée avec la fusion today appliquée, ou `undefined` si illisible. |
+| A | `keepAlternativesOnFilter` | `data/view-tasks.ts` | Sous filtre créneau, ne garde d'une tâche multiple que les alternatives égales, contenues ou contenantes d'un créneau filtré. |
+| B | `buildTreeGrid` | `data/tree-view.ts` | Construit les cases de la vue tree à partir de la conf seule (niveaux, repli, retrait, niveau max), sans tâches. |
+| B | `addRollingDays` | `data/tree-view.ts` | Ajoute today/tomorrow sous la semaine courante dépliée, sauf les jours retirés par la fusion today. |
+| C | `placeTasks` | `data/tree-view.ts` | Place chaque alternative dans la case la plus profonde qui la contient (bubbling) et renvoie les tâches par chemin de case. |
+| C | `addMissingCell` | `data/tree-view.ts` | Crée la case d'un créneau absent de la vue par défaut, jusqu'au niveau semaine, seulement sous une case dépliée. |
+| C | `deepestCells` | `data/tree-view.ts` | Descend dans la grille et renvoie les cases les plus profondes qui contiennent une alternative. |
+| B, C | `isExpanded` | `data/tree-view.ts` | Dit si une case affiche ses enfants, c'est-à-dire qu'elle n'est ni repliée ni au niveau max. |
+| D | `layoutTree` | `data/tree-view.ts` | Calcule les colonnes (weekdays, overflow) et les lignes (mois, semaine, jours, heures, section roulante) à afficher. |
+| D | `hasTasks` | `data/tree-view.ts` | Dit si une case ou l'une de ses sous-cases porte une tâche, pour n'afficher les lignes roulantes qu'utiles. |
+| — | `Slot` | `components/slot.jsx` | Affiche une case et ses tâches : celles reçues en `placedTasks` (vue tree), sinon calculées elle-même (vue list). |
+
+### A. Normaliser les tâches, une seule fois (`view-tasks.ts`)
 
 Chaque tâche devient `{ task, alternatives: Branch[] }` :
 
 - le parsing et `branchComplete` se font ici, une fois ;
 - la fusion today est appliquée ici, une fois : il ne reste qu'une famille de jours ;
+- les créneaux désactivés d'une tâche qui en garde un actif sont retirés ;
 - le filtre créneau sur les tâches multiples est appliqué ici : on retire les alternatives hors filtre.
 
-`keepTasksOnFilteredSlot` disparaît. Une tâche multiple a simplement moins d'alternatives.
+Une tâche multiple a simplement moins d'alternatives. Cette étape ne dépend pas de la vue : la vue list pourra
+la réutiliser telle quelle.
 
-### B. Construire la grille
+### B. Construire la grille (`buildTreeGrid`)
 
-À partir de la conf : niveaux, collapse, `levelMax`, section rolling sous la semaine courante, cases masquées
-par la fusion. C'est de la structure pure, qui ignore les tâches, et chaque règle se teste à part.
+À partir de la conf seule : niveaux, repli, retrait, `levelMax` (via `slotViewFilter`), puis today/tomorrow
+sous la semaine courante dépliée, sauf les jours retirés par la fusion. C'est de la structure pure, qui ignore
+les tâches.
 
-### C. Placer les tâches
+### C. Placer les tâches (`placeTasks`)
 
-Pour chaque alternative, on descend dans la grille jusqu'à la case la plus profonde qui existe : c'est la
-définition même du bubbling, en une fonction. Le placement des tâches n'est plus un effet de bord de la forme
-de l'arbre.
+Pour chaque alternative, on descend dans la grille jusqu'aux cases les plus profondes qui la contiennent
+(`isBranchEqualOrInclude`, la même comparaison qu'avant) : c'est la définition même du bubbling, en une fonction.
+Le placement n'est plus un effet de bord de la forme de l'arbre, et une tâche multiple est placée alternative par
+alternative.
 
-- L'ajout de cases pour les tâches (aujourd'hui `slotViewAdd` + troncatures) devient une règle explicite :
-  « une alternative peut créer une case jusqu'au niveau N ».
-- Les astuces du type « vider `inner` pour faire remonter » deviennent des décisions de grille claires :
-  un weekday passé n'a pas de case heure.
+L'ajout de cases pour les tâches est une règle explicite (`addMissingCell`) : une alternative crée la case d'un
+créneau absent de la vue par défaut, au plus au niveau semaine, et seulement sous une case dépliée. Le repli et
+le niveau max l'emportent donc, sans troncature de chemin.
 
-### D. Mettre en page
+### D. Mettre en page (`layoutTree`)
 
-On calcule `TreeLayout = { columns, rows: [{ kind, label, cells: Record<col, cellPath[]> }] }` ; une ligne
-s'affiche si elle contient au moins une tâche. Le composant se contente de faire `rows.map(...)`. `<Slot>`
-reçoit ses tâches en prop au lieu de les calculer.
+On calcule `TreeLayout = { columns, rows: [{ key, kind, span, cells: [{ testId, slots }] }] }`. Les lignes
+heure weekday s'affichent toujours ; les lignes roulantes seulement si une de leurs cases porte une tâche. Le
+composant se contente de parcourir les lignes, et `<Slot>` reçoit ses tâches en prop (`placedTasks`).
 
 ### Ce qu'on y gagne
 
-- les étapes A à D sont des fonctions pures, testables sans React ;
+- les étapes A à D sont des fonctions pures, testables sans React (`view-tasks.test.js`, `tree-view.test.js`) ;
 - chaque tâche est parsée une seule fois, au lieu de cases × tâches × inner ;
-- chaque règle de la spec (bubbling, masquage, fusion) correspond à une seule étape.
+- chaque règle de la spec (bubbling, repli, fusion, filtre créneau, disable) correspond à une seule étape ;
+- `slotviewtree.jsx` passe de 184 à 40 lignes.
 
-## Points à trancher avant de coder
+## Décisions prises
 
-1. **Périmètre.** `Slot` et `findTaskBySlotExpr` servent aussi à la vue list. Proposition : migrer la vue tree
-   d'abord, avec `Slot` qui accepte des tâches fournies en prop et garde son calcul actuel en repli. La vue
-   list suivrait une fois le rendu validé.
-2. **Démarche.** Avant de toucher au code, écrire des tests de non-régression sur le résultat actuel de la vue
-   tree : quelle tâche apparaît dans quelle case, sur des cas avec bubbling, filtre multiple, fusion today et
-   week-end. Puis remplacer le moteur derrière ces tests.
-3. **Spec.** Ajouter ce découpage en quatre étapes à `docs/slot-view-spec.md`, ou le garder dans une note
-   d'architecture séparée.
+1. **Périmètre.** La vue tree est migrée seule. `Slot` accepte les tâches placées en prop (`placedTasks`) et
+   garde son ancien calcul en repli pour la vue list.
+2. **Démarche.** Des tests de non-régression sur le rendu (`slotviewtree.placement.test.jsx` : quelles tâches
+   dans quelle case) ont été écrits avant de remplacer le moteur. Seuls les cas tranchés ci-dessous ont changé.
+3. **Spec.** Les règles restent dans `docs/slot-view-spec.md` ; cette note décrit l'architecture.
+4. **Changements de comportement**, validés pendant le refactor et reportés dans la spec :
+   - le repli et le niveau max l'emportent sur l'injection (le bouton de repli ne repliait pas une semaine
+     porteuse de tâches) ; l'injection s'arrête au niveau semaine ;
+   - une tâche multiple est placée alternative par alternative (avant, un créneau pouvait n'être affiché nulle
+     part) ;
+   - un créneau désactivé n'est pas placé tant que la tâche en a un actif ; une tâche entièrement désactivée est
+     placée comme une tâche active (vérité unique).
+
+## Reste à faire
+
+- **Migrer la vue list** sur le même pipeline : réutiliser l'étape A, écrire sa grille (B) et sa mise en page
+  (D) Past/Present/Future, puis retirer le repli de `Slot`.
+- **Règle du filtre créneau en double** (ÉCART TEMPORAIRE) : `keepAlternativesOnFilter` (vue tree) et
+  `keepTasksOnFilteredSlot` (vue list) ; la seconde disparaît avec la migration de la vue list.
+- Après cette migration, `findTaskBySlotExpr`, `slotViewListSelection`, `slotViewListDaySections`,
+  `partitionWeekdays` et `stripInnerAtMaxLevel` sont à réexaminer.

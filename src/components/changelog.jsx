@@ -10,6 +10,10 @@ const text = `
 - table des tâches : l'ordre des tâches se change par glisser-déposer. Glissez la poignée d'une tâche sur une autre ligne du même créneau : elle se place avant (en montant) ou après (en descendant) la ligne cible. La ligne cible se surligne quand le dépôt est possible ; sur un autre créneau, ou hors du groupe en cas de regroupement, il est ignoré. Déposer sur un créneau du panneau de gauche assigne toujours le créneau. Les tâches sans ordre (anciennes tâches) sont aussi réordonnables : les tâches du créneau reçoivent alors un ordre
 - FIX : les tâches sans créneau ne respectaient pas leur ordre dans la table ; elles sont maintenant triées par ordre
 - FIX : dans les cases des vues par créneau, une tâche sans ordre passait avant les autres ; elle passe maintenant après, comme dans la table
+- FIX vue tree : le bouton de repli ne repliait pas une semaine (ou un mois) qui portait des tâches plus précises ; les jours restaient affichés. Les tâches restent maintenant dans la case repliée, comme avec le niveau max
+- vue tree : une tâche à plusieurs créneaux apparaît dans la case de chacun d'eux, même quand l'un contient l'autre (this_week et this_week mardi) ; avant, un de ses créneaux pouvait n'être affiché nulle part
+- vue tree : un créneau désactivé (disable) d'une tâche à plusieurs créneaux n'est plus affiché si la tâche en a un actif ; une tâche entièrement désactivée s'affiche sur son créneau (et non plus dans la case du mois)
+- vue tree : calcul de l'affichage réécrit (plus rapide : chaque tâche est lue une seule fois)
 
 02/12/2026
 ==========

@@ -3,8 +3,8 @@ import { render, screen, cleanup } from '@testing-library/react';
 
 // Slot dépend de Redux/dnd/api ; on le stub pour tester la seule responsabilité de
 // SlotViewTree : structure de la grille + section rollingDays (présence, alignement,
-// overflow). Le placement des tâches (bubbling/duplication) est couvert au niveau data
-// (findTaskBySlotExpr, slot-view.test.js / task.test.js).
+// overflow). Le placement des tâches est couvert par slotviewtree.placement.test.jsx et,
+// au niveau data, par tree-view.test.js (placeTasks) et view-tasks.test.js (normalizeTasks).
 vi.mock('./slot', () => ({
     default: ({ slot }) => <span data-testid="slot" data-path={slot.path}>{slot.path}</span>
 }));

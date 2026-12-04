@@ -1,4 +1,5 @@
-import { isBranchRepeat1, isBranchRepeat2, isBranchMulti, isBranchDisable } from './slot-branch.js';
+import { isBranchRepeat1, isBranchRepeat2, isBranchMulti, isBranchDisable, branchRemoveDisableFlag, branchComplete, branchToExpr } from './slot-branch.js';
+import { Parser } from './parser';
 
 describe('repeat1', () => {
     describe('branch', () => {
@@ -261,5 +262,18 @@ describe('isDisable', () => {
         ] }] }
         const result = isBranchDisable(given)
         expect(result).toEqual(true)
+    })
+})
+describe('branchRemoveDisableFlag', () => {
+    const parser = new Parser()
+    test('retire disable à tous les niveaux, conserve les autres drapeaux et la structure', () => {
+        const given = branchComplete(parser.parse('disable this_week mardi'))
+        const result = branchRemoveDisableFlag(given)
+        expect(isBranchDisable(result)).toEqual(false)
+        expect(branchToExpr(result)).toEqual('this_month this_week mardi')
+    })
+    test('branche sans disable : inchangée', () => {
+        const given = branchComplete(parser.parse('this_week mardi'))
+        expect(branchRemoveDisableFlag(given)).toEqual(given)
     })
 })

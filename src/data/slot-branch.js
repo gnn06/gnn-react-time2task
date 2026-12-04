@@ -180,6 +180,21 @@ export function isBranchRepeat2(branch) {
         (slot) => slot.repetition !== undefined && slot.repetition >= 2)
 }
 
+/**
+ * Copie de la branche sans le drapeau disable, à tous les niveaux (les autres drapeaux sont conservés). Sert au
+ * placement d'une tâche entièrement désactivée, qui s'affiche alors comme une tâche active.
+ */
+export function branchRemoveDisableFlag(branch) {
+    if (branch === undefined) return undefined
+    const flags = branch.flags?.filter(flag => flag !== 'disable')
+    const { flags: _, ...rest } = branch
+    return {
+        ...rest,
+        ...(flags?.length ? { flags } : {}),
+        value: branch.value.map(item => typeof item === 'object' ? branchRemoveDisableFlag(item) : item),
+    }
+}
+
 export function isBranchDisable(branch) {
     return _applyTestOnBranchOr(branch, branch => branch.flags && branch.flags.indexOf('disable') > -1)
 }

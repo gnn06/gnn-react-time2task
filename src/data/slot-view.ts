@@ -1,22 +1,11 @@
 import { appendWithSpace } from "../utils/stringUtil";
-import { getSlotIdCurrent, getSlotIdLevel, isAnchor, SLOTIDS_BY_LEVEL } from "./slot-id";
+import { getSlotIdCurrent, getSlotIdLevel, SLOTIDS_BY_LEVEL } from "./slot-id";
 // Semaine calendaire complète (lundi→dimanche) pour aligner today/tomorrow sur une
 // colonne weekday. samedi/dimanche ne sont pas des slot-ids : ils marquent l'overflow.
 const WEEK_CALENDAR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 import { getCurrentPathExpr, SlotPath } from "./slot-path";
 
-/**
- * Tronque un chemin (tokens de slot-id) au premier jour "ancre" (today/tomorrow).
- * La grille tree n'a de colonnes que pour les weekdays (lundi..vendredi) ; une tâche
- * sur un jour ancre n'y a donc pas de colonne et doit remonter au niveau semaine par
- * bubbling. Les weekdays (compléments) sont conservés, avec leur éventuelle heure.
- */
-export function truncatePathAtAnchorDay(tokens: string[]): string[] {
-    const cut = tokens.findIndex(t => getSlotIdLevel(t) === 3 && isAnchor(t));
-    return cut === -1 ? tokens : tokens.slice(0, cut);
-}
-
-interface SlotViewConf {
+export interface SlotViewConf {
   levelMin:         number | null,
     levelMaxIncluded: number | null,
     remove: string[],
@@ -39,7 +28,7 @@ export const DEFAULT_CONF:SlotViewConf = {
     mergeToday: true
 }
 
-interface Slot {
+export interface Slot {
     id: string,
     path: string,
     inner: Slot[]
@@ -278,7 +267,7 @@ export function slotViewFilter(conf: SlotViewConf, level = 0, parentPath = new S
 // Ancres jour relatifPresent pour le picker de filtre : today ET tomorrow portent
 // leurs créneaux matin/aprem (paths standalone), homogène avec le picker de tâche.
 // (La vue liste, elle, garde tomorrow en feuille via relativePresentDaySlots.)
-function relativePresentDayPickerSlots(): [Slot, Slot] {
+export function relativePresentDayPickerSlots(): [Slot, Slot] {
     const dayHours = (day: string): Slot[] => [
         { id: "matin", path: `${day} matin`, inner: [] },
         { id: "aprem", path: `${day} aprem`, inner: [] },
@@ -409,37 +398,6 @@ export function getRollingDayColumnId(dayId: string, currentWeekdayId: string): 
 // place un nœud this_week sous CHAQUE mois ; seule la semaine courante porte la section
 // rollingDays (today/tomorrow sont ancrés au présent).
 export const CURRENT_WEEK_PATH = "this_month this_week";
-
-/**
- * Injecte today/tomorrow (avec matin/aprem) sous le seul nœud de la semaine courante, sauf les jours retirés
- * par la fusion today (hiddenIds).
- */
-function injectRollingUnderCurrentWeek(slots: Slot[], hiddenIds: string[] = []): Slot[] {
-    return slots.map(slot => {
-        if (slot.path === CURRENT_WEEK_PATH) {
-            const rolling = relativePresentDayPickerSlots().filter(s => !hiddenIds.includes(s.id));
-            return { ...slot, inner: [...rolling, ...(slot.inner ?? [])] };
-        }
-        return { ...slot, inner: injectRollingUnderCurrentWeek(slot.inner ?? [], hiddenIds) };
-    });
-}
-
-/**
- * Arbre de slots de la vue tree : grille weekday augmentée de la section rollingDays
- * (today/tomorrow avec matin/aprem) injectée sous la semaine courante uniquement.
- * today/tomorrow ne sont pas des colonnes weekday : le composant les rend dans une
- * section séparée, alignée. Respecte levelMaxIncluded : pas d'injection sous le niveau
- * jour (3), pas de matin/aprem si le max s'arrête au jour.
- */
-export function slotViewTreeSelection(conf: SlotViewConf, paths: string[][], dayEquivalence?: DayEquivalence): Slot[] {
-    const base = slotViewFilterSelection(conf, paths);
-    const max = conf.levelMaxIncluded;
-    if (max && max < 3) return base; // pas de niveau jour affiché → pas de rollingDays
-    // Fusion today (T2, weekDays conservée) : today/tomorrow couverts par la table ne sont pas injectés,
-    // leurs tâches se placent dans la case weekday équivalente.
-    const injected = injectRollingUnderCurrentWeek(base, daySlotIdsHiddenByFusion(dayEquivalence, 'weekDays'));
-    return max ? stripInnerAtMaxLevel(injected, max) : injected;
-}
 
 interface ListDaySections {
     rolling: { present: Slot, future: Slot },
