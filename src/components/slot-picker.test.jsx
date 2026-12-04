@@ -35,7 +35,16 @@ describe('SlotPicker', () => {
     const thisWeekSlot = screen.getByText('this_week')
     await user.click(thisWeekSlot)
     
-    expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week')
+    // clic simple : mode classique (multi = false)
+    expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week', false)
+  })
+
+  test.each([['Ctrl', { ctrlKey: true }], ['Cmd', { metaKey: true }]])('%s+clic : demande l\'ajout au filtre (multi = true)', (_, modifier) => {
+    render(<Provider store={store}><SlotPicker selectedSlotExprs={[]} onSlotChange={mockOnSlotChange} /></Provider>)
+
+    fireEvent.click(screen.getByText('this_week'), modifier)
+
+    expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week', true)
   })
 
   test('highlights selected slot', () => {

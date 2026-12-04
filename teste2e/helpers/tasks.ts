@@ -71,16 +71,17 @@ export async function affecterCreneau(page: Page, title: string, slotPath: strin
 
 /**
  * Applique un filtre par slot via le picker « filtre-créneau » : on clique chaque data-slot-path
- * dans le popper. Un seul slot est filtré à la fois (setFilterSlot) : chaque clic sur un autre slot
- * remplace le précédent, donc seul le dernier de `slotPaths` reste filtré. Le popper reste ouvert
- * (le filtre est réactif) — il n'occulte pas les assertions de visibilité/task-list.
+ * dans le popper. Par défaut, clic simple : un seul slot est filtré, chaque clic remplace le précédent
+ * (seul le dernier de `slotPaths` reste filtré). Avec `multi`, les clics après le premier se font avec
+ * Ctrl : deux slots au plus, un troisième remplace le plus ancien, rechoisir un slot le retire.
+ * Le popper reste ouvert (le filtre est réactif) — il n'occulte pas les assertions de visibilité/task-list.
  */
-export async function filtrerParSlots(page: Page, slotPaths: string[]): Promise<void> {
+export async function filtrerParSlots(page: Page, slotPaths: string[], { multi = false }: { multi?: boolean } = {}): Promise<void> {
     await page.getByRole('button', { name: 'filtre-créneau' }).click();
     const popper = page.getByTestId('slot-picker-popper');
     await expect(popper).toBeVisible();
-    for (const path of slotPaths) {
-        await popper.locator(`[data-slot-path="${path}"]`).first().click();
+    for (const [i, path] of slotPaths.entries()) {
+        await popper.locator(`[data-slot-path="${path}"]`).first().click({ modifiers: multi && i > 0 ? ['Control'] : [] });
     }
 }
 

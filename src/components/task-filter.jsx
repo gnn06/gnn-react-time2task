@@ -4,7 +4,8 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { Stack } from "@mui/material";
 import _ from 'lodash';
 
-import { setTaskFilter, setActivity, setFilterIsMulti, setFilterIsDisable, setFilterGeneric, setFilterSlot } from "../features/taskSlice";
+import { setTaskFilter, setActivity, setFilterIsMulti, setFilterIsDisable, setFilterGeneric, toggleFilterSlot } from "../features/taskSlice";
+import { useDayEquivalence } from "../hooks/useDayEquivalence";
 import { SLOTIDS_LST } from "../data/slot-id";
 import { STATUS_LST } from "./task-status";
 import { useGetActivitiesQuery, useGetSnapDatesQuery } from "../features/apiSlice";
@@ -121,6 +122,7 @@ export default function TaskFilter() {
     const dispatch = useDispatch();
     const { data: activities, isSuccess: isActivitiesSuccess } = useGetActivitiesQuery();
     const { data: snapDates } = useGetSnapDatesQuery();
+    const dayEquivalence = useDayEquivalence();
     const [error, setError] = useState('')
     const [isMultiFilter, setIsMultiFilter] = useState(false)
     const [isDisableFilter, setIsDisableFilter] = useState(false)
@@ -180,8 +182,8 @@ export default function TaskFilter() {
         }
     }, [levelMaxIncluded]);
 
-    const onSlotChange = (slotExpr) => {
-        dispatch(setFilterSlot(slotExpr));
+    const onSlotChange = (slotExpr, multi) => {
+        dispatch(toggleFilterSlot({ path: slotExpr, dayEquivalence, multi }));
     }
 
     const onCtrlK = () => {

@@ -39,7 +39,7 @@ describe('SlotPickerCard', () => {
       const card = screen.getByText('mercredi')
       await user.click(card)
 
-      expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week mercredi')
+      expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week mercredi', false)
     })
 
     test('calls onSlotChange when clicking already selected slot (toggle off)', async () => {
@@ -49,7 +49,7 @@ describe('SlotPickerCard', () => {
       const card = screen.getByText('mercredi')
       await user.click(card)
 
-      expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week mercredi')
+      expect(mockOnSlotChange).toHaveBeenCalledWith('this_month this_week mercredi', false)
     })
   })
 

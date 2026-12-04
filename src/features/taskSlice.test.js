@@ -1,4 +1,4 @@
-import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
+import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, toggleFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
 
 describe('userConfLoaded', () => {
     test('faux à l’initialisation', () => {
@@ -69,7 +69,32 @@ describe('setFilterSlot — un seul créneau filtré à la fois (la fusion today
     });
 });
 
-describe('setSlotViewFilterConfMergeToday — réglage de la fusion today', () => {
+describe('toggleFilterSlot — sélecteur de créneau : deux créneaux au plus', () => {
+    const withSlots = (slots) => ({ currentFilter: { slots } });
+    const MARDI = 'this_month this_week mardi';
+    const JEUDI = 'this_month this_week jeudi';
+
+    test('multi (Ctrl+clic) : ajoute un second créneau', () => {
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI, multi: true })).currentFilter.slots).toEqual([MARDI, JEUDI]);
+    });
+
+    test('sans multi (clic simple) : le créneau remplace le filtre', () => {
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI })).currentFilter.slots).toEqual([JEUDI]);
+        expect(reducer(withSlots([MARDI]), toggleFilterSlot({ path: JEUDI, multi: false })).currentFilter.slots).toEqual([JEUDI]);
+    });
+
+    test('applique la table d’équivalence fournie', () => {
+        const result = reducer(withSlots(['this_month this_week mercredi']),
+            toggleFilterSlot({ path: 'today', dayEquivalence: { today: 'mercredi' }, multi: true }));
+        expect(result.currentFilter.slots).toEqual([]);
+    });
+
+    test.each([[true], [false]])('path vide (multi=%s) : retire tout le filtre', (multi) => {
+        expect(reducer(withSlots([MARDI, JEUDI]), toggleFilterSlot({ path: null, multi })).currentFilter.slots).toEqual([]);
+    });
+});
+
+describe('setSlotViewFilterConfMergeToday— réglage de la fusion today', () => {
     test('met à jour le seul champ mergeToday de la conf de vue', () => {
         const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
         const after = reducer(undefined, setSlotViewFilterConfMergeToday({ mergeToday: false })).slotViewFilterConf;

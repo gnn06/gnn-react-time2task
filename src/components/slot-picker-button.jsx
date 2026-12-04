@@ -25,8 +25,8 @@ export default function SlotPickerButton({ snapDates, selectedSlotExprs, onSlotC
         onSlotChange && onSlotChange(null);
     };
 
-    const handleSlotChange = (slotExpr) => {
-        onSlotChange && onSlotChange(slotExpr);
+    const handleSlotChange = (slotExpr, multi) => {
+        onSlotChange && onSlotChange(slotExpr, multi);
     };
 
     return (
@@ -59,6 +59,7 @@ export default function SlotPickerButton({ snapDates, selectedSlotExprs, onSlotC
             >
                 <ClickAwayListener onClickAway={handleClose}>
                     <Paper elevation={8} style={{ padding: '6px', overflow: 'auto' }} data-testid="slot-picker-popper">
+                        <div className="text-xs text-gray-500 mb-1">Ctrl+clic : ajouter un second créneau</div>
                         <SlotPicker
                             snapDates={snapDates}
                             selectedSlotExprs={selectedSlotExprs}
