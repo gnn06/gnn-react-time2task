@@ -1,7 +1,7 @@
 // Étape A du pipeline des vues (cf. docs/vue-refactor.md) : chaque tâche est lue une seule fois et réduite à
 // ses alternatives, des branches mono déjà normalisées. Les étapes suivantes (placement) ne reparsent plus rien.
 import { Parser } from './parser';
-import { branchAlternatives, branchApplyDayEquivalence, branchComplete } from './slot-branch';
+import { branchAlternatives, branchApplyDayEquivalence, branchComplete, isBranchDisable } from './slot-branch';
 import { isBranchEqualOrInclude } from './slot-branch++';
 
 /** Branche d'un créneau mono, issue du parser (cf. slot-branch.js). */
@@ -11,7 +11,7 @@ export type DayEquivalence = Record<string, string>;
 
 export interface NormalizedTask<T> {
     task: T,
-    /** Créneaux où la tâche s'affiche : complétés, fusion today appliquée, restreints au filtre créneau. */
+    /** Créneaux où la tâche s'affiche : complétés, fusion today appliquée, sans les désactivés, restreints au filtre créneau. */
     alternatives: Branch[],
 }
 
@@ -48,7 +48,8 @@ function keepAlternativesOnFilter(alternatives: Branch[], filterBranches: Branch
 
 /**
  * Normalise les tâches pour l'affichage : parsing, complétion, fusion today et filtre créneau, appliqués une
- * fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
+ * fois. Une alternative désactivée (disable) est retirée ; une tâche au créneau illisible ou entièrement désactivé
+ * n'a aucune alternative (elle ne s'affiche dans aucune case).
  */
 export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { dayEquivalence, filterSlots = [] }: NormalizeOptions = {}): NormalizedTask<T>[] {
     const filterBranches = filterSlots
@@ -56,7 +57,7 @@ export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { day
         .filter((branch): branch is Branch => branch !== undefined);
     return tasks.map(task => {
         const branch = parseNormalized(task.slotExpr, dayEquivalence);
-        const alternatives = branchAlternatives(branch) as Branch[];
+        const alternatives = (branchAlternatives(branch) as Branch[]).filter(alternative => !isBranchDisable(alternative));
         return { task, alternatives: keepAlternativesOnFilter(alternatives, filterBranches) };
     });
 }

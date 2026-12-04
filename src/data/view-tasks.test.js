@@ -30,6 +30,18 @@ describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses a
         expect(exprs(normalizeTasks([t(1, '')]))).toEqual([[1, []]]);
     });
 
+    describe('alternatives désactivées (disable)', () => {
+        test('tâche simple désactivée : aucune alternative', () => {
+            expect(exprs(normalizeTasks([t(1, 'disable this_week mardi')]))).toEqual([[1, []]]);
+        });
+
+        test('tâche multiple : seule l\'alternative désactivée est retirée', () => {
+            expect(exprs(normalizeTasks([t(1, 'this_week lundi | disable this_week jeudi')]))).toEqual([
+                [1, ['this_month this_week lundi']],
+            ]);
+        });
+    });
+
     describe('fusion today', () => {
         test('table : today/tomorrow remplacés par leur weekday', () => {
             expect(exprs(normalizeTasks([t(1, 'today matin'), t(2, 'tomorrow')], { dayEquivalence: EQ_WED }))).toEqual([

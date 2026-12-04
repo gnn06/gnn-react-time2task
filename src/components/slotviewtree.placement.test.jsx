@@ -117,14 +117,14 @@ describe('SlotViewTree — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche désactivée (disable)', () => {
+    test('tâche désactivée (disable) : non affichée ; tâche multiple : seule l\'alternative active est affichée', () => {
         expect(renderTree({ tasks: [
             t('off', 'disable this_week mardi'),
             t('multi-off', 'this_week lundi | disable this_week jeudi'),
         ] })).toMatchInlineSnapshot(`
           [
             "# Mois",
-            "this_month : off,multi-off",
+            "this_month : ",
             "# Semaine",
             "this_month this_week : ",
             "# weekDays",
