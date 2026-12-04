@@ -16,7 +16,7 @@ export function truncatePathAtAnchorDay(tokens: string[]): string[] {
     return cut === -1 ? tokens : tokens.slice(0, cut);
 }
 
-interface SlotViewConf {
+export interface SlotViewConf {
   levelMin:         number | null,
     levelMaxIncluded: number | null,
     remove: string[],
@@ -39,7 +39,7 @@ export const DEFAULT_CONF:SlotViewConf = {
     mergeToday: true
 }
 
-interface Slot {
+export interface Slot {
     id: string,
     path: string,
     inner: Slot[]
@@ -278,7 +278,7 @@ export function slotViewFilter(conf: SlotViewConf, level = 0, parentPath = new S
 // Ancres jour relatifPresent pour le picker de filtre : today ET tomorrow portent
 // leurs créneaux matin/aprem (paths standalone), homogène avec le picker de tâche.
 // (La vue liste, elle, garde tomorrow en feuille via relativePresentDaySlots.)
-function relativePresentDayPickerSlots(): [Slot, Slot] {
+export function relativePresentDayPickerSlots(): [Slot, Slot] {
     const dayHours = (day: string): Slot[] => [
         { id: "matin", path: `${day} matin`, inner: [] },
         { id: "aprem", path: `${day} aprem`, inner: [] },

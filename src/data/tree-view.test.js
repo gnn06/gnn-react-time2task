@@ -1,0 +1,148 @@
+import { describe, test, expect } from 'vitest';
+import { buildTreeGrid, placeTasks } from './tree-view';
+import { normalizeTasks } from './view-tasks';
+import { DEFAULT_CONF } from './slot-view';
+
+const CONF = { ...DEFAULT_CONF };
+const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+
+/** Chemins des cases de la grille, en profondeur d'abord. */
+const paths = (nodes) => nodes.flatMap(n => [n.path, ...paths(n.inner)]);
+const node = (nodes, path) => {
+    for (const n of nodes) {
+        if (n.path === path) return n;
+        const found = node(n.inner, path);
+        if (found) return found;
+    }
+    return undefined;
+};
+const ids = (n) => n.inner.map(c => c.id);
+
+describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () => {
+    test('semaine courante : today/tomorrow (avec matin/aprem) puis les weekdays', () => {
+        const thisWeek = node(buildTreeGrid(CONF), 'this_month this_week');
+        expect(ids(thisWeek)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(node(thisWeek.inner, 'today'))).toEqual(['matin', 'aprem']);
+        expect(ids(node(thisWeek.inner, 'tomorrow'))).toEqual(['matin', 'aprem']);
+    });
+
+    test('today/tomorrow seulement sous la semaine courante', () => {
+        const grid = buildTreeGrid({ ...CONF, collapse: [] });
+        expect(paths(grid).filter(p => p === 'today' || p === 'tomorrow')).toEqual(['today', 'tomorrow']);
+        expect(ids(node(grid, 'this_month next_week'))).not.toContain('today');
+    });
+
+    test('semaines repliées par défaut : aucune case jour', () => {
+        const grid = buildTreeGrid(CONF);
+        expect(ids(node(grid, 'this_month next_week'))).toEqual([]);
+        expect(ids(node(grid, 'next_month'))).toEqual([]);
+    });
+
+    test('fusion today : les jours roulants couverts par la table n\'ont pas de case', () => {
+        expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(node(buildTreeGrid(CONF, { today: 'vendredi' }), 'this_month this_week'))[0]).toBe('tomorrow');
+    });
+
+    test('levelMax = jour : ni matin ni aprem, y compris sous today/tomorrow', () => {
+        const thisWeek = node(buildTreeGrid({ ...CONF, levelMaxIncluded: 3 }), 'this_month this_week');
+        expect(thisWeek.inner.every(d => d.inner.length === 0)).toBe(true);
+        expect(ids(thisWeek)).toContain('today');
+    });
+
+    test('levelMax = semaine : pas de case jour, donc pas de today/tomorrow', () => {
+        expect(ids(node(buildTreeGrid({ ...CONF, levelMaxIncluded: 2 }), 'this_month this_week'))).toEqual([]);
+    });
+
+    test('semaine courante repliée : pas de today/tomorrow', () => {
+        const conf = { ...CONF, collapse: [...CONF.collapse, 'this_month this_week'] };
+        expect(ids(node(buildTreeGrid(conf), 'this_month this_week'))).toEqual([]);
+    });
+});
+
+describe('placeTasks — étape C : chaque alternative dans la case existante la plus profonde (bubbling)', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const place = (tasks, { conf = CONF, dayEquivalence, filterSlots } = {}) =>
+        placeTasks(buildTreeGrid(conf, dayEquivalence), normalizeTasks(tasks, { dayEquivalence, filterSlots }), dayEquivalence);
+    /** { chemin: [ids] } des seules cases qui portent une tâche */
+    const placed = (result) => Object.fromEntries([...result.tasksByPath].map(([p, ts]) => [p, ts.map(x => x.id)]));
+
+    test('case la plus précise qui existe ; une tâche imprécise reste à son niveau', () => {
+        expect(placed(place([
+            t('sem', 'this_week'), t('mardi', 'this_week mardi'), t('matin', 'this_week mardi matin'),
+        ]))).toEqual({
+            'this_month this_week': ['sem'],
+            'this_month this_week mardi': ['mardi'],
+            'this_month this_week mardi matin': ['matin'],
+        });
+    });
+
+    test('créneau sous une semaine repliée : la tâche reste dans la semaine, aucune case jour créée', () => {
+        const result = place([t('T1', 'next_week mardi'), t('T2', 'next_week jeudi')]);
+        expect(placed(result)).toEqual({ 'this_month next_week': ['T1', 'T2'] });
+        expect(ids(node(result.grid, 'this_month next_week'))).toEqual([]);
+    });
+
+    test('mois replié : la semaine n\'est pas créée', () => {
+        const result = place([t('s', 'next_month this_week')]);
+        expect(placed(result)).toEqual({ next_month: ['s'] });
+        expect(ids(node(result.grid, 'next_month'))).toEqual([]);
+    });
+
+    test('créneau absent de la vue par défaut : case créée jusqu\'au niveau semaine, sous une case dépliée', () => {
+        const result = place([t('fw1', 'following_week + 1'), t('fw1-lundi', 'following_week + 1 lundi'), t('nm1', 'next_month + 1')]);
+        expect(placed(result)).toEqual({
+            'this_month following_week + 1': ['fw1', 'fw1-lundi'],
+            'next_month + 1': ['nm1'],
+        });
+        expect(ids(node(result.grid, 'this_month following_week + 1'))).toEqual([]);
+    });
+
+    test('créneau absent sous un mois replié : pas de case, la tâche reste dans le mois', () => {
+        expect(placed(place([t('s', 'next_month following_week + 1')]))).toEqual({ next_month: ['s'] });
+    });
+
+    test('tâche multiple : une fois par alternative, chacune dans sa case', () => {
+        expect(placed(place([t('m', 'this_week | this_week mardi')]))).toEqual({
+            'this_month this_week': ['m'],
+            'this_month this_week mardi': ['m'],
+        });
+    });
+
+    test('tâche multiple : deux alternatives dans la même case ne la dupliquent pas', () => {
+        expect(placed(place([t('m', 'next_week jeudi | next_week vendredi')]))).toEqual({ 'this_month next_week': ['m'] });
+    });
+
+    test('filtre créneau : la tâche multiple n\'est placée que sur l\'alternative filtrée', () => {
+        expect(placed(place([t('m', 'this_week mardi | this_week jeudi')], { filterSlots: ['this_month this_week mardi'] }))).toEqual({
+            'this_month this_week mardi': ['m'],
+        });
+    });
+
+    test('sans fusion : today dans la case today', () => {
+        expect(placed(place([t('a', 'today matin')]))).toEqual({ 'today matin': ['a'] });
+    });
+
+    test('fusion today : today dans la case weekday équivalente', () => {
+        expect(placed(place([t('a', 'today matin'), t('b', 'tomorrow')], { dayEquivalence: EQ_WED }))).toEqual({
+            'this_month this_week mercredi matin': ['a'],
+            'this_month this_week jeudi': ['b'],
+        });
+    });
+
+    test('levelMax = semaine : jours et today remontent dans la semaine', () => {
+        expect(placed(place([t('a', 'this_week mardi matin'), t('b', 'today')], { conf: { ...CONF, levelMaxIncluded: 2 } }))).toEqual({
+            'this_month this_week': ['a', 'b'],
+        });
+    });
+
+    test('semaine courante repliée : today et weekdays remontent dans la semaine', () => {
+        const conf = { ...CONF, collapse: [...CONF.collapse, 'this_month this_week'] };
+        expect(placed(place([t('a', 'today'), t('b', 'this_week mardi')], { conf }))).toEqual({
+            'this_month this_week': ['a', 'b'],
+        });
+    });
+
+    test('créneau illisible : placé nulle part', () => {
+        expect(placed(place([t('x', '')]))).toEqual({});
+    });
+});

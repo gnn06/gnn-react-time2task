@@ -24,7 +24,7 @@ interface NormalizeOptions {
 const parser = new Parser();
 
 /** Branche complétée et fusionnée d'une expression, undefined si illisible. */
-function parseNormalized(slotExpr: string, dayEquivalence?: DayEquivalence): Branch | undefined {
+export function parseNormalized(slotExpr: string, dayEquivalence?: DayEquivalence): Branch | undefined {
     try {
         const tree = parser.parse(slotExpr);
         return tree === undefined ? undefined : branchApplyDayEquivalence(branchComplete(tree), dayEquivalence);
