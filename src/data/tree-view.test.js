@@ -57,6 +57,19 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
         expect(ids(node(buildTreeGrid({ ...CONF, levelMaxIncluded: 2 }), 'this_month this_week'))).toEqual([]);
     });
 
+    test('case repliée : marquée fermée (closed) ; case dépliée : non marquée', () => {
+        const grid = buildTreeGrid(CONF);
+        expect(node(grid, 'this_month next_week').closed).toBe(true);
+        expect(node(grid, 'next_month').closed).toBe(true);
+        expect(node(grid, 'this_month this_week').closed).toBeUndefined();
+    });
+
+    test('niveau max : les cases du dernier niveau sont fermées', () => {
+        const grid = buildTreeGrid({ ...CONF, levelMaxIncluded: 2 });
+        expect(node(grid, 'this_month this_week').closed).toBe(true);
+        expect(node(grid, 'this_month').closed).toBeUndefined();
+    });
+
     test('semaine courante repliée : pas de today/tomorrow', () => {
         const conf = { ...CONF, collapse: [...CONF.collapse, 'this_month this_week'] };
         expect(ids(node(buildTreeGrid(conf), 'this_month this_week'))).toEqual([]);
@@ -144,6 +157,12 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
         expect(placed(place([t('a', 'today'), t('b', 'this_week mardi')], { conf }))).toEqual({
             'this_month this_week': ['a', 'b'],
         });
+    });
+
+    test('case sans enfants mais non fermée : la case du créneau absent y est créée', () => {
+        const grid = [{ id: 'next_month', path: 'next_month', inner: [] }];
+        const result = placeTasks(grid, normalizeTasks([t('s', 'next_month this_week')]));
+        expect(placed(result)).toEqual({ 'next_month this_week': ['s'] });
     });
 
     test('créneau illisible : placé nulle part', () => {

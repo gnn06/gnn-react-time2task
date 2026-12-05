@@ -12,9 +12,6 @@ import { Branch, DayEquivalence, NormalizedTask, parseNormalized } from './view-
 const MAX_INJECTED_LEVEL = 2;
 const HOUR_LEVEL = 4;
 
-/** Une case affiche ses enfants : ni repliée, ni au niveau max. */
-const isExpanded = (slot: Slot) => slot.inner.length > 0;
-
 /**
  * Section rollingDays : today/tomorrow sous la semaine courante, si elle est dépliée, sauf les jours retirés par la
  * fusion today (la vue tree conserve weekDays). Ils portent matin/aprem quand le niveau heure est affiché.
@@ -24,7 +21,7 @@ function addRollingDays(slots: Slot[], conf: SlotViewConf, dayEquivalence?: DayE
     const withHours = !conf.levelMaxIncluded || conf.levelMaxIncluded >= HOUR_LEVEL;
     return slots.map(slot => {
         if (slot.path !== CURRENT_WEEK_PATH) return { ...slot, inner: addRollingDays(slot.inner, conf, dayEquivalence) };
-        if (!isExpanded(slot)) return slot;
+        if (slot.closed) return slot;
         const rolling = relativePresentDayPickerSlots()
             .filter(day => !hidden.includes(day.id))
             .map(day => withHours ? day : { ...day, inner: [] });
@@ -41,16 +38,16 @@ export function buildTreeGrid(conf: SlotViewConf, dayEquivalence?: DayEquivalenc
 }
 
 /**
- * Crée la case du premier créneau absent du chemin d'une alternative, si elle est sous une case dépliée et au plus
- * au niveau semaine (ex. following_week + 1). Le repli et le niveau max l'emportent : sous une case qui n'affiche
- * pas ses enfants, rien n'est créé et la tâche reste dans cette case.
+ * Crée la case du premier créneau absent du chemin d'une alternative, au plus au niveau semaine
+ * (ex. following_week + 1). Le repli et le niveau max l'emportent : sous une case fermée (closed), rien n'est créé
+ * et la tâche reste dans cette case. Une case sans enfants mais ouverte (next_month de la vue list) en accepte.
  */
 function addMissingCell(slots: Slot[], tokens: string[], parentPath = ''): Slot[] {
     if (tokens.length === 0) return slots;
     const [id, ...rest] = tokens;
     const found = slots.find(slot => slot.id === id);
     if (found) {
-        if (!isExpanded(found)) return slots;
+        if (found.closed) return slots;
         return slots.map(slot => slot === found ? { ...slot, inner: addMissingCell(slot.inner, rest, slot.path) } : slot);
     }
     if (getSlotIdLevel(id) > MAX_INJECTED_LEVEL) return slots;

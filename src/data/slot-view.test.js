@@ -661,11 +661,13 @@ test('collapse', () => {
                ]
             },
             {
+               "closed": true,
                "id": "next_week",
                "path": "this_month next_week",
                "inner": []
             },
             {
+               "closed": true,
                "id": "following_week",
                "path": "this_month following_week",
                "inner": []
@@ -673,6 +675,7 @@ test('collapse', () => {
          ]
       },
       {
+         "closed": true,
          "id": "next_month",
          "path": "next_month",
          "inner": []
@@ -802,26 +805,31 @@ test('level filter max', () => {
                "path": "this_month this_week",
                "inner": [
                   {
+                     "closed": true,
                      "id": "lundi",
                      "path": "this_month this_week lundi",
                      "inner": []
                   },
                   {
+                     "closed": true,
                      "id": "mardi",
                      "path": "this_month this_week mardi",
                      "inner": []
                   },
                   {
+                     "closed": true,
                      "id": "mercredi",
                      "path": "this_month this_week mercredi",
                      "inner": []
                   },
                   {
+                     "closed": true,
                      "id": "jeudi",
                      "path": "this_month this_week jeudi",
                      "inner": []
                   },
                   {
+                     "closed": true,
                      "id": "vendredi",
                      "path": "this_month this_week vendredi",
                      "inner": []

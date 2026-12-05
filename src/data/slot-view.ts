@@ -31,7 +31,9 @@ export const DEFAULT_CONF:SlotViewConf = {
 export interface Slot {
     id: string,
     path: string,
-    inner: Slot[]
+    inner: Slot[],
+    /** Case fermée : repliée ou au niveau max. Elle n'affiche pas ses enfants et aucune case n'y est injectée. */
+    closed?: boolean
 }
 
 export function transPathToConf(pathS:string) : string {
@@ -256,8 +258,9 @@ export function slotViewFilter(conf: SlotViewConf, level = 0, parentPath = new S
             const remove = conf.remove.map(el => new SlotPath(el)).some(el => el.equals(_path));
             if (remove) continue;
             const collapse = conf.collapse.map(el => new SlotPath(el)).some(el => el.equals(_path));
+            const atLevelMax = !!conf.levelMaxIncluded && level + 1 >= conf.levelMaxIncluded;
             let inner = !collapse ? slotViewFilter(conf, level + 1, _path) : []
-            const node = { id: id, path: _path.toExpr(), inner: inner }
+            const node: Slot = { id: id, path: _path.toExpr(), inner: inner, ...(collapse || atLevelMax ? { closed: true } : {}) }
             result.push(node)
         }
     };
