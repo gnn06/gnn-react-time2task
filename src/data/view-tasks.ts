@@ -46,6 +46,28 @@ function keepActiveAlternatives(alternatives: Branch[]): Branch[] {
     return active.length > 0 ? active : alternatives.map(branchRemoveDisableFlag);
 }
 
+/** Un créneau où la tâche s'affiche, sous sa forme complétée d'origine et sous sa forme fusionnée (fusion today). */
+export interface DisplayedAlternative {
+    /** Créneau complété, avant fusion today : pour le libellé (« aussi sur : … »). */
+    original: Branch,
+    /** Même créneau, fusion today appliquée : pour les comparaisons (placement, filtre). */
+    normalized: Branch,
+}
+
+/**
+ * Créneaux où une tâche s'affiche, avant le filtre créneau : sans les désactivés (keepActiveAlternatives) et sans
+ * ceux qui en contiennent un autre (affiner remplace, removeContainingBranches, comparé après fusion). Point
+ * d'application unique de ces règles pour les vues (normalizeTasks) et pour « aussi sur : … »
+ * (taskSlotsOutsideFilter). Créneau illisible : aucun.
+ */
+export function displayedAlternatives(slotExpr: string, dayEquivalence?: DayEquivalence): DisplayedAlternative[] {
+    const tree = parseNormalized(slotExpr);
+    const pairs = keepActiveAlternatives(branchAlternatives(tree) as Branch[])
+        .map(original => ({ original, normalized: branchApplyDayEquivalence(original, dayEquivalence) as Branch }));
+    const kept = new Set(removeContainingBranches(pairs.map(pair => pair.normalized)));
+    return pairs.filter(pair => kept.has(pair.normalized));
+}
+
 /** Deux créneaux sont liés s'ils sont égaux ou si l'un contient l'autre. */
 const isNested = (a: Branch, b: Branch) => isBranchEqualOrInclude(a, b, false) || isBranchEqualOrInclude(b, a, false);
 
@@ -68,10 +90,7 @@ export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { day
         .map(filterSlot => parseNormalized(filterSlot, dayEquivalence))
         .filter((branch): branch is Branch => branch !== undefined);
     return tasks.map(task => {
-        const branch = parseNormalized(task.slotExpr, dayEquivalence);
-        // affiner remplace : une expression hors limite (`this_week | this_week vendredi`) ne garde que le créneau le
-        // plus précis, comme le sélecteur de créneau (cf. docs/slot-model-spec.md)
-        const alternatives = removeContainingBranches(keepActiveAlternatives(branchAlternatives(branch) as Branch[])) as Branch[];
+        const alternatives = displayedAlternatives(task.slotExpr, dayEquivalence).map(pair => pair.normalized);
         return { task, alternatives: keepAlternativesOnFilter(alternatives, filterBranches) };
     });
 }

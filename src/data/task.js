@@ -2,13 +2,14 @@ import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrIn
 import { makeFilterCombine }  from './filter-engine.js';
 import { Parser } from "./parser";
 import _ from 'lodash';
-import { branchAlternatives, branchApplyDayEquivalence, branchComplete, branchToExpr, branchTruncate, getBranchHash, isBranchDisable, isBranchMulti, branchHasRelatifParentDay, branchHasPathWithoutWeekDay, branchGetRelatifPresentDayId, branchGetRelatifParentDayId } from './slot-branch';
+import { branchApplyDayEquivalence, branchComplete, branchToExpr, branchTruncate, getBranchHash, isBranchDisable, isBranchMulti, branchHasRelatifParentDay, branchHasPathWithoutWeekDay, branchGetRelatifPresentDayId, branchGetRelatifParentDayId } from './slot-branch';
 import moment from 'moment';
 import { getDate, getDefaultDates, getCurrentWeekdayId } from './slot-date';
 import { getSlotIdLevel, getSlotIdFamily, getSlotIdCurrent, SLOTIDS_BY_LEVEL, weight } from './slot-id';
 import { IDizer } from '../utils/stringUtil';
 import { slotHasImpreciseIcon } from './slot-view';
-import { branchShift, isBranchEqualOrInclude, removeContainingBranches } from './slot-branch++';
+import { branchShift, isBranchEqualOrInclude } from './slot-branch++';
+import { displayedAlternatives } from './view-tasks';
 import { SlotPath, getCurrentPathExpr } from './slot-path';
 import { getSlotNextPrev } from './slot-next-prev';
 
@@ -167,18 +168,15 @@ const parser = new Parser()
  */
 export function taskSlotsOutsideFilter(task, filterSlots, dayEquivalence = undefined) {
     if (!filterSlots?.length) return []
-    const tree = parser.parse(task.originalSlotExpr ?? task.slotExpr)
-    if (tree === undefined || !isBranchMulti(tree)) return []
+    // mêmes créneaux que ceux où la vue l'affiche (désactivés et englobants retirés) : une seule alternative = tâche
+    // affichée comme une tâche simple, rien « ailleurs »
+    const alternatives = displayedAlternatives(task.originalSlotExpr ?? task.slotExpr, dayEquivalence)
+    if (alternatives.length < 2) return []
     const filterBranches = filterSlots.map(filterSlot => branchApplyDayEquivalence(branchComplete(parser.parse(filterSlot)), dayEquivalence))
-    // comparaison sur le jour normalisé (fusion today), mais libellé d'origine dans le résultat
-    const alternatives = branchAlternatives(branchComplete(tree))
-    const normalized = alternatives.map(alternative => branchApplyDayEquivalence(alternative, dayEquivalence))
-    // affiner remplace : un créneau contenant un autre n'est pas un créneau où la tâche s'affiche (cf. normalizeTasks)
-    const kept = new Set(removeContainingBranches(normalized))
+    // comparaison sur le jour fusionné (fusion today), mais libellé d'origine dans le résultat
     return alternatives
-        .filter((_alternative, i) => kept.has(normalized[i])
-            && !filterBranches.some(filterBranch => isBranchEqualOrInclude(normalized[i], filterBranch)))
-        .map(branchToExpr)
+        .filter(({ normalized }) => !filterBranches.some(filterBranch => isBranchEqualOrInclude(normalized, filterBranch)))
+        .map(({ original }) => branchToExpr(original))
 }
 
 /**

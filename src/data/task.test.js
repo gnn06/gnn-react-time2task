@@ -386,6 +386,18 @@ describe('placement : créneaux d\'une tâche multiple hors filtre et filtre sou
                 .toEqual(['this_month this_week jeudi']);
         });
 
+        it('créneau désactivé d\'une tâche qui en garde un actif : pas « ailleurs »', () => {
+            expect(taskSlotsOutsideFilter({ slotExpr: 'this_week lundi | disable this_week jeudi' }, ['this_month this_week lundi']))
+                .toEqual([]);
+            expect(taskSlotsOutsideFilter({ slotExpr: 'this_week lundi | this_week mardi | disable this_week jeudi' }, filterMardi))
+                .toEqual(['this_month this_week lundi']);
+        });
+
+        it('tâche entièrement désactivée : ses créneaux hors filtre sont listés, sans le drapeau disable', () => {
+            expect(taskSlotsOutsideFilter({ slotExpr: 'disable this_week lundi | disable this_week mardi' }, filterMardi))
+                .toEqual(['this_month this_week lundi']);
+        });
+
         it('plusieurs créneaux hors filtre', () => {
             expect(taskSlotsOutsideFilter({ slotExpr: 'this_week lundi mardi jeudi' }, filterMardi))
                 .toEqual(['this_month this_week lundi', 'this_month this_week jeudi']);

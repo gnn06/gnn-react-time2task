@@ -82,6 +82,7 @@ flowchart LR
     subgraph A["A. normaliser (view-tasks.ts)"]
         direction LR
         NT["normalizeTasks"]
+        DA["displayedAlternatives"]
         KAA["keepActiveAlternatives"]
         RCB["removeContainingBranches"]
         KAF["keepAlternativesOnFilter"]
@@ -127,8 +128,9 @@ flowchart LR
 
     %% A
     NT --> PN
-    NT --> KAA
-    NT --> RCB
+    NT --> DA
+    DA --> KAA
+    DA --> RCB
     NT --> KAF
 
     %% B
@@ -157,6 +159,7 @@ flowchart LR
 |---|---|---|---|
 | — | `SlotViewTree`, `SlotViewList` | `components/slotviewtree.jsx`, `components/slotviewlist.jsx` | Enchaînent les étapes A à D et rendent les lignes calculées, en passant à chaque `Slot` ses tâches déjà placées. |
 | A | `normalizeTasks` | `data/view-tasks.ts` | Réduit chaque tâche à ses alternatives (une branche par créneau), parsées, complétées, fusionnées et filtrées une seule fois. |
+| A | `displayedAlternatives` | `data/view-tasks.ts` | Créneaux où une tâche s'affiche avant le filtre (désactivés et englobants retirés), en forme d'origine et fusionnée ; partagé avec « aussi sur : … » (`taskSlotsOutsideFilter`). |
 | A | `keepActiveAlternatives` | `data/view-tasks.ts` | Retire les créneaux désactivés d'une tâche qui en garde un actif ; une tâche entièrement désactivée garde tous les siens. |
 | A | `removeContainingBranches` | `data/slot-branch++.js` | Retire les créneaux qui en contiennent un autre (affiner remplace) : `this_week \| this_week vendredi` ne garde que vendredi. |
 | A | `parseNormalized` | `data/view-tasks.ts` | Lit une expression de créneau en branche complétée avec la fusion today appliquée, ou `undefined` si illisible. |

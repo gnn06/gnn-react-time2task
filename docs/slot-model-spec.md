@@ -97,8 +97,8 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
    répète). Affiner une tâche **remplace** son créneau, sans mémoire du créneau précédent : la seule expression
    valide est `this_week mercredi`. `this_week | this_week mercredi` est **hors limite** : la saisie libre
    l'accepte, mais elle est normalisée en ne gardant que le créneau le plus précis (`removeContainingBranches`,
-   `slot-branch++.js`) — à l'affichage des vues (`normalizeTasks`), dans « aussi sur : … »
-   (`taskSlotsOutsideFilter`) ; le sélecteur de créneau produit le même résultat par sa structure d'arbre, et
+   `slot-branch++.js`) — à l'affichage des vues et dans « aussi sur : … », par un point unique
+   (`displayedAlternatives`, `view-tasks.ts`) ; le sélecteur de créneau produit le même résultat par sa structure d'arbre, et
    corrige l'expression enregistrée dès qu'on l'ouvre et qu'on valide. Toute évolution qui manipule les
    alternatives d'une tâche doit tenir compte de ce cas hors limite.
 

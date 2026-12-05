@@ -141,6 +141,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - **05/12/2026** — refonte du calcul du mode liste sur le même pipeline que le mode arbre : tâche multiple placée créneau par créneau et créneau désactivé non placé tant que la tâche en a un actif, comme en mode arbre. Le mode liste continue d'ignorer le repli (écart connu).
 - **05/12/2026** — tâche multiple dont un créneau contient un autre (`this_week | this_week mardi`) : expression hors limite, normalisée en ne gardant que le créneau le plus précis (affiner remplace) ; elle n'apparaît plus dans `this_week`, seulement dans `mardi`, ni dans « aussi sur : … ».
 - **05/12/2026** — le mode liste n'affiche plus le bouton de repli, qu'il ignorait (le bouton n'avait aucun effet).
+- **05/12/2026** — « aussi sur : … » ne cite plus les créneaux désactivés d'une tâche qui en garde un actif (ils ne sont affichés nulle part).
 
 ---
 
@@ -183,7 +184,7 @@ Un créneau désactivé n'est pas un créneau où la tâche est prévue : une t�
 
 ### Tâche multiple et filtre créneau
 
-Une tâche multiple (plusieurs créneaux) apparaît normalement à chacun de ses slots. Quand on se concentre sur un créneau (filtre créneau actif), cette répétition est perturbante : la tâche ne s'affiche alors qu'aux slots du créneau filtré. C'est une règle de **placement**, pas de filtrage : le filtre courant décide toujours seul de la présence de la tâche, la vue n'en règle que la disposition. Les autres créneaux de la tâche sont signalés sur sa carte (icône « multi », infobulle « aussi sur : … »).
+Une tâche multiple (plusieurs créneaux) apparaît normalement à chacun de ses slots. Quand on se concentre sur un créneau (filtre créneau actif), cette répétition est perturbante : la tâche ne s'affiche alors qu'aux slots du créneau filtré. C'est une règle de **placement**, pas de filtrage : le filtre courant décide toujours seul de la présence de la tâche, la vue n'en règle que la disposition. Les autres créneaux de la tâche sont signalés sur sa carte (icône « multi », infobulle « aussi sur : … ») ; ce sont les créneaux où la vue l'afficherait sans filtre : ni créneau désactivé d'une tâche qui en garde un actif, ni créneau qui en contient un autre.
 
 Périmètre : le filtre du sélecteur de créneau uniquement, pas les créneaux saisis dans la barre de recherche. Avec la fusion today, un créneau filtré couvre aussi son équivalent : une tâche `today vendredi` filtrée sur `mercredi` reste visible sur `today`, sans `today` dans « aussi sur ». Le filtre porte sur deux créneaux au plus ; la règle vaut pour chacun, une tâche multiple n'apparaît qu'aux slots de l'un ou l'autre. Reste inchangé : une tâche sur plusieurs sous-slots du créneau filtré (`mardi matin` et `mardi aprem` sous `mardi`).
 
