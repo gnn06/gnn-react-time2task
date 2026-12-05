@@ -233,7 +233,7 @@ describe('SlotViewList — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche multiple sans filtre, avec créneau inclus dans l\'autre', () => {
+    test('tâche multiple sans filtre : sur chacun de ses créneaux, même quand l\'un contient l\'autre', () => {
         expect(renderList({ tasks: [
             t('multi', 'this_week lundi | this_week vendredi'),
             t('multi-inclus', 'this_week | this_week lundi'),
@@ -250,7 +250,7 @@ describe('SlotViewList — placement (non-régression)', () => {
             "this_month this_week mercredi [weekdays-jour-present] : ",
             "this_month this_week vendredi [weekdays-jour-future] : multi",
             "# gen-2",
-            "this_month this_week [gen-2-present] : ",
+            "this_month this_week [gen-2-present] : multi-inclus",
             "this_month next_week [gen-2-future] : ",
             "# gen-1",
             "this_month [gen-1-present] : ",
@@ -283,7 +283,7 @@ describe('SlotViewList — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche désactivée (disable)', () => {
+    test('tâche entièrement désactivée : placée comme une tâche active ; tâche multiple : seule l\'alternative active est affichée', () => {
         expect(renderList({ tasks: [
             t('off', 'disable this_week lundi'),
             t('multi-off', 'this_week vendredi | disable this_week lundi'),
@@ -296,13 +296,14 @@ describe('SlotViewList — placement (non-régression)', () => {
             "today [rolling-jour-present] : ",
             "tomorrow [rolling-jour-future] : ",
             "# weekdays-jour",
+            "this_month this_week lundi [weekdays-jour-past] : off",
             "this_month this_week mercredi [weekdays-jour-present] : ",
             "this_month this_week vendredi [weekdays-jour-future] : multi-off",
             "# gen-2",
             "this_month this_week [gen-2-present] : ",
             "this_month next_week [gen-2-future] : ",
             "# gen-1",
-            "this_month [gen-1-present] : off",
+            "this_month [gen-1-present] : ",
             "next_month [gen-1-future] : ",
           ]
         `);
