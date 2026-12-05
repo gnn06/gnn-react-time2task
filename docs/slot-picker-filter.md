@@ -82,7 +82,8 @@ Aligné sur le picker de tâche (`SlotSelect`) :
 - largeur/hauteur : `min-w-[8.5em] min-h-[5.5em]`, disposition `flex flex-row` au niveau
   des enfants de `this_week`.
 
-- la date du créneau (mois, semaine, jour) est dans une infobulle au survol de son nom
+- la date du créneau est affichée en clair à côté du nom pour un mois (`MM/AAAA`) ou une
+  semaine (`JJ/MM/AAAA`), dans une infobulle au survol du nom pour un jour (`JJ/MM/AAAA`)
   (`SlotTitle`) ; aucune date au niveau heure.
 
 `SlotPickerCard` ne gère **ni ancêtre** (pas de dégradé bleu sur la remontée) **ni

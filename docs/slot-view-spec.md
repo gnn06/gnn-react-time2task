@@ -73,9 +73,9 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 
 ### Date affichée
 
-- Dans les vues arbre et liste et dans les sélecteurs de créneaux (affectation d'une tâche, filtre créneau), chaque slot de niveau mois, semaine ou jour affiche sa date réelle, dans une infobulle au survol de son nom (la date n'encombre pas le titre) ; un slot de niveau heure n'affiche aucune date.
+- Dans les vues arbre et liste et dans les sélecteurs de créneaux (affectation d'une tâche, filtre créneau), un slot de niveau mois ou semaine affiche sa date réelle en clair à côté de son nom ; un slot de niveau jour l'affiche dans une infobulle au survol de son nom ; un slot de niveau heure n'affiche aucune date.
 - La date d'un jour est celle de sa position dans le calendrier : un weekday (`lundi`..`vendredi`) est daté depuis le lundi de la semaine de son chemin (le `mardi` de `next_week` est le mardi de la semaine suivante), `today`/`tomorrow` depuis le `today` stocké.
-- Formats : mois `AAAA-MM` ; semaine et jour `AAAA-MM-JJ` (une semaine est datée par son lundi).
+- Formats : mois `MM/AAAA` ; semaine et jour `JJ/MM/AAAA` (une semaine est datée par son lundi).
 
 ### Construction
 
@@ -135,6 +135,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - **30/11/2026** — fusion today à l'affichage : une seule case par jour fusionné (liste : `today`/`tomorrow` ; arbre : weekday) ; la règle de séparation des familles devient conditionnelle.
 - **30/11/2026** — interrupteur « Fusion today », activé par défaut et persisté dans la configuration de vue ; titre « today/mercredi » sur les cases jour fusionnées.
 - **01/12/2026** — sélecteur du filtre sous fusion : un jour fusionné n'y est proposé qu'une fois (carte jour roulant), le filtre enregistré suit le jour courant.
+- **02/12/2026** — la date des mois et des semaines s'affiche en clair à côté de leur nom ; les jours la gardent en infobulle ; format `JJ/MM/AAAA` (`MM/AAAA` pour le mois).
 - **04/12/2026** — le sélecteur du filtre créneau accepte à nouveau deux créneaux (remplacement du plus ancien au 3e choix, retrait d'un créneau rechoisi, équivalence today comprise). Motif : faire la review de planning en fin de journée en voyant aujourd'hui (`today`) et demain (`tomorrow`) ensemble, que la fusion today ne permettait plus depuis le 30/11. Le second créneau s'ajoute par Ctrl+clic (Cmd+clic sur Mac) ; le clic simple reste à un seul créneau, comme avant, pour ne pas multiplier les filtres par inadvertance. L'icône cible des cases reste à un seul créneau.
 - **04/12/2026** — refonte du calcul du mode arbre (cf. `docs/vue-refactor.md`) : le repli et le niveau max l'emportent sur l'injection (le bouton de repli replie enfin la semaine), injection limitée au niveau semaine, tâche multiple placée créneau par créneau, créneau désactivé non placé tant que la tâche en a un actif.
 - **05/12/2026** — refonte du calcul du mode liste sur le même pipeline que le mode arbre : tâche multiple placée créneau par créneau et créneau désactivé non placé tant que la tâche en a un actif, comme en mode arbre. Le mode liste continue d'ignorer le repli (écart connu).
@@ -193,7 +194,7 @@ Distinguer visuellement ces deux catégories permet de repérer les tâches pas 
 
 ### Date affichée
 
-Un slot est daté par sa position réelle dans le calendrier, pas par son seul identifiant : `mardi` désigne un jour différent selon la semaine qui le contient. La date d'un weekday se calcule donc depuis le lundi de la semaine de son chemin (`this_week`, `next_week`, `following_week` et ses décalages), sans jamais retomber sur la semaine courante. Les ancres `today`/`tomorrow` restent ancrées sur le `today` stocké. Le niveau heure n'affiche pas de date : la plage horaire du slot suffit, et son jour porte déjà la date. La date est dans une infobulle plutôt qu'à côté du nom, pour alléger l'interface ; elle sert aussi de nom accessible. Limite connue : sur appareil tactile, sans survol, la date n'est pas consultable.
+Un slot est daté par sa position réelle dans le calendrier, pas par son seul identifiant : `mardi` désigne un jour différent selon la semaine qui le contient. La date d'un weekday se calcule donc depuis le lundi de la semaine de son chemin (`this_week`, `next_week`, `following_week` et ses décalages), sans jamais retomber sur la semaine courante. Les ancres `today`/`tomorrow` restent ancrées sur le `today` stocké. Le niveau heure n'affiche pas de date : la plage horaire du slot suffit, et son jour porte déjà la date. Mois et semaine ont la place d'afficher leur date à côté du nom ; la case jour, trop étroite, la garde en infobulle, qui sert aussi de nom accessible. Limite connue : sur appareil tactile, sans survol, la date d'un jour n'est pas consultable.
 
 La règle vaut pour toutes les vues et tous les sélecteurs de créneaux (affectation d'une tâche et filtre créneau). Les dates s'affichent sans attendre les dates d'ancrage : tant qu'elles ne sont pas chargées, elles sont calculées depuis les valeurs par défaut.
 
