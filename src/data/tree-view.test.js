@@ -120,9 +120,9 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
     });
 
     test('tâche multiple : une fois par alternative, chacune dans sa case', () => {
-        expect(placed(place([t('m', 'this_week | this_week mardi')]))).toEqual({
-            'this_month this_week': ['m'],
+        expect(placed(place([t('m', 'this_week mardi | next_week')]))).toEqual({
             'this_month this_week mardi': ['m'],
+            'this_month next_week': ['m'],
         });
     });
 

@@ -83,6 +83,7 @@ flowchart LR
         direction LR
         NT["normalizeTasks"]
         KAA["keepActiveAlternatives"]
+        RCB["removeContainingBranches"]
         KAF["keepAlternativesOnFilter"]
         PN["parseNormalized"]
     end
@@ -127,6 +128,7 @@ flowchart LR
     %% A
     NT --> PN
     NT --> KAA
+    NT --> RCB
     NT --> KAF
 
     %% B
@@ -156,6 +158,7 @@ flowchart LR
 | — | `SlotViewTree`, `SlotViewList` | `components/slotviewtree.jsx`, `components/slotviewlist.jsx` | Enchaînent les étapes A à D et rendent les lignes calculées, en passant à chaque `Slot` ses tâches déjà placées. |
 | A | `normalizeTasks` | `data/view-tasks.ts` | Réduit chaque tâche à ses alternatives (une branche par créneau), parsées, complétées, fusionnées et filtrées une seule fois. |
 | A | `keepActiveAlternatives` | `data/view-tasks.ts` | Retire les créneaux désactivés d'une tâche qui en garde un actif ; une tâche entièrement désactivée garde tous les siens. |
+| A | `removeContainingBranches` | `data/slot-branch++.js` | Retire les créneaux qui en contiennent un autre (affiner remplace) : `this_week \| this_week vendredi` ne garde que vendredi. |
 | A | `parseNormalized` | `data/view-tasks.ts` | Lit une expression de créneau en branche complétée avec la fusion today appliquée, ou `undefined` si illisible. |
 | A | `keepAlternativesOnFilter` | `data/view-tasks.ts` | Sous filtre créneau, ne garde d'une tâche multiple que les alternatives égales, contenues ou contenantes d'un créneau filtré. |
 | B | `slotViewFilter` | `data/slot-view.ts` | Grille de la conf (niveaux, repli, retrait, niveau max) ; marque `closed` une case repliée ou au niveau max. |
@@ -179,6 +182,7 @@ Chaque tâche devient `{ task, alternatives: Branch[] }` :
 - le parsing et `branchComplete` se font ici, une fois ;
 - la fusion today est appliquée ici, une fois : il ne reste qu'une famille de jours ;
 - les créneaux désactivés d'une tâche qui en garde un actif sont retirés ;
+- un créneau qui en contient un autre est retiré (expression hors limite, cf. `docs/slot-model-spec.md`) ;
 - le filtre créneau sur les tâches multiples est appliqué ici : on retire les alternatives hors filtre.
 
 Une tâche multiple a simplement moins d'alternatives. Cette étape ne dépend pas de la vue.
@@ -239,15 +243,14 @@ passés et futurs seulement s'ils portent une tâche (Past du plus récent au pl
      part) ;
    - un créneau désactivé n'est pas placé tant que la tâche en a un actif ; une tâche entièrement désactivée est
      placée comme une tâche active (vérité unique) ;
-   - ces deux règles valent aussi pour la vue list.
+   - ces deux règles valent aussi pour la vue list ;
+   - (05/12/2026) un créneau qui en contient un autre de la même tâche est ignoré : affiner remplace, sans
+     mémoire ; `this_week | this_week vendredi` n'apparaît que dans vendredi.
 5. **Repli en vue list.** La vue list continue d'ignorer le repli (bouton présent mais sans effet), comme avant
    le refactor ; écart connu, traité dans une évolution séparée.
 
 ## Reste à faire
 
-- **À rediscuter : tâche multiple dont un créneau contient l'autre.** `this_week | this_week vendredi` apparaît
-  aujourd'hui dans la case semaine ET dans vendredi (placement créneau par créneau, décision du 04/12/2026).
-  Règle à reconfirmer ou à revoir.
 - **Repli en vue list** : appliquer `conf.collapse` à `buildListGrid` (ou masquer le bouton), à trancher.
 - `docs/fusion-today.md` décrit encore le placement par `findTaskBySlotExpr` / `keepTasksOnFilteredSlot` : à
   aligner sur le pipeline si cette note doit rester à jour.

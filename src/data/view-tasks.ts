@@ -2,7 +2,7 @@
 // ses alternatives, des branches mono déjà normalisées. Les étapes suivantes (placement) ne reparsent plus rien.
 import { Parser } from './parser';
 import { branchAlternatives, branchApplyDayEquivalence, branchComplete, branchRemoveDisableFlag, isBranchDisable } from './slot-branch';
-import { isBranchEqualOrInclude } from './slot-branch++';
+import { isBranchEqualOrInclude, removeContainingBranches } from './slot-branch++';
 
 /** Branche d'un créneau mono, issue du parser (cf. slot-branch.js). */
 export type Branch = { type: string, value: unknown[], flags?: string[] };
@@ -11,7 +11,10 @@ export type DayEquivalence = Record<string, string>;
 
 export interface NormalizedTask<T> {
     task: T,
-    /** Créneaux où la tâche s'affiche : complétés, fusion today appliquée, sans les désactivés (cf. keepActiveAlternatives), restreints au filtre créneau. */
+    /**
+     * Créneaux où la tâche s'affiche : complétés, fusion today appliquée, sans les désactivés (cf.
+     * keepActiveAlternatives), sans créneau contenant un autre (removeContainingBranches), restreints au filtre créneau.
+     */
     alternatives: Branch[],
 }
 
@@ -57,8 +60,8 @@ function keepAlternativesOnFilter(alternatives: Branch[], filterBranches: Branch
 }
 
 /**
- * Normalise les tâches pour l'affichage : parsing, complétion, fusion today et filtre créneau, appliqués une
- * fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
+ * Normalise les tâches pour l'affichage : parsing, complétion, fusion today, créneaux désactivés, créneaux imbriqués
+ * et filtre créneau, appliqués une fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
  */
 export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { dayEquivalence, filterSlots = [] }: NormalizeOptions = {}): NormalizedTask<T>[] {
     const filterBranches = filterSlots
@@ -66,7 +69,9 @@ export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { day
         .filter((branch): branch is Branch => branch !== undefined);
     return tasks.map(task => {
         const branch = parseNormalized(task.slotExpr, dayEquivalence);
-        const alternatives = keepActiveAlternatives(branchAlternatives(branch) as Branch[]);
+        // affiner remplace : une expression hors limite (`this_week | this_week vendredi`) ne garde que le créneau le
+        // plus précis, comme le sélecteur de créneau (cf. docs/slot-model-spec.md)
+        const alternatives = removeContainingBranches(keepActiveAlternatives(branchAlternatives(branch) as Branch[])) as Branch[];
         return { task, alternatives: keepAlternativesOnFilter(alternatives, filterBranches) };
     });
 }
