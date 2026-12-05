@@ -251,5 +251,4 @@ passés et futurs seulement s'ils portent une tâche (Past du plus récent au pl
 
 ## Reste à faire
 
-- `docs/fusion-today.md` décrit encore le placement par `findTaskBySlotExpr` / `keepTasksOnFilteredSlot` : à
-  aligner sur le pipeline si cette note doit rester à jour.
+Rien.

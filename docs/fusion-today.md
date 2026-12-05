@@ -37,13 +37,13 @@ flowchart TB
     subgraph Composants["Composants"]
         filtre["task-container / useTodoAction<br/>filterSlotExpr → makeFilterCombine<br/>(filtre)"]
         aussi["task-in-slot<br/>taskSlotsOutsideFilter<br/>(« aussi sur »)"]
-        cases["slotview<br/>SlotViewList / SlotViewTree<br/>(cases retirées)"]
-        slot["slot<br/>findTaskBySlotExpr, keepTasksOnFilteredSlot, fusedDayLabel<br/>(placement, titre)"]
+        cases["slotview → SlotViewList / SlotViewTree<br/>normalizeTasks, buildListGrid / buildTreeGrid, placeTasks<br/>(cases retirées, placement)"]
+        slot["slot<br/>fusedDayLabel<br/>(titre)"]
         picker["slot-picker<br/>slotViewPicker, fusedDayLabel, isSlotEqual<br/>(sélecteur du filtre)"]
     end
 
     subgraph Data["Data"]
-        compare["isSlotEqualOrInclude / isSlotEqual / isSlotNested<br/>(slot-expr.js)"]
+        compare["isSlotEqualOrInclude / isSlotEqual<br/>(slot-expr.js)<br/>parseNormalized (view-tasks.ts)"]
         normalise["branchApplyDayEquivalence(branch, table)<br/>(slot-branch.js, normalisation)"]
     end
 
@@ -147,9 +147,12 @@ existantes (inchangées) :
 
 | Fonction | Signature | Usage |
 | --- | --- | --- |
-| `isSlotEqualOrInclude` | `(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence)` | filtre créneau, placement |
+| `isSlotEqualOrInclude` | `(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence)` | filtre créneau |
 | `isSlotEqual` | `(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence)` | égalité stricte |
-| `isSlotNested` | `(slotExpr, otherSlotExpr, dayEquivalence)` | égal, contenu ou contenant (règle « une seule fois ») |
+| `isSlotNested` | `(slotExpr, otherSlotExpr, dayEquivalence)` | égal, contenu ou contenant |
+
+Les vues n'appellent pas ces fonctions : elles normalisent une fois chaque tâche et chaque case
+(`parseNormalized`, `src/data/view-tasks.ts`) puis comparent les branches (§ 7-8).
 
 Ne reçoivent **jamais** la table : le tri (`taskCompare`), le sélecteur d'affectation, la barre de
 recherche (`makeFilterExpr`). L'affectation manipule toujours les créneaux réels.
@@ -169,51 +172,49 @@ Appelants (tous via `useDayEquivalence()`) :
 - `src/components/task-container.jsx` : ensemble filtré affiché par les deux panneaux ;
 - `src/hooks/useTodoAction.js` : l'action « Todo » agit sur ce que voit l'utilisateur.
 
-Le filtre créneau n'accepte qu'**un** créneau (`setFilterSlot` dans `taskSlice.js` ; ancienne règle
-à deux créneaux conservée en commentaire). Avec la fusion, filtrer `today` ou `mercredi` donne
-le même ensemble. Le chemin enregistré est celui qui a été choisi ; or, sous fusion, le sélecteur
+Le filtre créneau porte sur un créneau par clic simple, deux au plus par Ctrl+clic
+(`toggleFilterSlot` dans `taskSlice.js` ; l'icône cible d'une case pose toujours un seul créneau,
+`setFilterSlot`). Avec la fusion, filtrer `today` ou `mercredi` donne le même ensemble. Le chemin enregistré est celui qui a été choisi ; or, sous fusion, le sélecteur
 ne propose plus que le jour roulant (§ 10) : c'est donc `today`/`tomorrow` qui est enregistré, et le
 filtre persisté suit le jour courant. Seule l'icône cible d'une case de l'arbre pose encore le
 weekday (`this_month this_week mercredi`), avec le même résultat de filtrage.
 
-## 7. Les règles de placement sous filtre créneau
+## 7. Normalisation des tâches pour les vues — étape A
 
-**Fichier** : `src/data/task.js`.
+**Fichier** : `src/data/view-tasks.ts` (pipeline des vues : `docs/vue-refactor.md`).
 
-- `keepTasksOnFilteredSlot(tasks, slot, filterSlots, dayEquivalence)` : une tâche multiple
-  n'apparaît qu'aux slots liés au créneau filtré (`isSlotNested` avec la table). Sans la table,
-  une tâche `today vendredi` filtrée sur `mercredi` passerait le filtre mais serait masquée sur
-  tous ses slots.
-- `taskSlotsOutsideFilter(task, filterSlots, dayEquivalence)` : créneaux de la tâche affichés
-  dans l'icône « aussi sur » ; avec la table, `today` n'y figure pas quand le filtre est `mercredi`.
-  Appelé par `src/components/task-in-slot.jsx`.
+- `parseNormalized(slotExpr, dayEquivalence)` : parse, complète et applique la table, une fois.
+- `displayedAlternatives(slotExpr, dayEquivalence)` : créneaux où la tâche s'affiche (sans les
+  désactivés tant qu'il en reste un actif), chacun sous sa forme d'origine et sous sa forme fusionnée.
+- `normalizeTasks(tasks, { dayEquivalence, filterSlots })` : réduit chaque tâche à ses alternatives
+  fusionnées ; sous filtre créneau, une tâche multiple ne garde que les alternatives liées au filtre
+  (`keepAlternativesOnFilter` : égales, contenues ou contenantes, comparées après fusion). Sans la
+  table, une tâche `today vendredi` filtrée sur `mercredi` passerait le filtre mais ne serait placée
+  nulle part.
+- `taskSlotsOutsideFilter(task, filterSlots, dayEquivalence)` (`src/data/task.js`) : créneaux de
+  l'icône « aussi sur », calculés à partir de `displayedAlternatives` (comparaison sur la forme
+  fusionnée, libellé d'origine) ; avec la table, `today` n'y figure pas quand le filtre est
+  `mercredi`. Appelé par `src/components/task-in-slot.jsx`.
 
-## 8. Le placement dans une case — `findTaskBySlotExpr`
+## 8. Le placement — étape C, `placeTasks(grid, tasks, dayEquivalence)`
 
-**Fichier** : `src/data/task.js`.
+**Fichier** : `src/data/view-placement.ts`, commun aux deux vues.
 
-```js
-findTaskBySlotExpr(tasks, slot, includeRepeat = true, dayEquivalence)
-```
+Chaque alternative (déjà fusionnée) descend dans la grille jusqu'aux cases les plus profondes qui la
+contiennent : c'est le **bubbling**. Les chemins des cases sont normalisés avec la **même table**
+(`parseNormalized`), si bien qu'une alternative `today` (devenue `this_month this_week mercredi`)
+est captée par la case `mercredi` de l'arbre ou par la case `today` de la liste, et ne remonte pas
+dans `this_week`. Une tâche décalée (`tomorrow + 1`) n'a pas d'équivalent : elle remonte à
+`this_week` quand sa case disparaît (comportement accepté).
 
-1. garde les tâches dont le créneau est égal ou inclus dans `slot.path` (avec la table) ;
-2. retire celles captées par un enfant `slot.inner` (avec la table aussi) : c'est le **bubbling**.
+Le résultat (`tasksByPath`) sert au rendu des cases et à la visibilité des lignes facultatives
+(`hasTasks`, étape D).
 
-Appliquer la table à l'étape 2 est indispensable : quand la case `today` est retirée de l'arbre
-(§ 9), une tâche `today` doit être captée par l'enfant `mercredi` de `this_week`, sinon elle
-apparaîtrait aussi dans la case `this_week`. Une tâche décalée (`tomorrow + 1`) n'a pas
-d'équivalent : elle remonte à `this_week` quand sa case disparaît (comportement accepté).
-
-Appelants : `Slot` (toutes les cases, § 10), et les calculs de visibilité des vues
-(`tasksPlacedIn` en liste, `rollingHourRowHasTasks` en arbre).
-
-## 9. Les cases retirées par vue
-
-**Fichier** : `src/data/slot-view.ts`.
+## 9. Les cases retirées par vue — étape B
 
 ### `daySlotIdsHiddenByFusion(dayEquivalence, keptFamily)`
 
-Renvoie les ids des cases jour à retirer :
+**Fichier** : `src/data/slot-view.ts`. Renvoie les ids des cases jour à retirer :
 
 - `keptFamily = 'rollingDays'` → valeurs de la table (`['mercredi', 'jeudi']`) ;
 - `keptFamily = 'weekDays'` → clés de la table (`['today', 'tomorrow']`) ;
@@ -222,29 +223,21 @@ Renvoie les ids des cases jour à retirer :
 Chaque vue garde, **en dur**, sa famille principale ; le paramètre est prêt pour un éventuel
 choix par vue (reporté, utilité à confirmer).
 
-### Vue liste — `slotViewListDaySections(currentWeekday, maxLevel, dayEquivalence)`
+### Vue liste — `buildListGrid(conf, currentWeekday, dayEquivalence)`
 
-Retire de la section `weekday` (Past / Present / Future) les jours renvoyés pour `'rollingDays'`.
-Avec `today` mercredi : le Present `mercredi` et le `jeudi` du Future disparaissent.
+**Fichier** : `src/data/list-view.ts`. `currentWeekDays` ne crée pas les cases weekday renvoyées
+pour `'rollingDays'`. Avec `today` mercredi : pas de case `mercredi` (Present) ni `jeudi` (Future).
+La mise en page (`layoutList`) en déduit, sans code spécifique à la fusion :
 
-Effets dans `src/components/slotviewlist.jsx` (sans code spécifique à la fusion) :
-
-- la ligne `weekDays` n'apparaît que si un jour Past/Future restant porte une tâche
-  (`hasWeekday`, le Present n'étant plus forcé) ;
+- la ligne `weekDays` n'apparaît que si un jour Past/Future restant porte une tâche ;
 - la ligne `weekHours`, déduite du seul Present, disparaît ; `mercredi matin` va dans `today matin`.
 
-`slotViewListSelection` n'utilise **pas** la table : tous les weekdays restent injectés sous
-`this_week`, ce qui suffit à exclure leurs tâches de la case semaine.
+### Vue arbre — `buildTreeGrid(conf, dayEquivalence)`
 
-### Vue arbre — `slotViewTreeSelection(conf, paths, dayEquivalence)`
-
-`injectRollingUnderCurrentWeek` n'injecte sous `this_week` que les jours roulants non retirés
-(`'weekDays'`). Les cinq colonnes weekday existent toujours (`slotViewFilter`), aucune grille n'est
-à reconstruire.
-
-Dans `src/components/slotviewtree.jsx`, `hasToday` / `hasTomorrow` ignorent un jour retiré : la
-ligne `rollingDays` (et ses lignes heure) n'apparaît que pour un jour sans équivalent (week-end,
-`tomorrow` un vendredi), et le forçage de colonne ne sert plus qu'à ces jours.
+**Fichier** : `src/data/tree-view.ts`. `addRollingDays` n'ajoute sous `this_week` (dépliée) que les
+jours roulants non retirés (`'weekDays'`). Les cinq colonnes weekday existent toujours. La mise en
+page (`layoutTree`) n'affiche la ligne `rollingDays` (et ses lignes heure) que si une de ses cases
+porte une tâche : en pratique pour un jour sans équivalent (week-end, `tomorrow` un vendredi).
 
 ### Titre — `fusedDayLabel(slot, dayEquivalence)`
 
@@ -259,15 +252,15 @@ jour non couvert, table vide).
 | `SlotPanel` | `src/components/slot-panel.jsx` | interrupteur `Switch` (`aria-label` `merge-today-switch`) : `setSlotViewFilterConfMergeToday` puis `saveUserConfThunk` |
 | `TaskContainer` | `src/components/task-container.jsx` | filtre l'ensemble des tâches (`filterSlotExpr`) |
 | `SlotView` | `src/components/slotview.jsx` | lit la table et la passe en prop `dayEquivalence` à `SlotViewList` / `SlotViewTree` |
-| `SlotViewList` | `src/components/slotviewlist.jsx` | cases retirées (`slotViewListDaySections`), visibilité des lignes |
-| `SlotViewTree` | `src/components/slotviewtree.jsx` | cases retirées (`slotViewTreeSelection`), `hasToday`/`hasTomorrow` |
-| `Slot` | `src/components/slot.jsx` | lit la table par le hook : placement (`findTaskBySlotExpr`), règle « une seule fois » (`keepTasksOnFilteredSlot`), titre (`fusedDayLabel`) |
+| `SlotViewList` | `src/components/slotviewlist.jsx` | pipeline `normalizeTasks` → `buildListGrid` → `placeTasks` → `layoutList` |
+| `SlotViewTree` | `src/components/slotviewtree.jsx` | pipeline `normalizeTasks` → `buildTreeGrid` → `placeTasks` → `layoutTree` |
+| `Slot` | `src/components/slot.jsx` | reçoit ses tâches déjà placées (`placedTasks`) ; lit la table par le hook pour le seul titre (`fusedDayLabel`) |
 | `SlotTitle` | `src/components/slot-title.jsx` | prop `label` : remplace l'id affiché |
 | `TaskInSlot` | `src/components/task-in-slot.jsx` | icône « aussi sur » (`taskSlotsOutsideFilter`) |
 
 Deux accès à la même table coexistent : le hook (dans `Slot`, `TaskInSlot`, `SlotPicker`,
-`SlotView`, `TaskContainer` et `useTodoAction`) et la prop `dayEquivalence` (calculs propres aux
-vues, cartes du sélecteur). Ils lisent la même source et donnent la même table.
+`SlotView`, `TaskContainer` et `useTodoAction`) et la prop `dayEquivalence` (pipeline des vues,
+cartes du sélecteur). Ils lisent la même source et donnent la même table.
 
 `SlotPicker` (sélecteur du filtre) lit la table par le hook et la passe en prop jusqu'aux cartes
 (`SlotPickerNode` → `SlotPickerCard`) :
@@ -303,10 +296,12 @@ Non concerné : `SlotSelectDialog` (affectation) affiche toujours les créneaux 
 | Table d'équivalence | `src/data/slot-date.test.js` |
 | Normalisation | `src/data/slot-branch-day-equivalence.test.js` |
 | Comparaisons | `src/data/slot-expr.test.js` |
-| Filtre, placement, « aussi sur » | `src/data/filter-engine.test.js`, `src/data/task.test.js` |
-| Cases retirées, titre, `DEFAULT_CONF` | `src/data/slot-view.test.js` |
+| Filtre, « aussi sur » | `src/data/filter-engine.test.js`, `src/data/task.test.js` |
+| Normalisation des tâches, placement | `src/data/view-tasks.test.js`, `src/data/view-placement.test.js` |
+| Grilles et mises en page | `src/data/list-view.test.js`, `src/data/tree-view.test.js` |
+| `daySlotIdsHiddenByFusion`, titre, `DEFAULT_CONF` | `src/data/slot-view.test.js` |
 | Restauration, action | `src/features/userConfThunk.test.js`, `src/features/taskSlice.test.js` |
 | Hook | `src/hooks/useDayEquivalence.test.jsx` |
-| Composants | `slot.test.jsx`, `slotviewlist.test.jsx`, `slotviewtree.test.jsx`, `slot-panel.test.jsx`, `slot-picker-card.test.jsx` |
+| Composants | `slot.test.jsx`, `slotviewlist.test.jsx`, `slotviewtree.test.jsx`, `slotviewlist.placement.test.jsx`, `slotviewtree.placement.test.jsx`, `slot-panel.test.jsx`, `slot-picker-card.test.jsx` |
 | E2E (fusion nominale, sélecteur fusionné, scénario désactivé) | `teste2e/10-sections-jour.pw.test.ts`, `teste2e/features/10-sections-jour.feature` |
 | E2E filtrage (today stocké un mercredi, fusion active, sélecteur fusionné) | `teste2e/08-filtrage.pw.test.ts`, `teste2e/features/08-filtrage.feature` |
