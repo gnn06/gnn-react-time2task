@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
-import { buildTreeGrid, placeTasks, layoutTree, OVERFLOW_COLUMN } from './tree-view';
+import { buildTreeGrid, layoutTree, OVERFLOW_COLUMN } from './tree-view';
+import { placeTasks } from './view-placement';
 import { normalizeTasks } from './view-tasks';
 import { DEFAULT_CONF } from './slot-view';
 
