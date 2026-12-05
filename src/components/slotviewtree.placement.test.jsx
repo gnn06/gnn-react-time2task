@@ -155,43 +155,6 @@ describe('SlotViewTree — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche multiple dont un créneau contient l\'autre : seul le plus précis est placé (affiner remplace)', () => {
-        expect(renderTree({ tasks: [
-            t('multi', 'this_week | this_week mardi'),
-        ] })).toMatchInlineSnapshot(`
-          [
-            "# Mois",
-            "this_month : ",
-            "# Semaine",
-            "this_month this_week : ",
-            "# weekDays",
-            "this_month this_week lundi [tcell-weekdays-jour-lundi] : ",
-            "this_month this_week mardi [tcell-weekdays-jour-mardi] : multi",
-            "this_month this_week mercredi [tcell-weekdays-jour-mercredi] : ",
-            "this_month this_week jeudi [tcell-weekdays-jour-jeudi] : ",
-            "this_month this_week vendredi [tcell-weekdays-jour-vendredi] : ",
-            "# weekHours",
-            "this_month this_week lundi matin : ",
-            "this_month this_week mardi matin : ",
-            "this_month this_week mercredi matin : ",
-            "this_month this_week jeudi matin : ",
-            "this_month this_week vendredi matin : ",
-            "# weekHours",
-            "this_month this_week lundi aprem : ",
-            "this_month this_week mardi aprem : ",
-            "this_month this_week mercredi aprem : ",
-            "this_month this_week jeudi aprem : ",
-            "this_month this_week vendredi aprem : ",
-            "# Semaine",
-            "this_month next_week : ",
-            "# Semaine",
-            "this_month following_week : ",
-            "# Mois",
-            "next_month : ",
-          ]
-        `);
-    });
-
     test('tâche multiple sur une semaine repliée', () => {
         expect(renderTree({ tasks: [
             t('multi', 'next_week jeudi | next_week vendredi'),

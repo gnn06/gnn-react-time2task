@@ -2,7 +2,7 @@
 // ses alternatives, des branches mono déjà normalisées. Les étapes suivantes (placement) ne reparsent plus rien.
 import { Parser } from './parser';
 import { branchAlternatives, branchApplyDayEquivalence, branchComplete, branchRemoveDisableFlag, isBranchDisable } from './slot-branch';
-import { isBranchEqualOrInclude, removeContainingBranches } from './slot-branch++';
+import { isBranchEqualOrInclude } from './slot-branch++';
 
 /** Branche d'un créneau mono, issue du parser (cf. slot-branch.js). */
 export type Branch = { type: string, value: unknown[], flags?: string[] };
@@ -13,7 +13,7 @@ export interface NormalizedTask<T> {
     task: T,
     /**
      * Créneaux où la tâche s'affiche : complétés, fusion today appliquée, sans les désactivés (cf.
-     * keepActiveAlternatives), sans créneau contenant un autre (removeContainingBranches), restreints au filtre créneau.
+     * keepActiveAlternatives), restreints au filtre créneau.
      */
     alternatives: Branch[],
 }
@@ -55,17 +55,14 @@ export interface DisplayedAlternative {
 }
 
 /**
- * Créneaux où une tâche s'affiche, avant le filtre créneau : sans les désactivés (keepActiveAlternatives) et sans
- * ceux qui en contiennent un autre (affiner remplace, removeContainingBranches, comparé après fusion). Point
- * d'application unique de ces règles pour les vues (normalizeTasks) et pour « aussi sur : … »
+ * Créneaux où une tâche s'affiche, avant le filtre créneau : sans les désactivés (keepActiveAlternatives). Point
+ * d'application unique de cette règle pour les vues (normalizeTasks) et pour « aussi sur : … »
  * (taskSlotsOutsideFilter). Créneau illisible : aucun.
  */
 export function displayedAlternatives(slotExpr: string, dayEquivalence?: DayEquivalence): DisplayedAlternative[] {
     const tree = parseNormalized(slotExpr);
-    const pairs = keepActiveAlternatives(branchAlternatives(tree) as Branch[])
+    return keepActiveAlternatives(branchAlternatives(tree) as Branch[])
         .map(original => ({ original, normalized: branchApplyDayEquivalence(original, dayEquivalence) as Branch }));
-    const kept = new Set(removeContainingBranches(pairs.map(pair => pair.normalized)));
-    return pairs.filter(pair => kept.has(pair.normalized));
 }
 
 /** Deux créneaux sont liés s'ils sont égaux ou si l'un contient l'autre. */
@@ -82,8 +79,8 @@ function keepAlternativesOnFilter(alternatives: Branch[], filterBranches: Branch
 }
 
 /**
- * Normalise les tâches pour l'affichage : parsing, complétion, fusion today, créneaux désactivés, créneaux imbriqués
- * et filtre créneau, appliqués une fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
+ * Normalise les tâches pour l'affichage : parsing, complétion, fusion today, créneaux désactivés et
+ * filtre créneau, appliqués une fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
  */
 export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { dayEquivalence, filterSlots = [] }: NormalizeOptions = {}): NormalizedTask<T>[] {
     const filterBranches = filterSlots

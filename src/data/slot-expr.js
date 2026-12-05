@@ -1,6 +1,6 @@
 import { Parser } from './parser'
 import { branchComplete, isBranchRepeat1, isBranchRepeat2, isBranchSimple, isBranchUnique, isBranchMulti, branchToExpr, branchApplyDayEquivalence } from './slot-branch'
-import { branchCompare, isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++'
+import { branchCompare, branchRemoveContaining, isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++'
 import { SlotPath } from './slot-path'
 import { branchToTree, treeAdd, treetoBranch } from './tree'
 
@@ -129,4 +129,28 @@ export function slotExprAdd(origBranch, branchToAdd) {
     const newBranch = treetoBranch(tree.child[0])
     const newExpr = branchToExpr(newBranch)
     return newExpr
+}
+
+/**
+ * Expression sans ses créneaux englobants (affiner remplace, cf. docs/slot-model-spec.md, règle 6) :
+ * `this_week | this_week vendredi` → `this_month this_week vendredi`. Appliquée à l'enregistrement d'une saisie
+ * libre (TaskDialog), seul moyen de produire un créneau englobant. Rien à retirer, ou expression illisible : le texte
+ * saisi est renvoyé tel quel.
+ * ÉCART CONNU : la comparaison ignore la répétition. Un créneau englobant répété est retiré et sa répétition perdue
+ * (`every 1 this_week | this_week mercredi` → `this_month this_week mercredi`). Non corrigé tant que l'usage n'a pas
+ * montré que ce cas se produit (saisie libre seulement). Correction envisagée : exclure les créneaux répétés de la
+ * normalisation, comme les désactivés (cf. branchRemoveContaining).
+ * @param {string} slotExpr
+ */
+export function slotExprRemoveContaining(slotExpr) {
+    if (!slotExpr) return slotExpr
+    try {
+        const branch = parser.parse(slotExpr)
+        if (branch === undefined) return slotExpr
+        const completed = branchComplete(branch)
+        const result = branchRemoveContaining(completed)
+        return result === completed ? slotExpr : branchToExpr(result)
+    } catch {
+        return slotExpr
+    }
 }

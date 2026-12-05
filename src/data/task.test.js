@@ -380,12 +380,6 @@ describe('placement : créneaux d\'une tâche multiple hors filtre et filtre sou
                 .toEqual(['this_month this_week lundi']);
         });
 
-        it('créneau contenant un autre : ignoré (affiner remplace), pas « ailleurs »', () => {
-            expect(taskSlotsOutsideFilter({ slotExpr: 'this_week | this_week mardi' }, filterMardi)).toEqual([]);
-            expect(taskSlotsOutsideFilter({ slotExpr: 'this_week | this_week mardi | this_week jeudi' }, filterMardi))
-                .toEqual(['this_month this_week jeudi']);
-        });
-
         it('créneau désactivé d\'une tâche qui en garde un actif : pas « ailleurs »', () => {
             expect(taskSlotsOutsideFilter({ slotExpr: 'this_week lundi | disable this_week jeudi' }, ['this_month this_week lundi']))
                 .toEqual([]);
@@ -602,6 +596,9 @@ describe('getTaskNextSlotLabel', () => {
     test('repeat, slot passé → semaine suivante', () => {
         const task = { slotExpr: 'every 1 this_week lundi' }
         expect(getTaskNextSlotLabel(task)).toBe('next_week')
+    })
+    test('tâche multiple : prochain de ses créneaux (this_week lundi | this_week vendredi → vendredi)', () => {
+        expect(getTaskNextSlotLabel({ slotExpr: 'this_week lundi | this_week vendredi' })).toBe('vendredi')
     })
     test('slot sans semaine, jour futur → complété avec this_week', () => {
         const task = { slotExpr: 'vendredi' }

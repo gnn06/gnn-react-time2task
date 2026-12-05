@@ -13,6 +13,7 @@ import IconButtonLink from "./icon-button-link.jsx";
 
 import { getSlotIdAndKeywords } from "../data/slot-id.js";
 import { getTaskNextSlotLabel } from "../data/task.js";
+import { slotExprRemoveContaining } from "../data/slot-expr.js";
 import { useGetSnapDatesQuery } from "../features/apiSlice.js";
 
 /**
@@ -23,7 +24,8 @@ import { useGetSnapDatesQuery } from "../features/apiSlice.js";
 export default function TaskDialog({task: taskProp, onCancel, onConfirm, onDelete}) {
     const [task, setTask] = useState(taskProp);
     const handleConfirm = () => {
-        onConfirm(task)
+        // saisie libre : un créneau englobant n'est pas enregistré (affiner remplace, cf. docs/slot-model-spec.md)
+        onConfirm(task.slotExpr === undefined ? task : { ...task, slotExpr: slotExprRemoveContaining(task.slotExpr) })
     }
     const handleDelete = onDelete ? () => onDelete(task) : undefined;
 

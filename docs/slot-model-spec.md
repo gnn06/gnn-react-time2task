@@ -95,12 +95,25 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
 5. `+ n` et `every N` **uniquement sur l'ancre**.
 6. **Pas d'alternatives imbriquées** : dans une tâche multiple, aucun créneau ne contient un autre (ni ne le
    répète). Affiner une tâche **remplace** son créneau, sans mémoire du créneau précédent : la seule expression
-   valide est `this_week mercredi`. `this_week | this_week mercredi` est **hors limite** : la saisie libre
-   l'accepte, mais elle est normalisée en ne gardant que le créneau le plus précis (`removeContainingBranches`,
-   `slot-branch++.js`) — à l'affichage des vues et dans « aussi sur : … », par un point unique
-   (`displayedAlternatives`, `view-tasks.ts`) ; le sélecteur de créneau produit le même résultat par sa structure d'arbre, et
-   corrige l'expression enregistrée dès qu'on l'ouvre et qu'on valide. Toute évolution qui manipule les
-   alternatives d'une tâche doit tenir compte de ce cas hors limite.
+   valide est `this_week mercredi`. Un créneau A est **englobant** s'il contient un autre créneau B de la même
+   tâche (B égal à A ou plus précis sur le même chemin : `this_week` englobe `this_week vendredi`) ;
+   `this_week lundi` et `this_week mardi` sont disjoints. `this_week | this_week mercredi` est **hors limite** et
+   n'est jamais enregistré :
+   - le sélecteur de créneau et le glisser-déposer d'une tâche sur une case (`slotExprAdd`) ne peuvent pas le
+     produire : leur arbre de créneaux ne représente pas un créneau englobant ;
+   - la saisie libre (fenêtre de la tâche, création ou modification) reste permise, mais l'expression est
+     normalisée à l'enregistrement en ne gardant que les créneaux les plus précis (`slotExprRemoveContaining`,
+     `slot-expr.js`) : `this_week | this_week mercredi` est enregistrée `this_month this_week mercredi`. Les
+     créneaux désactivés ne sont pas concernés.
+
+   Les traitements qui lisent les créneaux d'une tâche (vues, table, prochain créneau…) n'ont donc pas à gérer ce
+   cas. Une tâche ancienne enregistrée sous cette forme est corrigée dès qu'on la rouvre et qu'on valide.
+
+   ÉCART CONNU : la normalisation ignore la répétition. Si le créneau englobant porte `every`, il est retiré et la
+   répétition est perdue (`every 1 this_week | this_week mercredi` est enregistrée `this_month this_week mercredi`).
+   Une répétition dans la chaîne d'un créneau unique n'est pas concernée (`every 2 this_month this_week mercredi`
+   est conservée). Non corrigé tant que l'usage n'a pas montré que ce cas se produit ; correction envisagée :
+   exclure les créneaux répétés de la normalisation, comme les créneaux désactivés.
 
 ## 6. Shift et alias
 

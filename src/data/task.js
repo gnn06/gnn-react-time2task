@@ -168,7 +168,7 @@ const parser = new Parser()
  */
 export function taskSlotsOutsideFilter(task, filterSlots, dayEquivalence = undefined) {
     if (!filterSlots?.length) return []
-    // mêmes créneaux que ceux où la vue l'affiche (désactivés et englobants retirés) : une seule alternative = tâche
+    // mêmes créneaux que ceux où la vue l'affiche (désactivés retirés) : une seule alternative = tâche
     // affichée comme une tâche simple, rien « ailleurs »
     const alternatives = displayedAlternatives(task.originalSlotExpr ?? task.slotExpr, dayEquivalence)
     if (alternatives.length < 2) return []

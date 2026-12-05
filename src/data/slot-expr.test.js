@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { isSlotEqual, isSlotEqualOrInclude, isSlotNested, slotCompare, slotExprAdd } from "./slot-expr.js";
+import { isSlotEqual, isSlotEqualOrInclude, isSlotNested, slotCompare, slotExprAdd, slotExprRemoveContaining } from "./slot-expr.js";
 import { slotHasImpreciseIcon } from "./slot-view";
 
 vi.useFakeTimers()
@@ -233,3 +233,31 @@ describe('slotExprAdd', () => {
 });
 
   
+
+describe('slotExprRemoveContaining — affiner remplace, à l\'enregistrement (cf. docs/slot-model-spec.md, règle 6)', () => {
+    test.each([
+        ['this_week | this_week vendredi', 'this_month this_week vendredi'],
+        ['this_week vendredi | this_week', 'this_month this_week vendredi'],
+        ['this_week | this_week lundi | this_week mardi', 'this_month this_week lundi this_month this_week mardi'],
+        ['this_week | this_week lundi mardi', 'this_month this_week lundi mardi'],
+        ['this_week | this_week mardi | this_week mardi aprem', 'this_month this_week mardi aprem'],
+        ['this_week mardi | this_week mardi', 'this_month this_week mardi'],
+    ])('%s → %s', (given, expected) => {
+        expect(slotExprRemoveContaining(given)).toBe(expected);
+    });
+
+    test.each([
+        'this_week lundi | next_week mardi',
+        'this_week lundi mardi',
+        'mardi',
+        'this_week | disable this_week mardi',
+        '',
+        'xx yy',
+    ])('rien à retirer, désactivé ou illisible : texte saisi inchangé (%s)', (given) => {
+        expect(slotExprRemoveContaining(given)).toBe(given);
+    });
+
+    test('expression absente : inchangée', () => {
+        expect(slotExprRemoveContaining(undefined)).toBeUndefined();
+    });
+});

@@ -20,7 +20,9 @@ doute, la table de loi fait foi.
 - **Zone de tri** : l'ensemble des lignes entre lesquelles une tâche peut être réordonnée. Sans
   regroupement, c'est toute la table ; avec un regroupement, c'est le groupe de la ligne.
 - **Même créneau** : deux tâches dont les créneaux sont ex aequo pour le tri (`slotCompare` = 0,
-  comparé sur le premier créneau d'une tâche multiple). Deux tâches sans créneau sont de même créneau.
+  comparé, pour une tâche multiple, sur son créneau représentatif : celui qui contient le présent, sinon le
+  premier, créneaux désactivés exclus). Le même créneau
+  représentatif sert au regroupement par niveau. Deux tâches sans créneau sont de même créneau.
 - **Order** : nombre qui départage les tâches d'un même créneau. Une tâche sans `order` vaut 999
   pour le tri, ce qui la range en fin de son créneau.
 

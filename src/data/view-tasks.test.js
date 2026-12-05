@@ -30,57 +30,6 @@ describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses a
         expect(exprs(normalizeTasks([t(1, '')]))).toEqual([[1, []]]);
     });
 
-    describe('alternatives imbriquées : seule la plus précise reste (affiner remplace)', () => {
-        test('this_week | this_week vendredi → this_week vendredi', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week | this_week vendredi')]))).toEqual([
-                [1, ['this_month this_week vendredi']],
-            ]);
-        });
-
-        test('l\'ordre n\'importe pas : this_week vendredi | this_week → this_week vendredi', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week vendredi | this_week')]))).toEqual([
-                [1, ['this_month this_week vendredi']],
-            ]);
-        });
-
-        test('un parent de plusieurs jours : il disparaît, les jours restent', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week | this_week lundi | this_week mardi')]))).toEqual([
-                [1, ['this_month this_week lundi', 'this_month this_week mardi']],
-            ]);
-        });
-
-        test('sur plusieurs niveaux : this_week | this_week mardi | this_week mardi aprem → this_week mardi aprem', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week | this_week mardi | this_week mardi aprem')]))).toEqual([
-                [1, ['this_month this_week mardi aprem']],
-            ]);
-        });
-
-        test('créneaux disjoints : tous gardés', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week lundi | next_week mardi')]))).toEqual([
-                [1, ['this_month this_week lundi', 'this_month next_week mardi']],
-            ]);
-        });
-
-        test('créneaux égaux : un seul gardé', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week mardi | this_week mardi')]))).toEqual([
-                [1, ['this_month this_week mardi']],
-            ]);
-        });
-
-        test('fusion today : today | this_week mercredi deviennent égaux, un seul gardé ; sans table, deux', () => {
-            expect(exprs(normalizeTasks([t(1, 'today | this_week mercredi')], { dayEquivalence: EQ_WED }))).toEqual([
-                [1, ['this_month this_week mercredi']],
-            ]);
-            expect(exprs(normalizeTasks([t(1, 'today | this_week mercredi')]))[0][1]).toHaveLength(2);
-        });
-
-        test('désactivé retiré d\'abord : this_week | disable this_week mardi → this_week', () => {
-            expect(exprs(normalizeTasks([t(1, 'this_week | disable this_week mardi')]))).toEqual([
-                [1, ['this_month this_week']],
-            ]);
-        });
-    });
-
     describe('alternatives désactivées (disable)', () => {
         test('tâche simple désactivée : garde son créneau, placée comme une tâche active (vérité unique)', () => {
             expect(exprs(normalizeTasks([t(1, 'disable this_week mardi')]))).toEqual([[1, ['this_month this_week mardi']]]);

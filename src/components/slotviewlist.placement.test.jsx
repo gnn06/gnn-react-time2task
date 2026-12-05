@@ -233,10 +233,9 @@ describe('SlotViewList — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche multiple sans filtre : sur chacun de ses créneaux ; un créneau contenant un autre est ignoré (affiner remplace)', () => {
+    test('tâche multiple sans filtre : sur chacun de ses créneaux', () => {
         expect(renderList({ tasks: [
             t('multi', 'this_week lundi | this_week vendredi'),
-            t('multi-inclus', 'this_week | this_week lundi'),
         ] })).toMatchInlineSnapshot(`
           [
             "# rolling-heure",
@@ -246,7 +245,7 @@ describe('SlotViewList — placement (non-régression)', () => {
             "today [rolling-jour-present] : ",
             "tomorrow [rolling-jour-future] : ",
             "# weekdays-jour",
-            "this_month this_week lundi [weekdays-jour-past] : multi,multi-inclus",
+            "this_month this_week lundi [weekdays-jour-past] : multi",
             "this_month this_week mercredi [weekdays-jour-present] : ",
             "this_month this_week vendredi [weekdays-jour-future] : multi",
             "# gen-2",

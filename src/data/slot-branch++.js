@@ -1,4 +1,4 @@
-import { _chooseSlotForSortBranch, _getBranchPreviousOrShift, branchRemoveDisable, getBranchFirstSlot, getBranchLowerSlot,
+import { _chooseSlotForSortBranch, _getBranchPreviousOrShift, branchAlternatives, branchRemoveDisable, isBranchDisable, getBranchFirstSlot, getBranchLowerSlot,
           getBranchWeight, getBranchTail, isBranchEqualShallow } from "./slot-branch";
 import { getSlotIdFamily, getSlotIdFamilyRank, getSlotIdLevel, getSlotIdPrevious } from "./slot-id";
 
@@ -165,14 +165,30 @@ export function branchShift (branch, levelToShift) {
 
 
 /**
- * Retire d'une liste de branches mono celles qui contiennent une autre branche de la liste, ou qui en répètent une
+ * Retire d'une liste de branches celles qui contiennent une autre branche de la liste, ou qui en répètent une
  * précédente : ne restent que les plus précises, sans doublon (`this_week | this_week vendredi` → `this_week vendredi`).
- * Cf. docs/slot-model-spec.md (alternatives imbriquées).
- * @param {*} branches branches mono (alternatives d'une tâche)
+ * Une branche à plusieurs créneaux (`this_week lundi mardi`) est contenue dans une autre si chacun de ses créneaux
+ * l'est. Cf. docs/slot-model-spec.md (alternatives imbriquées).
+ * @param {*} branches alternatives d'une tâche
  * @returns branches gardées, dans l'ordre d'origine
  */
 export function removeContainingBranches(branches) {
-    return branches.filter((branch, i) => !branches.some((other, j) => j !== i
-        && isBranchEqualOrInclude(other, branch, false)
-        && (!isBranchEqualOrInclude(branch, other, false) || j < i)))
+    const alternatives = branches.map(branchAlternatives)
+    const isIn = (j, i) => alternatives[j].every(inner => alternatives[i].some(outer => isBranchEqualOrInclude(inner, outer, false)))
+    return branches.filter((_branch, i) => !branches.some((_other, j) => j !== i && isIn(j, i) && (!isIn(i, j) || j < i)))
+}
+
+/**
+ * Branche sans ses créneaux englobants (cf. removeContainingBranches) : un multi réduit à un seul créneau devient ce
+ * créneau ; une branche sans créneau englobant est renvoyée telle quelle (même objet). Les créneaux désactivés ne
+ * sont ni retirés ni pris en compte.
+ * @param {*} branch branche complétée (mono ou multi)
+ */
+export function branchRemoveContaining(branch) {
+    if (branch?.type !== 'multi') return branch
+    const active = branch.value.filter(item => !isBranchDisable(item))
+    const kept = new Set(removeContainingBranches(active))
+    if (kept.size === active.length) return branch
+    const value = branch.value.filter(item => isBranchDisable(item) || kept.has(item))
+    return value.length === 1 ? value[0] : { ...branch, value }
 }

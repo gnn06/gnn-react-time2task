@@ -101,3 +101,15 @@ test('click on link', () => {
 
   expect(link).toHaveAttribute('href', 'https://gitbub.com/');
 });
+
+test('confirme une expression avec un créneau englobant : enregistrée sans lui (affiner remplace)', async () => {
+  const givenTask = { id: 1, title: 't', slotExpr: 'this_week | this_week vendredi', status: 'à faire' };
+  const onConfirm = vi.fn();
+  render(
+    <Provider store={store}>
+      <TaskDialog task={givenTask} onCancel={vi.fn()} onConfirm={onConfirm} />
+    </Provider>
+  );
+  fireEvent.click(screen.getByRole('button', { name: /confirmer/i }));
+  await waitFor(() => expect(onConfirm).toHaveBeenCalledWith({ ...givenTask, slotExpr: 'this_month this_week vendredi' }));
+});
