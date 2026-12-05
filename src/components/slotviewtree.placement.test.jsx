@@ -1,5 +1,5 @@
 import { vi, describe, test, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { DndContext } from '@dnd-kit/core';
@@ -610,5 +610,13 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "next_month : ",
           ]
         `);
+    });
+});
+
+describe('SlotViewTree — repli', () => {
+    test('les cases mois, semaine et jour ont un bouton collapse/expand', () => {
+        renderTree({ tasks: [] });
+        expect(screen.getAllByRole('button', { name: 'collapse' }).length).toBeGreaterThan(0);
+        expect(screen.getAllByRole('button', { name: 'expand' }).length).toBeGreaterThan(0);
     });
 });

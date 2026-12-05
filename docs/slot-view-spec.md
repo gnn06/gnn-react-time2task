@@ -102,7 +102,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - En liste, un slot `weekDays` (famille secondaire) en Past ou Future n'est affiché que s'il porte une tâche ; sans fusion, le Present est toujours affiché (aligné sur le `today` de `rollingDays`). Un jour passé ou futur vide est masqué.
 - Avec la fusion today, la liste retire de `weekDays` les jours fusionnés (le Present `mercredi` et le `jeudi` du Future) ; leurs tâches vont dans `today`/`tomorrow`. La ligne `weekDays` n'apparaît que si un jour Past/Future restant porte une tâche, et la ligne `weekHours` disparaît avec le Present.
 - Les lignes du type principal (weekDay ou rollingDay) sont toujours visibles. Celles du type secondaire ne sont visibles que si nécessaire.
-- ÉCART CONNU : le mode liste ignore le repli ; le bouton de repli y est affiché mais sans effet. À traiter dans une évolution séparée (appliquer le repli ou masquer le bouton).
+- Le mode liste ignore le repli : ses cases n'ont pas de bouton de repli (le repli n'existe qu'en mode arbre).
 
 ### Mise en forme (secondaire)
 
@@ -140,6 +140,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - **04/12/2026** — refonte du calcul du mode arbre (cf. `docs/vue-refactor.md`) : le repli et le niveau max l'emportent sur l'injection (le bouton de repli replie enfin la semaine), injection limitée au niveau semaine, tâche multiple placée créneau par créneau, créneau désactivé non placé tant que la tâche en a un actif.
 - **05/12/2026** — refonte du calcul du mode liste sur le même pipeline que le mode arbre : tâche multiple placée créneau par créneau et créneau désactivé non placé tant que la tâche en a un actif, comme en mode arbre. Le mode liste continue d'ignorer le repli (écart connu).
 - **05/12/2026** — tâche multiple dont un créneau contient un autre (`this_week | this_week mardi`) : expression hors limite, normalisée en ne gardant que le créneau le plus précis (affiner remplace) ; elle n'apparaît plus dans `this_week`, seulement dans `mardi`, ni dans « aussi sur : … ».
+- **05/12/2026** — le mode liste n'affiche plus le bouton de repli, qu'il ignorait (le bouton n'avait aucun effet).
 
 ---
 

@@ -25,7 +25,7 @@ export default function SlotViewTree({ tasks, conf, snapDates, filterSlots, dayE
     const numCols = Math.max(columns.length, 1);
     const spanAll = { gridColumn: `span ${numCols}` };
 
-    const renderSlot = slot => <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />;
+    const renderSlot = slot => <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} collapsible />;
 
     return (
         <DashedTable columns={numCols}>

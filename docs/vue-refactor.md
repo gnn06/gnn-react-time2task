@@ -196,7 +196,7 @@ les tâches. Une case repliée ou au niveau max porte le marqueur explicite `clo
 Vue list : this_month (this_week, next_week) et next_month ; sous this_week, today (matin/aprem), tomorrow et les
 weekdays de la semaine courante, sauf les weekdays retirés par la fusion (la vue list conserve rollingDays). Seul le
 weekday présent garde ses heures : les tâches heure d'un weekday passé ou futur restent dans sa case jour. Le niveau
-max coupe la grille (`closeAtLevel`). La vue list ignore le repli (voir Reste à faire).
+max coupe la grille (`closeAtLevel`). La vue list ignore le repli : ses cases n'ont pas de bouton de repli.
 
 ### C. Placer les tâches (`placeTasks`, commun aux deux vues)
 
@@ -246,11 +246,10 @@ passés et futurs seulement s'ils portent une tâche (Past du plus récent au pl
    - ces deux règles valent aussi pour la vue list ;
    - (05/12/2026) un créneau qui en contient un autre de la même tâche est ignoré : affiner remplace, sans
      mémoire ; `this_week | this_week vendredi` n'apparaît que dans vendredi.
-5. **Repli en vue list.** La vue list continue d'ignorer le repli (bouton présent mais sans effet), comme avant
-   le refactor ; écart connu, traité dans une évolution séparée.
+5. **Repli en vue list.** La vue list ignore le repli, comme avant le refactor ; depuis le 05/12/2026 ses cases
+   n'affichent plus le bouton de repli (prop `collapsible` de `Slot`, passée par la seule vue tree).
 
 ## Reste à faire
 
-- **Repli en vue list** : appliquer `conf.collapse` à `buildListGrid` (ou masquer le bouton), à trancher.
 - `docs/fusion-today.md` décrit encore le placement par `findTaskBySlotExpr` / `keepTasksOnFilteredSlot` : à
   aligner sur le pipeline si cette note doit rester à jour.

@@ -19,8 +19,9 @@ import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
 /**
  * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (cf. placeTasks, docs/vue-refactor.md)
+ * @param collapsible affiche le bouton de repli ; seule la vue tree applique le repli (cf. docs/slot-view-spec.md)
  */
-export default function Slot({slot, placedTasks}) {
+export default function Slot({slot, placedTasks, collapsible = false}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
@@ -76,7 +77,7 @@ export default function Slot({slot, placedTasks}) {
                 <div className="flex flex-row">
                     <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={(snapDatesReady && getDisplayDate(slot, snapDates)) || ""} dateInline={isDateShownInTitle(slot)}/>
                     <IconButton className={targetClassName} onClick={onSlot}><TargetIcon /></IconButton>
-                    <CollapseButton slot={slot}/>
+                    {collapsible && <CollapseButton slot={slot}/>}
                 </div>
                 
                 {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}

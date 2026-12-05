@@ -6,6 +6,7 @@ export const RELEASE = '05/12/2026';
 const text = `
 05/12/2026
 ==========
+- vue list : le bouton de repli des cases est retiré ; il n'avait aucun effet dans cette vue (le repli ne s'applique qu'à la vue tree)
 - vue list : une tâche à plusieurs créneaux apparaît dans la case de chacun d'eux, même quand l'un contient l'autre, comme dans la vue tree
 - vue list : un créneau désactivé (disable) d'une tâche à plusieurs créneaux n'est plus affiché si la tâche en a un actif ; une tâche entièrement désactivée s'affiche sur son créneau
 - vue list : calcul de l'affichage réécrit, commun avec la vue tree (chaque tâche est lue une seule fois)

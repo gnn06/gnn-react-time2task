@@ -1,5 +1,5 @@
 import { vi, describe, test, expect, afterEach, afterAll } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { DndContext } from '@dnd-kit/core';
@@ -407,5 +407,12 @@ describe('SlotViewList — placement (non-régression)', () => {
             "next_month [gen-1-future] : ",
           ]
         `);
+    });
+});
+
+describe('SlotViewList — repli', () => {
+    test('la vue list ignore le repli : aucune case n\'a de bouton collapse/expand', () => {
+        renderList({ tasks: [t('a', 'this_week mardi')] });
+        expect(screen.queryAllByRole('button', { name: /^(collapse|expand)$/ })).toEqual([]);
     });
 });
