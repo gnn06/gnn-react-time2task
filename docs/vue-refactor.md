@@ -245,6 +245,9 @@ passés et futurs seulement s'ils portent une tâche (Past du plus récent au pl
 
 ## Reste à faire
 
+- **À rediscuter : tâche multiple dont un créneau contient l'autre.** `this_week | this_week vendredi` apparaît
+  aujourd'hui dans la case semaine ET dans vendredi (placement créneau par créneau, décision du 04/12/2026).
+  Règle à reconfirmer ou à revoir.
 - **Repli en vue list** : appliquer `conf.collapse` à `buildListGrid` (ou masquer le bouton), à trancher.
 - `docs/fusion-today.md` décrit encore le placement par `findTaskBySlotExpr` / `keepTasksOnFilteredSlot` : à
   aligner sur le pipeline si cette note doit rester à jour.
