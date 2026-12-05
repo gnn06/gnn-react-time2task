@@ -1,0 +1,194 @@
+import { describe, test, expect } from 'vitest';
+import { placeTasks } from './view-placement';
+import { normalizeTasks } from './view-tasks';
+
+/*
+ * Bubbling sur une grille écrite à la main (une case et ses sous-cases). Ces cas reprennent les tests de
+ * findTaskBySlotExpr / keepTasksOnFilteredSlot, l'ancien calcul par case qu'a remplacé placeTasks.
+ */
+
+/** Complète une case écrite à la main (inner absent = feuille). */
+const cell = (slot) => ({ ...slot, inner: (slot.inner ?? []).map(cell) });
+/**
+ * Grille réduite à la case et à ses sous-cases, sous la chaîne de ses ancêtres depuis le mois (une grille commence
+ * toujours au niveau mois : sinon placeTasks y créerait les cases manquantes).
+ */
+const rooted = (slot) => {
+    const tokens = slot.path.split(' ');
+    const full = ['today', 'tomorrow'].includes(tokens[0]) ? ['this_month', 'this_week', ...tokens] : tokens;
+    let node = cell(slot);
+    for (let i = full.length - 2; i >= 0; i--) node = { id: full[i], path: full.slice(0, i + 1).join(' '), inner: [node] };
+    return [node];
+};
+/** Tâches affichées dans la case `slot`. */
+const placedIn = (tasks, slot, { dayEquivalence, filterSlots } = {}) =>
+    (placeTasks(rooted(slot), normalizeTasks(tasks, { dayEquivalence, filterSlots }), dayEquivalence).tasksByPath.get(slot.path) ?? [])
+        .map(t => t.id).sort();
+
+const week = (inner) => ({ id: 'this_week', path: 'this_month this_week', inner });
+const day = (id, inner) => ({ id, path: `this_month this_week ${id}`, inner });
+const hours = (dayPath) => [{ id: 'matin', path: `${dayPath} matin` }, { id: 'aprem', path: `${dayPath} aprem` }];
+
+describe('placeTasks — bubbling : une tâche dans la case la plus précise qui la contient', () => {
+    test('case feuille : les tâches égales', () => {
+        expect(placedIn([{ id: 'mardi', slotExpr: 'this_week mardi' }, { id: 'jeudi', slotExpr: 'this_week jeudi' }], day('mardi'))).toEqual(['mardi']);
+    });
+
+    test('case feuille : une tâche plus précise remonte', () => {
+        expect(placedIn([{ id: 'aprem', slotExpr: 'this_week mardi aprem' }], day('mardi'))).toEqual(['aprem']);
+    });
+
+    test('case avec sous-cases : seulement les tâches qu\'aucune sous-case ne prend', () => {
+        const tasks = [{ id: 'mardi', slotExpr: 'this_week mardi' }, { id: 'aprem', slotExpr: 'this_week mardi aprem' }];
+        expect(placedIn(tasks, day('mardi', [{ id: 'aprem', path: 'this_month this_week mardi aprem' }]))).toEqual(['mardi']);
+    });
+
+    test('créneau incomplet complété (mardi → this_month this_week mardi)', () => {
+        expect(placedIn([{ id: 'a', slotExpr: 'mardi' }], day('mardi'))).toEqual(['a']);
+    });
+
+    test('créneau vide ou absent : placé nulle part', () => {
+        expect(placedIn([{ id: 'a', slotExpr: '' }, { id: 'b' }], week())).toEqual([]);
+    });
+
+    test('semaine : this_week et next_week distinguées', () => {
+        const tasks = [{ id: 'cur', slotExpr: 'this_week' }, { id: 'next', slotExpr: 'next_week' }];
+        expect(placedIn(tasks, week())).toEqual(['cur']);
+        expect(placedIn(tasks, { id: 'next_week', path: 'this_month next_week' })).toEqual(['next']);
+    });
+
+    test('jour différent : pas de placement', () => {
+        expect(placedIn([{ id: 'a', slotExpr: 'mercredi' }], day('mardi'))).toEqual([]);
+    });
+
+    test('tâche moins précise qu\'une case : pas dans la case jour', () => {
+        const tasks = [{ id: 'sem', slotExpr: 'this_week' }, { id: 'ven', slotExpr: 'this_week vendredi' }];
+        expect(placedIn(tasks, day('vendredi'))).toEqual(['ven']);
+    });
+
+    test('sous-case absente de la grille : la tâche remonte dans la case existante', () => {
+        expect(placedIn([{ id: 'ven', slotExpr: 'this_week vendredi' }], week([day('mercredi')]))).toEqual(['ven']);
+        expect(placedIn([{ id: 'sem', slotExpr: 'this_week' }], week([day('mercredi')]))).toEqual(['sem']);
+    });
+
+    test('tâche plus précise qu\'une sous-case existante : dans la sous-case, pas dans la semaine', () => {
+        expect(placedIn([{ id: 'a', slotExpr: 'this_week mercredi aprem' }], week([day('mercredi')]))).toEqual([]);
+    });
+
+    test('créneau générique (week) : dans chaque semaine ; jour précisé : dans la sous-case', () => {
+        const tasks = [{ id: '1', slotExpr: 'week' }, { id: '2', slotExpr: 'week lundi' }];
+        expect(placedIn(tasks, week())).toEqual(['1', '2']);
+        expect(placedIn(tasks, { id: 'next_week', path: 'this_month next_week' })).toEqual(['1', '2']);
+        expect(placedIn(tasks, week([day('lundi')]))).toEqual(['1']);
+        expect(placedIn(tasks, day('lundi'))).toEqual(['2']);
+    });
+});
+
+describe('placeTasks — tâche mixte (familles de jour, sans fusion)', () => {
+    const mixte = [{ id: 'mixte', slotExpr: 'today jeudi' }];
+
+    test('dans la case today et dans la case jeudi (affichée deux fois)', () => {
+        expect(placedIn(mixte, { id: 'today', path: 'today', inner: hours('today') })).toEqual(['mixte']);
+        expect(placedIn(mixte, day('jeudi'))).toEqual(['mixte']);
+    });
+
+    test('pas dans la semaine quand today et jeudi sont des sous-cases', () => {
+        expect(placedIn(mixte, week([{ id: 'today', path: 'today' }, day('jeudi')]))).toEqual([]);
+    });
+});
+
+describe('placeTasks — filtre créneau : une tâche multiple n\'apparaît qu\'aux cases du créneau filtré', () => {
+    const multi = [{ id: 'multi', slotExpr: 'this_week lundi mardi' }];
+    const filterMardi = ['this_month this_week mardi'];
+
+    test('sans filtre créneau (absent ou vide) : à chacun de ses créneaux', () => {
+        for (const filterSlots of [undefined, []]) {
+            expect(placedIn(multi, day('lundi'), { filterSlots })).toEqual(['multi']);
+            expect(placedIn(multi, day('mardi'), { filterSlots })).toEqual(['multi']);
+        }
+    });
+
+    test('filtre sur mardi : plus sur lundi, toujours sur mardi', () => {
+        expect(placedIn(multi, day('lundi'), { filterSlots: filterMardi })).toEqual([]);
+        expect(placedIn(multi, day('mardi'), { filterSlots: filterMardi })).toEqual(['multi']);
+    });
+
+    test('tâche non multiple : non affectée', () => {
+        expect(placedIn([{ id: 'simple', slotExpr: 'this_week mardi' }], day('mardi'), { filterSlots: filterMardi })).toEqual(['simple']);
+    });
+
+    test('créneaux dans des semaines différentes : seule la case du créneau filtré la montre', () => {
+        const task = [{ id: 't', slotExpr: 'next_week lundi this_week mardi' }];
+        expect(placedIn(task, { id: 'lundi', path: 'this_month next_week lundi' }, { filterSlots: filterMardi })).toEqual([]);
+        expect(placedIn(task, day('mardi'), { filterSlots: filterMardi })).toEqual(['t']);
+    });
+
+    test('tâche mixte (today jeudi) filtrée sur today : absente de jeudi, présente sur today', () => {
+        const mixte = [{ id: 'mixte', slotExpr: 'today jeudi' }];
+        expect(placedIn(mixte, day('jeudi'), { filterSlots: ['today'] })).toEqual([]);
+        expect(placedIn(mixte, { id: 'today', path: 'today' }, { filterSlots: ['today'] })).toEqual(['mixte']);
+    });
+
+    test('jours masqués (niveau max) : la tâche remonte une seule fois dans la semaine', () => {
+        expect(placedIn(multi, week(), { filterSlots: filterMardi })).toEqual(['multi']);
+    });
+
+    test('jours visibles : la tâche est dans mardi, pas remontée à la semaine', () => {
+        expect(placedIn(multi, week([day('lundi'), day('mardi')]), { filterSlots: filterMardi })).toEqual([]);
+    });
+
+    test('sous-cases du créneau filtré : la tâche apparaît à chacune', () => {
+        const task = [{ id: 't', slotExpr: 'this_week mardi matin mardi aprem' }];
+        expect(placedIn(task, { id: 'matin', path: 'this_month this_week mardi matin' }, { filterSlots: filterMardi })).toEqual(['t']);
+        expect(placedIn(task, { id: 'aprem', path: 'this_month this_week mardi aprem' }, { filterSlots: filterMardi })).toEqual(['t']);
+    });
+
+    test('deux créneaux filtrés : la tâche apparaît à chacun', () => {
+        const filterSlots = ['this_month this_week lundi', 'this_month this_week mardi'];
+        expect(placedIn(multi, day('lundi'), { filterSlots })).toEqual(['multi']);
+        expect(placedIn(multi, day('mardi'), { filterSlots })).toEqual(['multi']);
+    });
+});
+
+describe('placeTasks — fusion today (table d\'équivalence)', () => {
+    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const tasks = [
+        { id: 'a', slotExpr: 'today' },
+        { id: 'b', slotExpr: 'this_week mercredi' },
+        { id: 'c', slotExpr: 'this_week mercredi matin' },
+        { id: 'd', slotExpr: 'today matin' },
+        { id: 'e', slotExpr: 'this_week jeudi' },
+    ];
+    const today = { id: 'today', path: 'today', inner: hours('today') };
+
+    test('case today : reçoit les tâches du weekday équivalent ; les tâches heure restent à matin', () => {
+        expect(placedIn(tasks, today, { dayEquivalence: EQ })).toEqual(['a', 'b']);
+        expect(placedIn(tasks, { id: 'matin', path: 'today matin' }, { dayEquivalence: EQ })).toEqual(['c', 'd']);
+    });
+
+    test('case mercredi (weekDays conservée) : reçoit les tâches today', () => {
+        expect(placedIn(tasks, day('mercredi', hours('this_month this_week mercredi')), { dayEquivalence: EQ })).toEqual(['a', 'b']);
+    });
+
+    test('bubbling : la semaine ne garde pas une tâche today captée par mercredi', () => {
+        expect(placedIn(tasks, week([day('mercredi'), day('jeudi')]), { dayEquivalence: EQ })).toEqual([]);
+    });
+
+    test('tâche décalée (tomorrow + 1) : sans équivalent, elle remonte dans la semaine', () => {
+        const weekFused = week(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map(d => day(d)));
+        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { dayEquivalence: EQ })).toEqual(['f']);
+    });
+
+    test('sans table (absente ou vide) : familles séparées', () => {
+        expect(placedIn(tasks, today)).toEqual(['a']);
+        expect(placedIn(tasks, today, { dayEquivalence: {} })).toEqual(['a']);
+    });
+
+    test('filtre mercredi sur une tâche multiple today|vendredi : today la garde avec la table, pas sans', () => {
+        const multi = [{ id: 'multi', slotExpr: 'today vendredi' }];
+        const filterSlots = ['this_month this_week mercredi'];
+        expect(placedIn(multi, { id: 'today', path: 'today' }, { dayEquivalence: EQ, filterSlots })).toEqual(['multi']);
+        expect(placedIn(multi, day('vendredi'), { dayEquivalence: EQ, filterSlots })).toEqual([]);
+        expect(placedIn(multi, { id: 'today', path: 'today' }, { filterSlots })).toEqual([]);
+    });
+});

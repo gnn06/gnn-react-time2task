@@ -156,8 +156,8 @@ describe('SlotViewList — sections rollingDays / weekDays', () => {
         ]} conf={{ ...CONF, levelMaxIncluded: 3 }} snapDates={SNAP_WED} />);
         expect(rowKeys()).not.toContain('rolling-heure');
         expect(rowKeys()).not.toContain('weekdays-heure');
-        // inner vide : findTaskBySlotExpr (task.js) ne doit pas exclure ces tâches heure de la
-        // case jour, faute de quoi elles disparaîtraient (aucune ligne heure pour les recevoir).
+        // inner vide : sinon le placement (placeTasks) mettrait ces tâches heure dans une case heure absente
+        // de la mise en page, et elles disparaîtraient.
         expect(innerOf('today')).toBe('');
         expect(innerOf('this_month this_week mercredi')).toBe('');
     });

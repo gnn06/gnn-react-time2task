@@ -1,4 +1,4 @@
-import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrInclude, isSlotNested, isSlotUnique, isSlotMulti } from './slot-expr';
+import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrInclude, isSlotUnique, isSlotMulti } from './slot-expr';
 import { makeFilterCombine }  from './filter-engine.js';
 import { Parser } from "./parser";
 import _ from 'lodash';
@@ -155,55 +155,7 @@ export function filterSlotExpr(tasks, filter, dayEquivalence = undefined) {
     return tasks.filter(makeFilterCombine(filter, dayEquivalence).func);
 }
 
-/**
- * filter the task list included in a slot. used by slot view.
- * filter task on slot or on not existng slot
- * this_week, this_week => true
- * this_week vendredi, this_week mercredi => true
- * this_week mercredi aprem, this_week => false
- * @param {*} tasks 
- * @param {*} slot with a path
- * @returns [tasks filtered]
- * public, used by slot.jsx 
- */
-/**
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative : appliquée au slot et à ses
- *   inner, une tâche today se place dans la case de son weekday (et inversement) et quitte les cases parentes
- */
-export function findTaskBySlotExpr(tasks, slot, includeRepeat = true, dayEquivalence = undefined) {
-    // function (this_week vendredi, (this_week, this_week mercredi)) => true
-    
-    let result = tasks.filter(task => isSlotEqualOrInclude(task.slotExpr, slot.path, includeRepeat, dayEquivalence));
-    if (slot.inner !== undefined) {
-        _.remove(result, task => slot.inner.some(innerSlot => isSlotEqualOrInclude(task.slotExpr, innerSlot.path, includeRepeat, dayEquivalence)));
-    }
-    return result;
-}
-
 const parser = new Parser()
-
-/**
- * Règle de placement sous filtre créneau (cf. docs/slot-view-spec.md, Placement) : quand un filtre créneau est actif,
- * une tâche multiple n'apparaît qu'aux slots du créneau filtré. Un slot est lié au filtre s'il est égal,
- * contenu ou contenant. À composer avec findTaskBySlotExpr (tâches déjà placées dans le slot).
- * ÉCART CONNU : cette composition est écrite à chaque appelant (Slot, SlotViewList) plutôt que
- * regroupée dans un helper, pour garder findTaskBySlotExpr et cette règle indépendantes. À regrouper si un
- * nouvel appelant apparaît.
- * ÉCART TEMPORAIRE : la vue tree applique cette même règle par alternative, une fois par tâche
- * (keepAlternativesOnFilter, view-tasks.ts). Cette fonction ne sert plus qu'à la vue list ; à supprimer quand la
- * vue list passera sur le pipeline des vues (cf. docs/vue-refactor.md).
- * Ce n'est pas un filtrage : le filtre courant a déjà décidé quelles tâches sont visibles.
- * @param {*} tasks tâches placées dans le slot
- * @param {*} slot with a path
- * @param {string[]} filterSlots chemins du filtre créneau actif (vide ou absent : tâches renvoyées inchangées)
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative : la même que celle du filtre,
- *   sinon une tâche gardée par la fusion serait masquée sur tous ses slots
- */
-export function keepTasksOnFilteredSlot(tasks, slot, filterSlots, dayEquivalence = undefined) {
-    if (!filterSlots?.length) return tasks
-    return tasks.filter(task => !isSlotMulti(task.slotExpr)
-        || filterSlots.some(filterSlot => isSlotNested(slot.path, filterSlot, dayEquivalence)))
-}
 
 /**
  * Créneaux d'une tâche multiple situés hors du filtre créneau (ceux où elle n'est plus affichée).
