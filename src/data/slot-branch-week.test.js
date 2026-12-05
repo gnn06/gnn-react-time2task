@@ -1,7 +1,7 @@
 import { getSlotIdLevel, getSlotIdPrevious, isSlotIdGeneric } from "./slot-id";
 import { getBranchWeight, isBranchEqualShallow, isBranchEqualShallowWithRepeat } from './slot-branch';
 import { isBranchEqualDeep, isBranchEqualOrInclude, branchCompare, branchShift } from "./slot-branch++";
-import { filterSlotExpr, findTaskBySlotExpr, taskGroupLevel } from "./task";
+import { filterSlotExpr, taskGroupLevel } from "./task";
 import { Parser } from "./parser";
 import { vi } from "vitest";
     
@@ -328,27 +328,4 @@ describe('grouping', () => {
         expect(result).toEqual({'this_month this_week': [task1, task2] ,
                                 'this_month next_week': [task3] })
     })
-});
-
-describe('slot view', () => {    
-    const tasks = [ {id:'1', slotExpr:'week'}, {id:'2', slotExpr:'week lundi'} ]
-
-    test('week on this_week view final', () => {
-       const result = findTaskBySlotExpr(tasks, { path: 'this_month this_week'})
-       expect(result.map(el => el.id)).toEqual(['1', '2'])
-    });
-    
-    test('week with next_week view final', () => {
-       const result = findTaskBySlotExpr(tasks, { path: 'this_month next_week'})
-       expect(result.map(el => el.id)).toEqual(['1', '2'])
-    })
-
-    test('task match view not final', () => {
-        const result = findTaskBySlotExpr(tasks, { path: 'this_month this_week', inner: [ { path: 'this_month this_week lundi'}]})
-        expect(result.map(el => el.id)).toEqual(['1'])
-     })
-    test('task match view final', () => {
-        const result = findTaskBySlotExpr(tasks, { path: 'this_month this_week lundi'})
-        expect(result.map(el => el.id)).toEqual(['2'])
-     })
 });

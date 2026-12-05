@@ -8,7 +8,7 @@ import { getSlotIdFamily, getSlotIdFamilyRank, getSlotIdLevel, getSlotIdPrevious
  * param branch1 complete
  * param branch2 complete and mono
  * used by slotEqual
- * used by filtering with NONE, slotView on not terminal node (findTaskBySlotExpr)
+ * used by filtering with NONE
  */
 export function isBranchEqualDeep(branch1, branch2, withRepeat = false) {
     if (branch1 === undefined) return false;
@@ -35,7 +35,7 @@ export function isBranchEqualDeep(branch1, branch2, withRepeat = false) {
  * if multi, true if some branch is in other
  * differs from isBranchEqual ; isBranchEqualOrInclude('this_week lundi', 'this_week') = true
  * require params should have same starting depth
- * used by filtering (except with NONE), slotview on terminal node (findTaskBySlotExpr)
+ * used by filtering (except with NONE), view placement (placeTasks)
  */
 export function isBranchEqualOrInclude(branch1, branch2, withRepeat = false) {
     if (branch1 === undefined || branch2 === undefined) return false;

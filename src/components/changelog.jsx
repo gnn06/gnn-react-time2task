@@ -1,9 +1,15 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '04/12/2026';
+export const RELEASE = '05/12/2026';
 
 const text = `
+05/12/2026
+==========
+- vue list : une tâche à plusieurs créneaux apparaît dans la case de chacun d'eux, même quand l'un contient l'autre, comme dans la vue tree
+- vue list : un créneau désactivé (disable) d'une tâche à plusieurs créneaux n'est plus affiché si la tâche en a un actif ; une tâche entièrement désactivée s'affiche sur son créneau
+- vue list : calcul de l'affichage réécrit, commun avec la vue tree (chaque tâche est lue une seule fois)
+
 04/12/2026
 ==========
 - filtre créneau : le sélecteur reste à un seul créneau par défaut ; Ctrl+clic (Cmd+clic sur Mac) ajoute un second créneau (par exemple today et tomorrow, pour la review de planning de fin de journée). Un troisième remplace le plus ancien ; rechoisir un créneau le retire. L'icône cible des cases reste à un seul créneau

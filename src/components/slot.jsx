@@ -10,7 +10,7 @@ import CollapseButton from "./collapse-button";
 import { selectSlot, setFilterSlot } from "../features/taskSlice";
 
 import { SortedTaskList } from "./sorted-task-list";
-import { findTaskBySlotExpr, keepTasksOnFilteredSlot, taskCompareOrder } from "../data/task";
+import { taskCompareOrder } from "../data/task";
 import { SlotPath } from "../data/slot-path";
 import { slotHasImpreciseIcon, fusedDayLabel } from "../data/slot-view";
 import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
@@ -18,11 +18,9 @@ import { useGetSnapDatesQuery } from "../features/apiSlice";
 import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
 /**
- * @param tasks toutes les tâches : la case calcule elle-même les siennes (vue list, à migrer)
- * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (vue tree, cf. placeTasks) ;
- *   prioritaire sur tasks. ÉCART TEMPORAIRE : deux sources tant que la vue list n'est pas migrée.
+ * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (cf. placeTasks, docs/vue-refactor.md)
  */
-export default function Slot({slot, tasks, placedTasks}) {
+export default function Slot({slot, placedTasks}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
@@ -35,16 +33,8 @@ export default function Slot({slot, tasks, placedTasks}) {
 
     const { id, start, end, inner } = slot;
     
-    // Placement par bubbling seul : la tâche va dans le slot le plus précis qui la
-    // contient et qui existe dans la vue ; sinon elle remonte. Le filtre courant a déjà
-    // restreint l'ensemble en amont (vérité unique), donc pas de gating par slot ici.
-    // TEMPORAIRE : includeRepeat=false → chaque tâche répétée n'apparaît qu'une fois.
-    // Filtre créneau actif : une tâche multiple n'apparaît qu'aux slots du créneau filtré.
-    // Fusion today (T6) : le placement applique la table, une tâche today va dans la case de son weekday (et
-    // inversement) et quitte les cases parentes ; chaque vue a retiré ses cases en double. Table vide sans fusion.
-    const tasksInSlot = (placedTasks ?? keepTasksOnFilteredSlot(findTaskBySlotExpr(tasks, slot, false, dayEquivalence), slot, filterPaths, dayEquivalence))
-        // need to reorder tasks byb order because task order is affected by multi slots
-        .slice().sort(taskCompareOrder);
+    // tâches réordonnées : l'ordre d'arrivée dépend des créneaux multiples
+    const tasksInSlot = placedTasks.slice().sort(taskCompareOrder);
     
     const onSlotClick = e => {
         const slotId = slot.id;

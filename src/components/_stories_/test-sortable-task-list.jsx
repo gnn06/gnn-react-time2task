@@ -131,6 +131,6 @@ export default function Test() {
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}
         >
-            <Slot slot={slot} tasks={tasks} />
+            <Slot slot={slot} placedTasks={tasks} />
         </DndContext></div>
 }

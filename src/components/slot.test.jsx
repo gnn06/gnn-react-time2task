@@ -22,7 +22,7 @@ import Slot from './slot';
 
 const renderSlot = (slot, tasks = [], props = {}) => render(
     <Provider store={configureTestStorePreloaded({ user: { id: 12 } })}>
-        <DndContext><Slot slot={slot} tasks={tasks} {...props} /></DndContext>
+        <DndContext><Slot slot={slot} placedTasks={tasks} {...props} /></DndContext>
     </Provider>
 );
 

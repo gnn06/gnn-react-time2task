@@ -63,8 +63,8 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - Le placement ne réécrit jamais le créneau de la tâche.
 - Avec la fusion today, toutes les cases (mois, semaine, jour, heure) appliquent l'équivalence : une tâche `today` va dans la case de son weekday et quitte les cases parentes, comme une tâche `this_week mercredi`.
 - Quand un filtre créneau est actif, une tâche multiple n'apparaît qu'aux slots du créneau filtré, donc une seule fois ; ses autres créneaux ne la montrent plus. Sans filtre créneau, elle apparaît à chacun de ses slots.
-- Une tâche multiple est placée créneau par créneau : chacun de ses créneaux va dans son propre slot, même quand l'un contient l'autre (`this_week | this_week mardi` apparaît dans `this_week` et dans `mardi`). Elle n'apparaît qu'une fois par slot, même si plusieurs de ses créneaux y remontent. Mode arbre ; le mode liste suivra (voir Détail).
-- Un créneau désactivé (`disable`) d'une tâche multiple n'est pas placé tant qu'il reste à la tâche un créneau actif (`this_week lundi | disable this_week jeudi` n'apparaît que dans `lundi`). Une tâche entièrement désactivée est placée comme une tâche active (`disable this_week mardi` apparaît dans `mardi`). Mode arbre ; le mode liste suivra.
+- Une tâche multiple est placée créneau par créneau : chacun de ses créneaux va dans son propre slot, même quand l'un contient l'autre (`this_week | this_week mardi` apparaît dans `this_week` et dans `mardi`). Elle n'apparaît qu'une fois par slot, même si plusieurs de ses créneaux y remontent.
+- Un créneau désactivé (`disable`) d'une tâche multiple n'est pas placé tant qu'il reste à la tâche un créneau actif (`this_week lundi | disable this_week jeudi` n'apparaît que dans `lundi`). Une tâche entièrement désactivée est placée comme une tâche active (`disable this_week mardi` apparaît dans `mardi`).
 
 ### Distinction imprécis / remonté
 
@@ -81,7 +81,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 
 - La vue part d'une vue par défaut des slots proches.
 - Un slot absent de la vue par défaut et requis par une tâche est injecté, au plus jusqu'au niveau semaine (`following_week + 1`, `next_month + 1`) ; la tâche plus précise s'y affiche par remontée.
-- Le repli et le niveau max l'emportent sur l'injection : sous un slot replié ou au niveau max, aucun slot n'est injecté, la tâche reste dans ce slot (`next_week mardi` et `next_week jeudi` s'affichent dans `next_week` repliée).
+- Le repli et le niveau max l'emportent sur l'injection : sous un slot replié ou au niveau max, aucun slot n'est injecté, la tâche reste dans ce slot (`next_week mardi` et `next_week jeudi` s'affichent dans `next_week` repliée). Le mode liste ne connaît que le niveau max (voir Mode liste).
 
 ### Mode arbre
 
@@ -101,6 +101,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - En liste, un slot `weekDays` (famille secondaire) en Past ou Future n'est affiché que s'il porte une tâche ; sans fusion, le Present est toujours affiché (aligné sur le `today` de `rollingDays`). Un jour passé ou futur vide est masqué.
 - Avec la fusion today, la liste retire de `weekDays` les jours fusionnés (le Present `mercredi` et le `jeudi` du Future) ; leurs tâches vont dans `today`/`tomorrow`. La ligne `weekDays` n'apparaît que si un jour Past/Future restant porte une tâche, et la ligne `weekHours` disparaît avec le Present.
 - Les lignes du type principal (weekDay ou rollingDay) sont toujours visibles. Celles du type secondaire ne sont visibles que si nécessaire.
+- ÉCART CONNU : le mode liste ignore le repli ; le bouton de repli y est affiché mais sans effet. À traiter dans une évolution séparée (appliquer le repli ou masquer le bouton).
 
 ### Mise en forme (secondaire)
 
@@ -136,6 +137,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - **01/12/2026** — sélecteur du filtre sous fusion : un jour fusionné n'y est proposé qu'une fois (carte jour roulant), le filtre enregistré suit le jour courant.
 - **04/12/2026** — le sélecteur du filtre créneau accepte à nouveau deux créneaux (remplacement du plus ancien au 3e choix, retrait d'un créneau rechoisi, équivalence today comprise). Motif : faire la review de planning en fin de journée en voyant aujourd'hui (`today`) et demain (`tomorrow`) ensemble, que la fusion today ne permettait plus depuis le 30/11. Le second créneau s'ajoute par Ctrl+clic (Cmd+clic sur Mac) ; le clic simple reste à un seul créneau, comme avant, pour ne pas multiplier les filtres par inadvertance. L'icône cible des cases reste à un seul créneau.
 - **04/12/2026** — refonte du calcul du mode arbre (cf. `docs/vue-refactor.md`) : le repli et le niveau max l'emportent sur l'injection (le bouton de repli replie enfin la semaine), injection limitée au niveau semaine, tâche multiple placée créneau par créneau, créneau désactivé non placé tant que la tâche en a un actif.
+- **05/12/2026** — refonte du calcul du mode liste sur le même pipeline que le mode arbre : tâche multiple placée créneau par créneau et créneau désactivé non placé tant que la tâche en a un actif, comme en mode arbre. Le mode liste continue d'ignorer le repli (écart connu).
 
 ---
 
@@ -170,7 +172,7 @@ L'affectation ne transforme rien : on voit et on affecte des créneaux réels. L
 
 Une tâche s'affiche au slot S si son créneau est égal à S ou contenu dans S, et n'est contenu dans aucun sous-slot visible de S. Si le sous-slot d'accueil n'est pas visible (niveau trop profond ou nœud réduit), la tâche remonte au parent visible le plus proche. Le placement ne réécrit **jamais** le créneau : une tâche sans colonne dédiée remonte, elle n'est pas projetée ailleurs.
 
-Pour une tâche multiple, la règle s'applique à chacun de ses créneaux séparément. Auparavant, elle s'appliquait à la tâche entière : un slot excluait la tâche dès qu'un de ses sous-slots captait l'un de ses créneaux, si bien qu'un créneau pouvait n'être affiché nulle part (`this_week` dans `this_week | this_week mardi`). Le mode arbre applique la nouvelle règle ; le mode liste garde l'ancienne jusqu'à sa migration sur le même calcul (cf. `docs/vue-refactor.md`).
+Pour une tâche multiple, la règle s'applique à chacun de ses créneaux séparément. Auparavant, elle s'appliquait à la tâche entière : un slot excluait la tâche dès qu'un de ses sous-slots captait l'un de ses créneaux, si bien qu'un créneau pouvait n'être affiché nulle part (`this_week` dans `this_week | this_week mardi`). Les modes arbre et liste appliquent la nouvelle règle (cf. `docs/vue-refactor.md`).
 
 Un créneau désactivé n'est pas un créneau où la tâche est prévue : une tâche multiple ne s'affiche donc pas sur ses créneaux désactivés tant qu'elle en a un actif. Une tâche entièrement désactivée, en revanche, ne peut pas disparaître de la vue : le filtre courant décide seul de sa présence (vérité unique ; le filtre `isDisable` permet de la masquer). Elle s'affiche alors sur ses créneaux comme une tâche active. Auparavant, une tâche désactivée remontait dans la case mois, et un créneau désactivé d'une tâche multiple pouvait faire disparaître la tâche de ses autres slots.
 

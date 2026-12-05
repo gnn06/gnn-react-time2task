@@ -2,7 +2,8 @@ import Slot from "./slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { normalizeTasks } from "../data/view-tasks";
-import { buildTreeGrid, placeTasks, layoutTree } from "../data/tree-view";
+import { buildTreeGrid, layoutTree } from "../data/tree-view";
+import { placeTasks } from "../data/view-placement";
 import { rowLabel } from "./level-label";
 
 const NO_TASKS = [];
