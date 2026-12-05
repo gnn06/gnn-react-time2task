@@ -8,7 +8,7 @@ import { getDate, getDefaultDates, getCurrentWeekdayId } from './slot-date';
 import { getSlotIdLevel, getSlotIdFamily, getSlotIdCurrent, SLOTIDS_BY_LEVEL, weight } from './slot-id';
 import { IDizer } from '../utils/stringUtil';
 import { slotHasImpreciseIcon } from './slot-view';
-import { branchShift, isBranchEqualOrInclude } from './slot-branch++';
+import { branchShift, isBranchEqualOrInclude, removeContainingBranches } from './slot-branch++';
 import { SlotPath, getCurrentPathExpr } from './slot-path';
 import { getSlotNextPrev } from './slot-next-prev';
 
@@ -171,11 +171,13 @@ export function taskSlotsOutsideFilter(task, filterSlots, dayEquivalence = undef
     if (tree === undefined || !isBranchMulti(tree)) return []
     const filterBranches = filterSlots.map(filterSlot => branchApplyDayEquivalence(branchComplete(parser.parse(filterSlot)), dayEquivalence))
     // comparaison sur le jour normalisé (fusion today), mais libellé d'origine dans le résultat
-    return branchAlternatives(branchComplete(tree))
-        .filter(alternative => {
-            const normalized = branchApplyDayEquivalence(alternative, dayEquivalence)
-            return !filterBranches.some(filterBranch => isBranchEqualOrInclude(normalized, filterBranch))
-        })
+    const alternatives = branchAlternatives(branchComplete(tree))
+    const normalized = alternatives.map(alternative => branchApplyDayEquivalence(alternative, dayEquivalence))
+    // affiner remplace : un créneau contenant un autre n'est pas un créneau où la tâche s'affiche (cf. normalizeTasks)
+    const kept = new Set(removeContainingBranches(normalized))
+    return alternatives
+        .filter((_alternative, i) => kept.has(normalized[i])
+            && !filterBranches.some(filterBranch => isBranchEqualOrInclude(normalized[i], filterBranch)))
         .map(branchToExpr)
 }
 

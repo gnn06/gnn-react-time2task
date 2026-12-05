@@ -155,7 +155,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
         `);
     });
 
-    test('tâche multiple dont un créneau contient l\'autre', () => {
+    test('tâche multiple dont un créneau contient l\'autre : seul le plus précis est placé (affiner remplace)', () => {
         expect(renderTree({ tasks: [
             t('multi', 'this_week | this_week mardi'),
         ] })).toMatchInlineSnapshot(`
@@ -163,7 +163,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "# Mois",
             "this_month : ",
             "# Semaine",
-            "this_month this_week : multi",
+            "this_month this_week : ",
             "# weekDays",
             "this_month this_week lundi [tcell-weekdays-jour-lundi] : ",
             "this_month this_week mardi [tcell-weekdays-jour-mardi] : multi",

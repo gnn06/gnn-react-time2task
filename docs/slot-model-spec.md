@@ -93,6 +93,14 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
    dans le `multi` niveau jour aux côtés des weekdays `relatifParent` (`this_week today mardi`) :
    c'est l'unique cas toléré de feuille `relatifPresent` en position de complément.
 5. `+ n` et `every N` **uniquement sur l'ancre**.
+6. **Pas d'alternatives imbriquées** : dans une tâche multiple, aucun créneau ne contient un autre (ni ne le
+   répète). Affiner une tâche **remplace** son créneau, sans mémoire du créneau précédent : la seule expression
+   valide est `this_week mercredi`. `this_week | this_week mercredi` est **hors limite** : la saisie libre
+   l'accepte, mais elle est normalisée en ne gardant que le créneau le plus précis (`removeContainingBranches`,
+   `slot-branch++.js`) — à l'affichage des vues (`normalizeTasks`), dans « aussi sur : … »
+   (`taskSlotsOutsideFilter`) ; le sélecteur de créneau produit le même résultat par sa structure d'arbre, et
+   corrige l'expression enregistrée dès qu'on l'ouvre et qu'on valide. Toute évolution qui manipule les
+   alternatives d'une tâche doit tenir compte de ce cas hors limite.
 
 ## 6. Shift et alias
 

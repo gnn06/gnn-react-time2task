@@ -9,6 +9,7 @@ const text = `
 - vue list : une tâche à plusieurs créneaux apparaît dans la case de chacun d'eux, même quand l'un contient l'autre, comme dans la vue tree
 - vue list : un créneau désactivé (disable) d'une tâche à plusieurs créneaux n'est plus affiché si la tâche en a un actif ; une tâche entièrement désactivée s'affiche sur son créneau
 - vue list : calcul de l'affichage réécrit, commun avec la vue tree (chaque tâche est lue une seule fois)
+- vues list et tree : une tâche dont un créneau en contient un autre (this_week | this_week vendredi) n'apparaît plus que sur le plus précis (vendredi), comme le sélecteur de créneau qui la réécrit ainsi ; « aussi sur : … » ne mentionne plus le créneau englobant
 
 04/12/2026
 ==========

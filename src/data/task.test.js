@@ -380,6 +380,12 @@ describe('placement : créneaux d\'une tâche multiple hors filtre et filtre sou
                 .toEqual(['this_month this_week lundi']);
         });
 
+        it('créneau contenant un autre : ignoré (affiner remplace), pas « ailleurs »', () => {
+            expect(taskSlotsOutsideFilter({ slotExpr: 'this_week | this_week mardi' }, filterMardi)).toEqual([]);
+            expect(taskSlotsOutsideFilter({ slotExpr: 'this_week | this_week mardi | this_week jeudi' }, filterMardi))
+                .toEqual(['this_month this_week jeudi']);
+        });
+
         it('plusieurs créneaux hors filtre', () => {
             expect(taskSlotsOutsideFilter({ slotExpr: 'this_week lundi mardi jeudi' }, filterMardi))
                 .toEqual(['this_month this_week lundi', 'this_month this_week jeudi']);

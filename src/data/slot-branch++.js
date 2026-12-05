@@ -163,3 +163,16 @@ export function branchShift (branch, levelToShift) {
     }
 }
 
+
+/**
+ * Retire d'une liste de branches mono celles qui contiennent une autre branche de la liste, ou qui en répètent une
+ * précédente : ne restent que les plus précises, sans doublon (`this_week | this_week vendredi` → `this_week vendredi`).
+ * Cf. docs/slot-model-spec.md (alternatives imbriquées).
+ * @param {*} branches branches mono (alternatives d'une tâche)
+ * @returns branches gardées, dans l'ordre d'origine
+ */
+export function removeContainingBranches(branches) {
+    return branches.filter((branch, i) => !branches.some((other, j) => j !== i
+        && isBranchEqualOrInclude(other, branch, false)
+        && (!isBranchEqualOrInclude(branch, other, false) || j < i)))
+}
