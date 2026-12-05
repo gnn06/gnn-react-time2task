@@ -69,3 +69,7 @@ export function placeTasks<T>(grid: Slot[], tasks: NormalizedTask<T>[], dayEquiv
     }
     return { grid: withCells, tasksByPath };
 }
+
+/** Une case ou l'une de ses sous-cases porte une tâche. */
+export const hasTasks = (slot: Slot, tasksByPath: Map<string, unknown[]>): boolean =>
+    (tasksByPath.get(slot.path)?.length ?? 0) > 0 || slot.inner.some(child => hasTasks(child, tasksByPath));

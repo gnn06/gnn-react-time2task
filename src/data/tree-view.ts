@@ -3,6 +3,7 @@
 import { SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, relativePresentDayPickerSlots, slotViewFilter, Slot, SlotViewConf } from './slot-view';
 import { DayEquivalence } from './view-tasks';
+import { hasTasks } from './view-placement';
 
 const HOUR_LEVEL = 4;
 
@@ -60,10 +61,6 @@ export interface TreeLayout {
 }
 
 const columnTestId = (row: string, column: string) => `tcell-${row}-${column === OVERFLOW_COLUMN ? 'overflow' : column}`;
-
-/** Une case ou l'une de ses sous-cases porte une tâche. */
-const hasTasks = (slot: Slot, tasksByPath: Map<string, unknown[]>): boolean =>
-    (tasksByPath.get(slot.path)?.length ?? 0) > 0 || slot.inner.some(child => hasTasks(child, tasksByPath));
 
 /**
  * Étape D : mise en page de la vue tree. Les jours weekday sont des colonnes ; mois et semaines occupent toute la

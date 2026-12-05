@@ -442,6 +442,18 @@ function partitionWeekdays(currentWeekday: string | null): { past: Slot[], prese
     return { past, present, future };
 }
 
+/**
+ * Position d'un weekday (lundi..vendredi) de la semaine courante par rapport au jour courant : avant → past, égal →
+ * present, après → future (ordre du calendrier). Le week-end, tous les weekdays sont past. Jour courant inconnu : null.
+ * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates))
+ */
+export function weekdayTense(weekdayId: string, currentWeekday: string | null): 'past' | 'present' | 'future' | null {
+    const idx = currentWeekday ? WEEK_CALENDAR.indexOf(currentWeekday) : -1;
+    if (idx === -1) return null;
+    const dayIdx = WEEK_CALENDAR.indexOf(weekdayId);
+    return dayIdx < idx ? 'past' : dayIdx > idx ? 'future' : 'present';
+}
+
 /** Table de fusion today (cf. getDayEquivalence) : jour roulant → weekday, ex. { today: 'mercredi', tomorrow: 'jeudi' }. */
 type DayEquivalence = Record<string, string>;
 
