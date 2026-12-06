@@ -27,7 +27,7 @@ export default function SlotView({ className, tasks, conf }) {
     <div className={"overflow-y-scroll "} >
       {conf.view === "tree" && <SlotViewTree tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} dayEquivalence={dayEquivalence} />}
       {conf.view === "list" && <SlotViewList tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} dayEquivalence={dayEquivalence} />}
-      {conf.view === "line" && <SlotViewLine tasks={tasks} filterSlots={filterSlots} dayEquivalence={dayEquivalence} />}
+      {conf.view === "line" && <SlotViewLine tasks={tasks} conf={conf} filterSlots={filterSlots} dayEquivalence={dayEquivalence} />}
     </div>
   )
 

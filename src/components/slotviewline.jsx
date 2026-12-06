@@ -11,11 +11,12 @@ const NO_TASKS = [];
  * Vue ligne : rendu du pipeline A (normalizeTasks) → B (buildLineGrid) → C (placeTasks) → D (layoutLine),
  * cf. docs/vue-refactor.md et docs/line-view-spec.md. Le composant ne fait que la mise en forme des lignes calculées.
  * @param {tasks} tasks après filtrage
+ * @param {conf} conf issue du store (levelMaxIncluded : niveau enregistré, ramené dans les niveaux proposés)
  * @param {string[]} filterSlots chemins du filtre créneau actif : la vue n'affiche que des créneaux qu'il contient
  */
-export default function SlotViewLine({ tasks, filterSlots = [], dayEquivalence }) {
+export default function SlotViewLine({ tasks, conf, filterSlots = [], dayEquivalence }) {
     const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(filterSlots), normalized, dayEquivalence);
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(filterSlots, conf?.levelMaxIncluded ?? null), normalized, dayEquivalence);
     const { columns, rows } = layoutLine(grid, filterSlots);
 
     // Étape 3 du plan (aucun filtre) hors périmètre : la vue ligne suit le filtre créneau.

@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
 import SlotPanel from './slot-panel';
-import taskSlice, { login } from '../features/taskSlice';
+import taskSlice, { login, setFilterSlot, setSlotViewFilterConfView, setSlotViewFilterConfLevel } from '../features/taskSlice';
 import { DEFAULT_CONF } from '../data/slot-view';
 
 // Mock the apiSlice module
@@ -159,6 +159,43 @@ describe('SlotPanel', () => {
             'view',
             'list'
         );
+    });
+
+    describe('menu Niveau en vue ligne', () => {
+        const levelOptions = async () => {
+            await userEvent.click(screen.getByLabelText('slot-level-max-select'));
+            return screen.getAllByRole('option').map(option => option.textContent);
+        };
+
+        it('filtre this_week : ne propose que Week et Day, affiche Day pour la valeur null', async () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setFilterSlot('this_month this_week'));
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-level-max-select')).toHaveTextContent('Day');
+            expect(await levelOptions()).toEqual(['Week', 'Day']);
+        });
+
+        it('filtre au niveau heure : ne propose que Hour', async () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setFilterSlot('this_month this_week mercredi matin'));
+            renderSlotPanel();
+            expect(await levelOptions()).toEqual(['Hour']);
+        });
+
+        it('valeur enregistrée hors plage : affichée ramenée dans la plage, sans réécrire la conf', () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setSlotViewFilterConfLevel({ level: 4 }));
+            store.dispatch(setFilterSlot('this_month this_week'));
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-level-max-select')).toHaveTextContent('Day');
+            expect(store.getState().tasks.slotViewFilterConf.levelMaxIncluded).toBe(4);
+        });
+
+        it('vue arbre : les quatre niveaux restent proposés', async () => {
+            store.dispatch(setFilterSlot('this_month this_week'));
+            renderSlotPanel();
+            expect(await levelOptions()).toEqual(['Month', 'Week', 'Day', 'Hour']);
+        });
     });
 
     it('interrupteur « Fusion today » : coché par défaut, le basculer désactive la fusion et sauvegarde la conf', async () => {

@@ -7,7 +7,11 @@ import TargetIcon from '@mui/icons-material/AdsClick';
 import SlotView from "./slotview";
 import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday } from "../features/taskSlice";
 import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
+import { lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
 import { saveUserConfThunk } from "../features/userConfThunk";
+
+const LEVEL_LABELS = { 1: "Month", 2: "Week", 3: "Day", 4: "Hour" };
+const ALL_LEVELS = [1, 2, 3, 4];
 
 export default function SlotPanel({tasks})  {
     const dispatch = useDispatch();
@@ -17,6 +21,14 @@ export default function SlotPanel({tasks})  {
     const user   = useSelector(state => state.tasks.user);
     // ÉCART CONNU : ici la persistance de la vue est déclenchée explicitement (saveUserConfThunk),
     // alors que celle des filtres passe par un listener (voir features/filterConfListener.js). À harmoniser.
+    // Vue ligne : le menu ne propose que le niveau du filtre et le suivant, et affiche le niveau enregistré ramené dans
+    // cette plage (la conf n'est pas réécrite). Sans filtre créneau, ou dans les autres vues : les quatre niveaux.
+    const filterLevel = conf.view === "line" ? lineFilterLevel(filterPaths ?? []) : null;
+    const levelChoices = filterLevel !== null ? lineLevelChoices(filterLevel) : ALL_LEVELS;
+    const levelValue = filterLevel !== null
+        ? lineDisplayedLevel(conf.levelMaxIncluded, filterLevel)
+        : (conf.levelMaxIncluded === null ? Object.keys(SLOTIDS_BY_LEVEL).length : conf.levelMaxIncluded);
+
     const onChangeLevelMax = (event) => {
         const level = event.target.value
         dispatch(setSlotViewFilterConfLevel({level}));
@@ -55,11 +67,8 @@ export default function SlotPanel({tasks})  {
             <Stack direction="row" spacing={1}  >
                 { filterPaths?.length > 0 && <IconButton onClick={onClearPathFilter}><TargetIcon /> <Typography > Filtré</Typography> </IconButton>}
                 <Tooltip title="Choisir le niveau le plus profond inclus dans la vue."  placement="top">
-                    <Select size="small" value={conf.levelMaxIncluded === null ? Object.keys(SLOTIDS_BY_LEVEL).length  : conf.levelMaxIncluded} onChange={onChangeLevelMax} SelectDisplayProps={{ "aria-label":"slot-level-max-select"}}>
-                        <MenuItem value={1}>Month</MenuItem>
-                        <MenuItem value={2}>Week</MenuItem>
-                        <MenuItem value={3}>Day</MenuItem>
-                        <MenuItem value={4}>Hour</MenuItem>
+                    <Select size="small" value={levelValue} onChange={onChangeLevelMax} SelectDisplayProps={{ "aria-label":"slot-level-max-select"}}>
+                        {levelChoices.map(level => <MenuItem key={level} value={level}>{LEVEL_LABELS[level]}</MenuItem>)}
                     </Select>
                 </Tooltip>
                 <Select size="small" value={conf.view} onChange={onViewChange} SelectDisplayProps={{ "aria-label":"slot-view-select"}}  >

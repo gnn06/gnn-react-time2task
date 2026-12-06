@@ -33,6 +33,12 @@ describe('SlotViewLine', () => {
         expect(tasksOf('this_month this_week lundi')).toBe('');
     });
 
+    test('niveau enregistré = semaine sous un filtre this_week : la seule case this_week', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 2 }} />);
+        expect(paths()).toEqual(['this_month this_week']);
+        expect(screen.getByText(/Semaine/)).toBeInTheDocument();
+    });
+
     test('sans filtre créneau : un message invite à en choisir un', () => {
         render(<SlotViewLine tasks={[]} filterSlots={[]} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);

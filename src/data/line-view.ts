@@ -2,29 +2,56 @@
 // cases à partir du filtre créneau ; D les met en page. Les étapes A (normalizeTasks) et C (placeTasks) sont communes
 // aux vues.
 //
-// TEMPORAIRE (étape 1 du plan) : la vue affiche le niveau juste en dessous du créneau filtré, famille relatifParent
-// seule, premier créneau filtré seul. Le choix du niveau (étape 2), des familles (étape 3), la fusion (étape 4) et le
-// filtre multiple (étape 5) restent à brancher.
+// TEMPORAIRE (étape 2 du plan) : famille relatifParent seule, premier créneau filtré seul. Les familles (étape 3), la
+// fusion (étape 4) et le filtre multiple (étape 5) restent à brancher.
 import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
 import { Slot } from './slot-view';
+
+const HOUR_LEVEL = 4;
 
 /** Créneaux enfants d'un créneau de niveau `level`, famille relatifParent (aucun sous le niveau heure). */
 const childIds = (level: number): string[] => SLOTIDS_BY_LEVEL[level + 1] ?? [];
 
 const lastId = (path: string): string => path.split(' ').at(-1) ?? '';
 
+/** Niveau du créneau filtré (1 = mois … 4 = heure) ; null sans filtre créneau. */
+export function lineFilterLevel(filterSlots: string[]): number | null {
+    const [filterPath] = filterSlots;
+    return filterPath ? getSlotIdLevel(lastId(filterPath)) : null;
+}
+
+/** Niveaux proposés par le menu Niveau en vue ligne : celui du filtre et le suivant (rien sous le niveau heure). */
+export function lineLevelChoices(filterLevel: number): number[] {
+    return filterLevel >= HOUR_LEVEL ? [filterLevel] : [filterLevel, filterLevel + 1];
+}
+
 /**
- * Étape B : cases de la vue ligne, sans tâches. Chaîne de cases de la racine au créneau filtré, dont les enfants
- * sont les créneaux affichés. La chaîne est nécessaire au placement (étape C) : une tâche y descend case par case.
- * @param filterSlots chemins du filtre créneau (currentFilter.slots) ; vide = aucune case
+ * Niveau affiché en vue ligne : la valeur enregistrée (levelMaxIncluded, commune aux vues) ramenée dans les niveaux
+ * proposés, sans réécrire la conf. null (« tous les niveaux ») donne le niveau suivant.
  */
-export function buildLineGrid(filterSlots: string[]): Slot[] {
+export function lineDisplayedLevel(levelMaxIncluded: number | null, filterLevel: number): number {
+    const choices = lineLevelChoices(filterLevel);
+    const [min, max] = [choices[0], choices.at(-1) as number];
+    if (levelMaxIncluded === null) return max;
+    return Math.min(Math.max(levelMaxIncluded, min), max);
+}
+
+/**
+ * Étape B : cases de la vue ligne, sans tâches. Chaîne de cases de la racine au créneau filtré. Au niveau suivant,
+ * les cases affichées sont ses enfants ; au niveau du filtre, c'est lui, fermé (closed) pour que le placement n'y
+ * crée pas de case enfant : les tâches plus précises y remontent. La chaîne est nécessaire au placement (étape C) :
+ * une tâche y descend case par case.
+ * @param filterSlots chemins du filtre créneau (currentFilter.slots) ; vide = aucune case
+ * @param levelMaxIncluded niveau enregistré (conf de vue), cf. lineDisplayedLevel
+ */
+export function buildLineGrid(filterSlots: string[], levelMaxIncluded: number | null = null): Slot[] {
     const [filterPath] = filterSlots;
     if (!filterPath) return [];
     const tokens = filterPath.split(' ');
-    const children = childIds(getSlotIdLevel(lastId(filterPath)))
-        .map(id => ({ id, path: `${filterPath} ${id}`, inner: [] }));
-    const filtered: Slot = { id: lastId(filterPath), path: filterPath, inner: children };
+    const filterLevel = getSlotIdLevel(lastId(filterPath));
+    const filtered: Slot = lineDisplayedLevel(levelMaxIncluded, filterLevel) > filterLevel
+        ? { id: lastId(filterPath), path: filterPath, inner: childIds(filterLevel).map(id => ({ id, path: `${filterPath} ${id}`, inner: [] })) }
+        : { id: lastId(filterPath), path: filterPath, inner: [], closed: true };
     const chain = tokens.slice(0, -1).reduceRight<Slot>(
         (inner, id, i) => ({ id, path: tokens.slice(0, i + 1).join(' '), inner: [inner] }),
         filtered);

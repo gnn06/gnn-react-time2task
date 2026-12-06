@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, layoutLine } from './line-view';
+import { buildLineGrid, layoutLine, lineDisplayedLevel, lineLevelChoices, lineFilterLevel } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
@@ -7,10 +7,77 @@ import { placeTasks } from './view-placement';
 // du créneau filtré, famille relatifParent seule (pas encore de choix de niveau, de familles, de fusion).
 
 const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)));
-const run = (filterSlots, tasks = []) => {
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(filterSlots), normalizeTasks(tasks, { filterSlots }));
+const run = (filterSlots, tasks = [], levelMaxIncluded = null) => {
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(filterSlots, levelMaxIncluded), normalizeTasks(tasks, { filterSlots }));
     return { layout: layoutLine(grid, filterSlots), tasksByPath };
 };
+
+describe('niveau affiché (étape 2) : niveau du filtre ou niveau suivant', () => {
+    test('niveau du filtre', () => {
+        expect(lineFilterLevel(['this_month'])).toBe(1);
+        expect(lineFilterLevel(['this_month this_week'])).toBe(2);
+        expect(lineFilterLevel(['this_month this_week mercredi'])).toBe(3);
+        expect(lineFilterLevel(['this_month this_week today'])).toBe(3);
+        expect(lineFilterLevel(['this_month this_week mercredi matin'])).toBe(4);
+        expect(lineFilterLevel([])).toBeNull();
+    });
+
+    test('niveaux proposés : celui du filtre et le suivant ; heure seule sous un filtre heure', () => {
+        expect(lineLevelChoices(1)).toEqual([1, 2]);
+        expect(lineLevelChoices(2)).toEqual([2, 3]);
+        expect(lineLevelChoices(3)).toEqual([3, 4]);
+        expect(lineLevelChoices(4)).toEqual([4]);
+    });
+
+    test('null (tous les niveaux) donne le niveau suivant', () => {
+        expect(lineDisplayedLevel(null, 2)).toBe(3);
+        expect(lineDisplayedLevel(null, 1)).toBe(2);
+        expect(lineDisplayedLevel(null, 4)).toBe(4);
+    });
+
+    test('valeur dans la plage : gardée', () => {
+        expect(lineDisplayedLevel(2, 2)).toBe(2);
+        expect(lineDisplayedLevel(3, 2)).toBe(3);
+    });
+
+    test('valeur hors plage : ramenée dans la plage', () => {
+        expect(lineDisplayedLevel(4, 2)).toBe(3);
+        expect(lineDisplayedLevel(1, 2)).toBe(2);
+        expect(lineDisplayedLevel(1, 4)).toBe(4);
+    });
+});
+
+describe('grille au niveau affiché (étape 2)', () => {
+    test('filtre this_week, niveau semaine : la seule case this_week, ligne semaine', () => {
+        const { layout } = run(['this_month this_week'], [], 2);
+        expect(cellPaths(layout)).toEqual(['this_month this_week']);
+        expect(layout.rows[0].titleKey).toBe('semaine');
+    });
+
+    test('filtre this_month, niveau mois : la seule case this_month, ligne mois', () => {
+        const { layout } = run(['this_month'], [], 1);
+        expect(cellPaths(layout)).toEqual(['this_month']);
+        expect(layout.rows[0].titleKey).toBe('mois');
+    });
+
+    test('niveau du filtre : les tâches des niveaux plus fins remontent dans la case', () => {
+        const task = { id: 't1', slotExpr: 'this_month this_week mardi' };
+        const { tasksByPath } = run(['this_month this_week'], [task], 2);
+        expect(tasksByPath.get('this_month this_week')).toEqual([task]);
+    });
+
+    test('niveau mois : une tâche de semaine ne crée pas de case, elle reste dans this_month', () => {
+        const task = { id: 't1', slotExpr: 'this_month next_week' };
+        const { layout, tasksByPath } = run(['this_month'], [task], 1);
+        expect(cellPaths(layout)).toEqual(['this_month']);
+        expect(tasksByPath.get('this_month')).toEqual([task]);
+    });
+
+    test('valeur enregistrée hors plage (heure sous un filtre semaine) : niveau jour', () => {
+        const { layout } = run(['this_month this_week'], [], 4);
+        expect(layout.rows[0].titleKey).toBe('weekDays');
+    });
+});
 
 describe('buildLineGrid — créneaux affichés (étape 1)', () => {
     test('sans filtre créneau : aucune case', () => {
