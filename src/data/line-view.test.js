@@ -1,16 +1,21 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, layoutLine, lineDisplayedLevel, lineLevelChoices, lineFilterLevel } from './line-view';
+import { buildLineGrid, layoutLine, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
-// Étape 1 de la vue ligne (cf. docs/line-view-spec.md) : grille PROVISOIRE = les créneaux du niveau juste en dessous
-// du créneau filtré, famille relatifParent seule (pas encore de choix de niveau, de familles, de fusion).
+// Vue ligne (cf. docs/line-view-spec.md). Sans jour courant connu (currentWeekday null), aucun jour glissant n'est
+// affiché : les tests des étapes 1 et 2 portent sur la seule famille weekDays.
 
 const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)));
-const run = (filterSlots, tasks = [], levelMaxIncluded = null) => {
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(filterSlots, levelMaxIncluded), normalizeTasks(tasks, { filterSlots }));
-    return { layout: layoutLine(grid, filterSlots), tasksByPath };
+const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null } = {}) => {
+    const cells = lineCells(filterSlots, { levelMaxIncluded, families }, currentWeekday);
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalizeTasks(tasks, { filterSlots }));
+    return { layout: layoutLine(grid, cells), tasksByPath };
 };
+/** Lignes : { titre de ligne: [chemins par colonne, null pour une colonne vide] }. */
+const rowsOf = (layout) => Object.fromEntries(layout.rows.map(row =>
+    [row.titleKey, row.cells.map(cell => cell.slots[0]?.path ?? null)]));
+const W = 'this_month this_week';
 
 describe('niveau affiché (étape 2) : niveau du filtre ou niveau suivant', () => {
     test('niveau du filtre', () => {
@@ -81,11 +86,11 @@ describe('grille au niveau affiché (étape 2)', () => {
 
 describe('buildLineGrid — créneaux affichés (étape 1)', () => {
     test('sans filtre créneau : aucune case', () => {
-        expect(buildLineGrid([])).toEqual([]);
+        expect(buildLineGrid(lineCells([], { levelMaxIncluded: null, families: ['weekDays'] }, null))).toEqual([]);
     });
 
     test('la grille part de la racine et descend jusqu\'au créneau filtré', () => {
-        const [month] = buildLineGrid(['this_month this_week']);
+        const [month] = buildLineGrid(lineCells(['this_month this_week'], { levelMaxIncluded: null, families: ['weekDays'] }, null));
         expect(month.path).toBe('this_month');
         expect(month.inner.map(s => s.path)).toEqual(['this_month this_week']);
     });
@@ -144,5 +149,89 @@ describe('placement (étape C commune) dans la grille de la vue ligne', () => {
         const task = { id: 't1', slotExpr: 'this_month this_week mardi aprem' };
         const { tasksByPath } = run(['this_month this_week'], [task]);
         expect(tasksByPath.get('this_month this_week mardi')).toEqual([task]);
+    });
+});
+
+describe('familles (étape 3), today stocké = mercredi', () => {
+    const wed = { currentWeekday: 'mercredi' };
+
+    test('filtre this_week, niveau Day, deux familles : jours glissants sous leur weekday', () => {
+        const { layout } = run([W], [], 3, wed);
+        expect(layout.columns).toBe(5);
+        expect(rowsOf(layout)).toEqual({
+            weekDays: [`${W} lundi`, `${W} mardi`, `${W} mercredi`, `${W} jeudi`, `${W} vendredi`],
+            rollingDays: [null, null, `${W} today`, `${W} tomorrow`, null],
+        });
+    });
+
+    test('famille weekDays seule : une ligne', () => {
+        const { layout } = run([W], [], 3, { ...wed, families: ['weekDays'] });
+        expect(Object.keys(rowsOf(layout))).toEqual(['weekDays']);
+    });
+
+    test('famille rollingDays seule : today et tomorrow, sans colonnes vides', () => {
+        const { layout } = run([W], [], 3, { ...wed, families: ['rollingDays'] });
+        expect(layout.columns).toBe(2);
+        expect(rowsOf(layout)).toEqual({ rollingDays: [`${W} today`, `${W} tomorrow`] });
+    });
+
+    test('un jour glissant n\'est affiché que s\'il tombe dans le créneau filtré : rien sous next_week', () => {
+        const { layout } = run(['this_month next_week'], [], 3, wed);
+        expect(Object.keys(rowsOf(layout))).toEqual(['weekDays']);
+    });
+
+    test('tomorrow un samedi (today = vendredi) : pas affiché (week-end reporté)', () => {
+        const { layout } = run([W], [], 3, { currentWeekday: 'vendredi' });
+        expect(rowsOf(layout).rollingDays).toEqual([null, null, null, null, `${W} today`]);
+    });
+
+    test('jour courant inconnu : aucun jour glissant', () => {
+        const { layout } = run([W], [], 3, { currentWeekday: null });
+        expect(Object.keys(rowsOf(layout))).toEqual(['weekDays']);
+    });
+
+    test('filtre mercredi, niveau Day : mercredi et today (today = mercredi)', () => {
+        const { layout } = run([`${W} mercredi`], [], 3, wed);
+        expect(rowsOf(layout)).toEqual({ weekDays: [`${W} mercredi`], rollingDays: [`${W} today`] });
+    });
+
+    test('filtre mercredi, today = jeudi : mercredi seul', () => {
+        const { layout } = run([`${W} mercredi`], [], 3, { currentWeekday: 'jeudi' });
+        expect(rowsOf(layout)).toEqual({ weekDays: [`${W} mercredi`] });
+    });
+
+    test('filtre today, niveau Day : mercredi et today', () => {
+        const { layout } = run([`${W} today`], [], 3, wed);
+        expect(rowsOf(layout)).toEqual({ weekDays: [`${W} mercredi`], rollingDays: [`${W} today`] });
+    });
+
+    test('filtre mercredi, niveau Hour : les heures de chaque famille', () => {
+        const { layout } = run([`${W} mercredi`], [], 4, wed);
+        expect(rowsOf(layout)).toEqual({
+            weekHours: [`${W} mercredi matin`, `${W} mercredi aprem`],
+            rollingHours: [`${W} today matin`, `${W} today aprem`],
+        });
+    });
+
+    test('filtre mercredi matin : l\'heure de chaque famille', () => {
+        const { layout } = run([`${W} mercredi matin`], [], 4, wed);
+        expect(rowsOf(layout)).toEqual({ weekHours: [`${W} mercredi matin`], rollingHours: [`${W} today matin`] });
+    });
+
+    test('niveau semaine : les familles sont sans effet', () => {
+        const { layout } = run([W], [], 2, { ...wed, families: ['rollingDays'] });
+        expect(cellPaths(layout)).toEqual([W]);
+    });
+
+    test('aucune case pour les familles cochées : aucune ligne', () => {
+        const { layout } = run(['this_month next_week'], [], 3, { ...wed, families: ['rollingDays'] });
+        expect(layout.rows).toEqual([]);
+    });
+
+    test('sans fusion, une tâche today va dans la case today, pas dans mercredi', () => {
+        const task = { id: 't1', slotExpr: 'this_month this_week today' };
+        const { tasksByPath } = run([W], [task], 3, wed);
+        expect(tasksByPath.get(`${W} today`)).toEqual([task]);
+        expect(tasksByPath.get(`${W} mercredi`)).toBeUndefined();
     });
 });

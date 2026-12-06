@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
 import SlotPanel from './slot-panel';
-import taskSlice, { login, setFilterSlot, setSlotViewFilterConfView, setSlotViewFilterConfLevel } from '../features/taskSlice';
+import taskSlice, { login, setFilterSlot, setSlotViewFilterConfView, setSlotViewFilterConfLevel, setSlotViewFilterConfFamilies } from '../features/taskSlice';
 import { DEFAULT_CONF } from '../data/slot-view';
 
 // Mock the apiSlice module
@@ -195,6 +195,61 @@ describe('SlotPanel', () => {
             store.dispatch(setFilterSlot('this_month this_week'));
             renderSlotPanel();
             expect(await levelOptions()).toEqual(['Month', 'Week', 'Day', 'Hour']);
+        });
+    });
+
+    describe('menu Familles (vue ligne)', () => {
+        const openFamilies = async () => {
+            await userEvent.click(screen.getByLabelText('slot-families-select'));
+            return screen.getAllByRole('option');
+        };
+        const checked = (options) => options.map(option => option.querySelector('input').checked);
+
+        beforeEach(() => {
+            setupMockApiCall();
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+        });
+
+        it('fermé : « Familles : Toutes » ; ouvert : Toutes puis une case par famille, toutes cochées', async () => {
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-families-select')).toHaveTextContent('Familles : Toutes');
+            const options = await openFamilies();
+            expect(options.map(option => option.textContent)).toEqual(['Toutes', 'Jours de la semaine (lun→ven)', 'Jours glissants (today, tomorrow)']);
+            expect(checked(options)).toEqual([true, true, true]);
+        });
+
+        it('décocher une famille : enregistrée dans la conf et sauvegardée ; Toutes à moitié cochée', async () => {
+            renderSlotPanel();
+            await openFamilies();
+            await userEvent.click(screen.getByRole('option', { name: /Jours de la semaine/ }));
+            await new Promise(resolve => setTimeout(resolve, 0));
+            expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['rollingDays']);
+            expect(mockUpsertUserConfInitiate).toHaveBeenCalled();
+            const toutes = screen.getByRole('option', { name: /Toutes/ }).querySelector('input');
+            expect(toutes.getAttribute('data-indeterminate')).toBe('true');
+            expect(screen.getByLabelText('slot-families-select')).toHaveTextContent('Familles : Jours glissants (today, tomorrow)');
+        });
+
+        it('décocher la dernière famille cochée est refusé', async () => {
+            store.dispatch(setSlotViewFilterConfFamilies({ families: ['rollingDays'] }));
+            renderSlotPanel();
+            await openFamilies();
+            await userEvent.click(screen.getByRole('option', { name: /Jours glissants/ }));
+            expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['rollingDays']);
+        });
+
+        it('Toutes coche toutes les familles', async () => {
+            store.dispatch(setSlotViewFilterConfFamilies({ families: ['rollingDays'] }));
+            renderSlotPanel();
+            await openFamilies();
+            await userEvent.click(screen.getByRole('option', { name: /Toutes/ }));
+            expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['weekDays', 'rollingDays']);
+        });
+
+        it('vue arbre : pas de menu Familles (étape 3, provisoire)', () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'tree' }));
+            renderSlotPanel();
+            expect(screen.queryByLabelText('slot-families-select')).not.toBeInTheDocument();
         });
     });
 

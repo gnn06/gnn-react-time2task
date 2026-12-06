@@ -66,6 +66,19 @@ describe('restoreViewConfThunk', () => {
         expect(store.getState().tasks.slotViewFilterConf.mergeToday).toBe(true);
     });
 
+    it('vue ligne : familles enregistrées conservées', async () => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { ...DEFAULT_CONF, families: ['rollingDays'] } }));
+        expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['rollingDays']);
+    });
+
+    it.each([['absentes', undefined], ['vides', []], ['inconnues', ['lundi']], ['pas une liste', 'weekDays']])(
+        'vue ligne : familles %s → toutes cochées', async (_, value) => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { ...DEFAULT_CONF, families: value } }));
+        expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['weekDays', 'rollingDays']);
+    });
+
     it.each([['null', null], ['undefined', undefined]])('ne change rien sans valeur persistée (%s)', async (_, value) => {
         const store = makeStore();
         const before = store.getState().tasks.slotViewFilterConf;

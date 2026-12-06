@@ -5,8 +5,10 @@ import Typography from '@mui/material/Typography';
 import TargetIcon from '@mui/icons-material/AdsClick';
 
 import SlotView from "./slotview";
-import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday } from "../features/taskSlice";
+import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday, setSlotViewFilterConfFamilies } from "../features/taskSlice";
+import FamiliesSelect from "./families-select";
 import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
+import { DEFAULT_CONF } from "../data/slot-view";
 import { lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
 import { saveUserConfThunk } from "../features/userConfThunk";
 
@@ -38,6 +40,11 @@ export default function SlotPanel({tasks})  {
     const onViewChange = async (event) => {
         const view = event.target.value
         dispatch(setSlotViewFilterConfView({view}));
+        dispatch(saveUserConfThunk());
+    }
+
+    const onFamiliesChange = (families) => {
+        dispatch(setSlotViewFilterConfFamilies({ families }));
         dispatch(saveUserConfThunk());
     }
 
@@ -76,6 +83,9 @@ export default function SlotPanel({tasks})  {
                     <MenuItem value="list" >List</MenuItem>
                     <MenuItem value="line" >Ligne</MenuItem>
                 </Select>
+                {/* TEMPORAIRE (étape 3) : menu affiché en vue ligne seule ; étape 4 : présent dans toutes les vues, grisé
+                    quand il est sans effet. */}
+                {conf.view === "line" && <FamiliesSelect value={conf.families ?? DEFAULT_CONF.families} onChange={onFamiliesChange} />}
                 <Tooltip title="Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)" placement="top">
                     <FormControlLabel sx={{ mr: 0 }}
                         control={<Switch size="small" checked={conf.mergeToday === true} onChange={onMergeTodayChange} slotProps={{ input: { "aria-label": "merge-today-switch" } }} />}

@@ -39,6 +39,27 @@ describe('SlotViewLine', () => {
         expect(screen.getByText(/Semaine/)).toBeInTheDocument();
     });
 
+    // this_week = lundi 2023-12-18 ; today stocké = mercredi 2023-12-20.
+    const SNAP_WED = [{ slotid: 'this_week', date: '2023-12-18' }, { slotid: 'today', date: '2023-12-20' }];
+
+    test('deux familles, today stocké = mercredi : ligne rollingDays avec today sous mercredi', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }} snapDates={SNAP_WED} />);
+        expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
+        expect(screen.getByTestId('line-rollingDays-2')).toHaveTextContent('this_month this_week today');
+    });
+
+    test('famille rollingDays seule : pas de ligne weekDays', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
+        expect(screen.queryByText(/weekDays/)).not.toBeInTheDocument();
+        expect(paths()).toEqual(['this_month this_week today', 'this_month this_week tomorrow']);
+    });
+
+    test('aucune case pour les familles cochées : un message le dit', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month next_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
+        expect(screen.queryAllByTestId('slot')).toHaveLength(0);
+        expect(screen.getByText(/Aucun créneau/)).toBeInTheDocument();
+    });
+
     test('sans filtre créneau : un message invite à en choisir un', () => {
         render(<SlotViewLine tasks={[]} filterSlots={[]} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);

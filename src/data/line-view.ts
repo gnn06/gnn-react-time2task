@@ -2,12 +2,22 @@
 // cases à partir du filtre créneau ; D les met en page. Les étapes A (normalizeTasks) et C (placeTasks) sont communes
 // aux vues.
 //
-// TEMPORAIRE (étape 2 du plan) : famille relatifParent seule, premier créneau filtré seul. Les familles (étape 3), la
-// fusion (étape 4) et le filtre multiple (étape 5) restent à brancher.
+// Les cases affichées sont calculées une fois, en amont (lineCells) : la grille (B) et la mise en page (D) en dérivent.
+//
+// TEMPORAIRE (étape 3 du plan) : premier créneau filtré seul, fusion today non appliquée aux cases (étape 4 : avec la
+// fusion, une tâche du jour fusionné apparaît dans les deux cases weekday et today). Filtre multiple : étape 5.
 import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
-import { Slot } from './slot-view';
+import { CURRENT_WEEK_PATH, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
 
+export { LINE_FAMILIES };
+export type { LineFamily };
+
+const DAY_LEVEL = 3;
 const HOUR_LEVEL = 4;
+const WEEKDAY_IDS: string[] = SLOTIDS_BY_LEVEL['3'];
+const HOUR_IDS: string[] = SLOTIDS_BY_LEVEL['4'];
+const ROLLING_IDS = ['today', 'tomorrow'];
+
 
 /** Créneaux enfants d'un créneau de niveau `level`, famille relatifParent (aucun sous le niveau heure). */
 const childIds = (level: number): string[] => SLOTIDS_BY_LEVEL[level + 1] ?? [];
@@ -36,33 +46,122 @@ export function lineDisplayedLevel(levelMaxIncluded: number | null, filterLevel:
     return Math.min(Math.max(levelMaxIncluded, min), max);
 }
 
-/**
- * Étape B : cases de la vue ligne, sans tâches. Chaîne de cases de la racine au créneau filtré. Au niveau suivant,
- * les cases affichées sont ses enfants ; au niveau du filtre, c'est lui, fermé (closed) pour que le placement n'y
- * crée pas de case enfant : les tâches plus précises y remontent. La chaîne est nécessaire au placement (étape C) :
- * une tâche y descend case par case.
- * @param filterSlots chemins du filtre créneau (currentFilter.slots) ; vide = aucune case
- * @param levelMaxIncluded niveau enregistré (conf de vue), cf. lineDisplayedLevel
- */
-export function buildLineGrid(filterSlots: string[], levelMaxIncluded: number | null = null): Slot[] {
-    const [filterPath] = filterSlots;
-    if (!filterPath) return [];
-    const tokens = filterPath.split(' ');
-    const filterLevel = getSlotIdLevel(lastId(filterPath));
-    const filtered: Slot = lineDisplayedLevel(levelMaxIncluded, filterLevel) > filterLevel
-        ? { id: lastId(filterPath), path: filterPath, inner: childIds(filterLevel).map(id => ({ id, path: `${filterPath} ${id}`, inner: [] })) }
-        : { id: lastId(filterPath), path: filterPath, inner: [], closed: true };
-    const chain = tokens.slice(0, -1).reduceRight<Slot>(
-        (inner, id, i) => ({ id, path: tokens.slice(0, i + 1).join(' '), inner: [inner] }),
-        filtered);
-    return [chain];
+/** Clé du titre de ligne (cf. ROW_TITLES de level-label) par niveau et par famille. */
+const ROW_TITLE: Record<number, Record<LineFamily, string>> = {
+    1: { weekDays: 'mois', rollingDays: 'mois' },
+    2: { weekDays: 'semaine', rollingDays: 'semaine' },
+    3: { weekDays: 'weekDays', rollingDays: 'rollingDays' },
+    4: { weekDays: 'weekHours', rollingDays: 'rollingHours' },
+};
+
+const join = (...tokens: (string | null)[]): string => tokens.filter(Boolean).join(' ');
+
+export interface LineCellsConf {
+    levelMaxIncluded: number | null,
+    families?: LineFamily[],
 }
 
-/** Clé du titre de ligne (cf. ROW_TITLES de level-label) selon le niveau des cases affichées. */
-const ROW_TITLE_BY_LEVEL: Record<number, string> = { 1: 'mois', 2: 'semaine', 3: 'weekDays', 4: 'weekHours' };
+export interface LineCellsRow {
+    key: string,
+    /** Clé du libellé de ligne (cf. rowLabel). */
+    titleKey: string,
+    /** Chemin de la case de chaque colonne ; null = colonne vide sur cette ligne. */
+    paths: (string | null)[],
+}
+
+/** Cases affichées : lignes (une par famille) alignées sur les mêmes colonnes. */
+export interface LineCells {
+    columns: number,
+    rows: LineCellsRow[],
+}
+
+const NO_CELLS: LineCells = { columns: 0, rows: [] };
+
+/** Jour d'une colonne : le weekday et le jour glissant qui tombe ce jour-là (s'il y en a un). */
+interface DayColumn { weekday: string | null, rolling: string | null }
+
+/**
+ * Cases affichées par la vue ligne (cf. docs/line-view-spec.md) : les créneaux du niveau affiché et des familles
+ * cochées contenus dans le créneau filtré, vides compris. Aux niveaux jour et heure, une ligne par famille : un jour
+ * glissant est dans la colonne de son weekday, et n'est affiché que s'il tombe dans le créneau filtré. Une colonne
+ * vide sur toutes les lignes est retirée (famille rollingDays seule : today, tomorrow).
+ * @param filterSlots chemins du filtre créneau (currentFilter.slots) ; vide = aucune case
+ * @param conf levelMaxIncluded (niveau enregistré, cf. lineDisplayedLevel) et familles cochées
+ * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates)) ; null = aucun jour glissant situable
+ */
+export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null): LineCells {
+    const [filterPath] = filterSlots;
+    if (!filterPath) return NO_CELLS;
+    const tokens = filterPath.split(' ');
+    const filterLevel = getSlotIdLevel(lastId(filterPath));
+    const level = lineDisplayedLevel(conf.levelMaxIncluded, filterLevel);
+
+    if (level < DAY_LEVEL) {
+        const paths = level > filterLevel ? childIds(filterLevel).map(id => join(filterPath, id)) : [filterPath];
+        return { columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }] };
+    }
+
+    const dayIndex = tokens.findIndex(token => getSlotIdLevel(token) === DAY_LEVEL);
+    const weekPath = dayIndex >= 0 ? tokens.slice(0, dayIndex).join(' ') : filterPath;
+    const isCurrentWeek = weekPath === CURRENT_WEEK_PATH && currentWeekday !== null;
+    // Jour glissant qui tombe un weekday donné (week-end exclu, cf. getRollingDayColumnId) ; seulement en semaine courante.
+    const rollingAt = (weekday: string | null) => isCurrentWeek && weekday
+        ? ROLLING_IDS.find(id => getRollingDayColumnId(id, currentWeekday as string) === weekday) ?? null
+        : null;
+    const weekdayOf = (day: string) => WEEKDAY_IDS.includes(day) ? day
+        : isCurrentWeek ? getRollingDayColumnId(day, currentWeekday as string) : null;
+
+    const days: DayColumn[] = dayIndex < 0
+        ? WEEKDAY_IDS.map(weekday => ({ weekday, rolling: rollingAt(weekday) }))
+        : [(day => ({ weekday: weekdayOf(day), rolling: ROLLING_IDS.includes(day) ? day : rollingAt(weekdayOf(day)) }))(tokens[dayIndex])];
+    const hours: (string | null)[] = level < HOUR_LEVEL ? [null]
+        : filterLevel === HOUR_LEVEL ? [lastId(filterPath)] : HOUR_IDS;
+
+    const familyPaths = (family: LineFamily) => days.flatMap(day => hours.map(hour => {
+        const id = family === 'weekDays' ? day.weekday : day.rolling;
+        return id ? join(weekPath, id, hour) : null;
+    }));
+    const families = conf.families ?? LINE_FAMILIES;
+    const rows = LINE_FAMILIES
+        .filter(family => families.includes(family))
+        .map(family => ({ key: ROW_TITLE[level][family], titleKey: ROW_TITLE[level][family], paths: familyPaths(family) }))
+        .filter(row => row.paths.some(Boolean));
+    if (rows.length === 0) return NO_CELLS;
+
+    const keptColumns = rows[0].paths.map((_, i) => i).filter(i => rows.some(row => row.paths[i]));
+    return {
+        columns: keptColumns.length,
+        rows: rows.map(row => ({ ...row, paths: keptColumns.map(i => row.paths[i]) })),
+    };
+}
+
+/** Ajoute la chaîne de cases d'un chemin ; la case finale (affichée) est fermée. */
+function addPath(slots: Slot[], tokens: string[], parentPath = ''): Slot[] {
+    const [id, ...rest] = tokens;
+    const path = join(parentPath, id);
+    const found = slots.find(slot => slot.id === id);
+    const node: Slot = found ?? { id, path, inner: [] };
+    const updated: Slot = rest.length === 0
+        ? { ...node, inner: [], closed: true }
+        : { ...node, inner: addPath(node.inner, rest, path) };
+    return found ? slots.map(slot => slot === found ? updated : slot) : [...slots, updated];
+}
+
+/**
+ * Étape B : cases de la vue ligne, sans tâches. Chaînes de cases de la racine à chaque case affichée. Les cases
+ * affichées sont fermées (closed) : le placement n'y crée pas de case enfant, les tâches plus précises y remontent.
+ * La chaîne est nécessaire au placement (étape C) : une tâche y descend case par case.
+ */
+export function buildLineGrid(cells: LineCells): Slot[] {
+    return cells.rows
+        .flatMap(row => row.paths)
+        .filter((path): path is string => path !== null)
+        .reduce((slots, path) => addPath(slots, path.split(' ')), [] as Slot[]);
+}
 
 export interface LineCell {
     testId: string,
+    /** La case de la colonne, aucune pour une colonne vide sur cette ligne. */
     slots: Slot[],
 }
 
@@ -78,27 +177,23 @@ export interface LineLayout {
     rows: LineRow[],
 }
 
-function findSlot(slots: Slot[], path: string): Slot | undefined {
-    for (const slot of slots) {
-        if (slot.path === path) return slot;
-        const found = findSlot(slot.inner, path);
-        if (found) return found;
-    }
-    return undefined;
+function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string, Slot> {
+    slots.forEach(slot => { byPath.set(slot.path, slot); indexSlots(slot.inner, byPath); });
+    return byPath;
 }
 
-/**
- * Étape D : une ligne, une colonne par case affichée (les enfants du créneau filtré ; le créneau filtré lui-même
- * s'il n'en a pas, filtre au niveau heure).
- */
-export function layoutLine(grid: Slot[], filterSlots: string[]): LineLayout {
-    const [filterPath] = filterSlots;
-    const filtered = filterPath ? findSlot(grid, filterPath) : undefined;
-    if (!filtered) return { columns: 0, rows: [] };
-    const cells = filtered.inner.length > 0 ? filtered.inner : [filtered];
-    const titleKey = ROW_TITLE_BY_LEVEL[getSlotIdLevel(cells[0].id)];
+/** Étape D : les lignes des cases affichées, avec leurs cases de la grille placée (cf. placeTasks). */
+export function layoutLine(grid: Slot[], cells: LineCells): LineLayout {
+    const byPath = indexSlots(grid);
     return {
-        columns: cells.length,
-        rows: [{ key: 'line', titleKey, cells: cells.map(slot => ({ testId: `line-cell-${slot.id}`, slots: [slot] })) }],
+        columns: cells.columns,
+        rows: cells.rows.map(row => ({
+            key: row.key,
+            titleKey: row.titleKey,
+            cells: row.paths.map((path, i) => {
+                const slot = path ? byPath.get(path) : undefined;
+                return { testId: `line-${row.key}-${i}`, slots: slot ? [slot] : [] };
+            }),
+        })),
     };
 }

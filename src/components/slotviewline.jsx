@@ -2,7 +2,8 @@ import Slot from "./slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
-import { buildLineGrid, layoutLine } from "../data/line-view";
+import { buildLineGrid, layoutLine, lineCells } from "../data/line-view";
+import { getCurrentWeekdayId } from "../data/slot-date";
 import { rowLabel } from "./level-label";
 
 const NO_TASKS = [];
@@ -11,16 +12,19 @@ const NO_TASKS = [];
  * Vue ligne : rendu du pipeline A (normalizeTasks) → B (buildLineGrid) → C (placeTasks) → D (layoutLine),
  * cf. docs/vue-refactor.md et docs/line-view-spec.md. Le composant ne fait que la mise en forme des lignes calculées.
  * @param {tasks} tasks après filtrage
- * @param {conf} conf issue du store (levelMaxIncluded : niveau enregistré, ramené dans les niveaux proposés)
+ * @param {conf} conf issue du store (levelMaxIncluded : niveau enregistré, ramené dans les niveaux proposés ; families)
+ * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système
  * @param {string[]} filterSlots chemins du filtre créneau actif : la vue n'affiche que des créneaux qu'il contient
  */
-export default function SlotViewLine({ tasks, conf, filterSlots = [], dayEquivalence }) {
+export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], dayEquivalence }) {
     const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(filterSlots, conf?.levelMaxIncluded ?? null), normalized, dayEquivalence);
-    const { columns, rows } = layoutLine(grid, filterSlots);
+    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families }, getCurrentWeekdayId(snapDates));
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
+    const { columns, rows } = layoutLine(grid, cells);
 
-    // Étape 3 du plan (aucun filtre) hors périmètre : la vue ligne suit le filtre créneau.
-    if (rows.length === 0) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
+    // Aucun filtre (étape 3 de la spec) hors périmètre : la vue ligne suit le filtre créneau.
+    if (filterSlots.length === 0) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
+    if (rows.length === 0) return <div className="p-2">Aucun créneau à afficher pour les familles cochées.</div>;
 
     return (
         <DashedTable columns={columns}>

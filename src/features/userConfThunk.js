@@ -1,6 +1,6 @@
 import { setSlotViewFilterConf } from "./taskSlice";
 import { apiSlice } from './apiSlice';
-import { DEFAULT_CONF } from '../data/slot-view';
+import { DEFAULT_CONF, LINE_FAMILIES } from '../data/slot-view';
 
 export const VIEW_CONF_KEY = 'slotviewconf';
 
@@ -37,5 +37,8 @@ export const restoreViewConfThunk = (value) => async (dispatch) => {
   // un mergeToday non booléen est traité comme absent.
   const conf = { ...DEFAULT_CONF, ...saved };
   if (typeof conf.mergeToday !== 'boolean') conf.mergeToday = DEFAULT_CONF.mergeToday;
+  // Vue ligne : des familles absentes, vides ou inconnues sont traitées comme absentes (toutes cochées).
+  const families = Array.isArray(conf.families) ? conf.families.filter(family => LINE_FAMILIES.includes(family)) : [];
+  conf.families = families.length > 0 ? families : DEFAULT_CONF.families;
   dispatch(setSlotViewFilterConf({conf}));
 };
