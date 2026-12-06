@@ -18,7 +18,7 @@ const NO_TASKS = [];
  */
 export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], dayEquivalence }) {
     const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families }, getCurrentWeekdayId(snapDates));
+    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families }, getCurrentWeekdayId(snapDates), dayEquivalence);
     const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
     const { columns, rows } = layoutLine(grid, cells);
 

@@ -54,6 +54,14 @@ describe('SlotViewLine', () => {
         expect(paths()).toEqual(['this_month this_week today', 'this_month this_week tomorrow']);
     });
 
+    test('fusion today : today remplace mercredi sur la ligne weekDays, pas de ligne rollingDays', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }}
+            snapDates={SNAP_WED} dayEquivalence={{ today: 'mercredi', tomorrow: 'jeudi' }} />);
+        expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
+        expect(paths()).toEqual(['this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week today',
+            'this_month this_week tomorrow', 'this_month this_week vendredi']);
+    });
+
     test('aucune case pour les familles cochées : un message le dit', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month next_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);

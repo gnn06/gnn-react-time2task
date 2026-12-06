@@ -4,10 +4,10 @@
 //
 // Les cases affichées sont calculées une fois, en amont (lineCells) : la grille (B) et la mise en page (D) en dérivent.
 //
-// TEMPORAIRE (étape 3 du plan) : premier créneau filtré seul, fusion today non appliquée aux cases (étape 4 : avec la
-// fusion, une tâche du jour fusionné apparaît dans les deux cases weekday et today). Filtre multiple : étape 5.
+// TEMPORAIRE (étape 4 du plan) : premier créneau filtré seul ; filtre multiple à l'étape 5.
 import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
-import { CURRENT_WEEK_PATH, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
+import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
+import { DayEquivalence } from './view-tasks';
 
 export { LINE_FAMILIES };
 export type { LineFamily };
@@ -87,9 +87,13 @@ interface DayColumn { weekday: string | null, rolling: string | null }
  * vide sur toutes les lignes est retirée (famille rollingDays seule : today, tomorrow).
  * @param filterSlots chemins du filtre créneau (currentFilter.slots) ; vide = aucune case
  * @param conf levelMaxIncluded (niveau enregistré, cf. lineDisplayedLevel) et familles cochées
+ * Fusion today, les deux familles cochées : le jour glissant remplace son weekday équivalent, à sa place, sur la
+ * ligne weekDays (une seule case par jour fusionné). Une seule famille cochée : rien ne change, le placement (étape C)
+ * met les tâches du jour fusionné dans la case affichée.
  * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates)) ; null = aucun jour glissant situable
+ * @param dayEquivalence table de fusion today (cf. useDayEquivalence) ; vide = pas de fusion
  */
-export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null): LineCells {
+export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, dayEquivalence: DayEquivalence = {}): LineCells {
     const [filterPath] = filterSlots;
     if (!filterPath) return NO_CELLS;
     const tokens = filterPath.split(' ');
@@ -111,9 +115,15 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const weekdayOf = (day: string) => WEEKDAY_IDS.includes(day) ? day
         : isCurrentWeek ? getRollingDayColumnId(day, currentWeekday as string) : null;
 
-    const days: DayColumn[] = dayIndex < 0
+    const families = conf.families ?? LINE_FAMILIES;
+    const columnDays: DayColumn[] = dayIndex < 0
         ? WEEKDAY_IDS.map(weekday => ({ weekday, rolling: rollingAt(weekday) }))
         : [(day => ({ weekday: weekdayOf(day), rolling: ROLLING_IDS.includes(day) ? day : rollingAt(weekdayOf(day)) }))(tokens[dayIndex])];
+    // Fusion : les weekdays couverts par la table cèdent leur case au jour glissant (famille rollingDays conservée).
+    const fusedWeekdays = LINE_FAMILIES.every(family => families.includes(family))
+        ? daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays') : [];
+    const days = columnDays.map(day => day.rolling && day.weekday && fusedWeekdays.includes(day.weekday)
+        ? { weekday: day.rolling, rolling: null } : day);
     const hours: (string | null)[] = level < HOUR_LEVEL ? [null]
         : filterLevel === HOUR_LEVEL ? [lastId(filterPath)] : HOUR_IDS;
 
@@ -121,7 +131,6 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
         const id = family === 'weekDays' ? day.weekday : day.rolling;
         return id ? join(weekPath, id, hour) : null;
     }));
-    const families = conf.families ?? LINE_FAMILIES;
     const rows = LINE_FAMILIES
         .filter(family => families.includes(family))
         .map(family => ({ key: ROW_TITLE[level][family], titleKey: ROW_TITLE[level][family], paths: familyPaths(family) }))

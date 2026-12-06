@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import TargetIcon from '@mui/icons-material/AdsClick';
 
 import Slot from "../slot";
+import { useMenuHint } from "../../hooks/useMenuHint";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "../dashed-table";
 import { rowLabel } from "../level-label";
 
@@ -33,16 +34,6 @@ const CELLS = [
     { slot: slot('today'),    col: 3, rowKey: 'rollingDays', tasks: [task('t3', 'T3', 'this_month this_week today', 1),    task('t4', 'T4', 'this_month this_week today', 2)] },
     { slot: slot('tomorrow'), col: 4, rowKey: 'rollingDays', tasks: [task('t5', 'T5', 'this_month this_week tomorrow', 1), task('t6', 'T6', 'this_month this_week tomorrow', 2)] },
 ];
-
-// Infobulle masquée tant que le menu de son contrôle est ouvert (sinon elle recouvre les options).
-function useMenuHint() {
-    const [hover, setHover] = useState(false);
-    const [menuOpen, setMenuOpen] = useState(false);
-    return {
-        tooltip: { open: hover && !menuOpen, onOpen: () => setHover(true), onClose: () => setHover(false) },
-        select: { onOpen: () => setMenuOpen(true), onClose: () => setMenuOpen(false) },
-    };
-}
 
 function FamiliesSelect({ value, onChange, disabled, menuProps }) {
     const allChecked = value.length === FAMILIES.length;

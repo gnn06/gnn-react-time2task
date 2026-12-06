@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -208,6 +208,7 @@ describe('SlotPanel', () => {
         beforeEach(() => {
             setupMockApiCall();
             store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setFilterSlot('this_month this_week'));
         });
 
         it('fermé : « Familles : Toutes » ; ouvert : Toutes puis une case par famille, toutes cochées', async () => {
@@ -246,10 +247,63 @@ describe('SlotPanel', () => {
             expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['weekDays', 'rollingDays']);
         });
 
-        it('vue arbre : pas de menu Familles (étape 3, provisoire)', () => {
+        it('vue arbre : menu Familles présent mais grisé', () => {
             store.dispatch(setSlotViewFilterConfView({ view: 'tree' }));
             renderSlotPanel();
-            expect(screen.queryByLabelText('slot-families-select')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('slot-families-select')).toHaveAttribute('aria-disabled', 'true');
+        });
+    });
+
+    describe('barre de contrôles (étape 4)', () => {
+        const LABELS = ['slot-view-select', 'slot-level-max-select', 'slot-families-select', 'merge-today-switch'];
+        const position = (label) => screen.getByLabelText(label).compareDocumentPosition.bind(screen.getByLabelText(label));
+
+        it('ordre : Vue → Niveau → Familles → Fusion today, dans toutes les vues', () => {
+            renderSlotPanel();
+            LABELS.slice(1).forEach((label, i) =>
+                expect(position(LABELS[i])(screen.getByLabelText(label)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+        });
+
+        it('vue ligne, niveau jour : Familles et Fusion today actifs', () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setFilterSlot('this_month this_week'));
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-families-select')).not.toHaveAttribute('aria-disabled');
+            expect(screen.getByLabelText('merge-today-switch')).toBeEnabled();
+        });
+
+        it('vue ligne, niveau semaine : Familles et Fusion today grisés', () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setSlotViewFilterConfLevel({ level: 2 }));
+            store.dispatch(setFilterSlot('this_month this_week'));
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-families-select')).toHaveAttribute('aria-disabled', 'true');
+            expect(screen.getByLabelText('merge-today-switch')).toBeDisabled();
+        });
+
+        it('vue arbre : Fusion today reste actif', () => {
+            renderSlotPanel();
+            expect(screen.getByLabelText('merge-today-switch')).toBeEnabled();
+        });
+
+        it('info-bulle du menu Niveau : ne réapparaît pas après un choix dans le menu', async () => {
+            setupMockApiCall();
+            renderSlotPanel();
+            await userEvent.hover(screen.getByLabelText('slot-level-max-select'));
+            expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+            await userEvent.click(screen.getByLabelText('slot-level-max-select'));
+            await userEvent.click(screen.getByRole('option', { name: 'Week' }));
+            await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+            await new Promise(resolve => setTimeout(resolve, 300));
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        });
+
+        it('info-bulle du menu Niveau masquée tant que le menu est ouvert', async () => {
+            renderSlotPanel();
+            await userEvent.hover(screen.getByLabelText('slot-level-max-select'));
+            expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+            await userEvent.click(screen.getByLabelText('slot-level-max-select'));
+            await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
         });
     });
 

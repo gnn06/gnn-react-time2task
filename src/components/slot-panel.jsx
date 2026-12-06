@@ -11,9 +11,12 @@ import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
 import { DEFAULT_CONF } from "../data/slot-view";
 import { lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
 import { saveUserConfThunk } from "../features/userConfThunk";
+import { useMenuHint } from "../hooks/useMenuHint";
 
 const LEVEL_LABELS = { 1: "Month", 2: "Week", 3: "Day", 4: "Hour" };
 const ALL_LEVELS = [1, 2, 3, 4];
+const DAY_LEVEL = 3;
+const MERGE_TODAY_HINT = "Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)";
 
 export default function SlotPanel({tasks})  {
     const dispatch = useDispatch();
@@ -30,6 +33,18 @@ export default function SlotPanel({tasks})  {
     const levelValue = filterLevel !== null
         ? lineDisplayedLevel(conf.levelMaxIncluded, filterLevel)
         : (conf.levelMaxIncluded === null ? Object.keys(SLOTIDS_BY_LEVEL).length : conf.levelMaxIncluded);
+
+    // Un contrôle sans effet est grisé, jamais masqué, avec une info-bulle qui dit pourquoi (cf. docs/line-view-spec.md).
+    // Familles : vue ligne seule, au niveau jour ou heure. Fusion today : grisée en vue ligne aux niveaux semaine et mois.
+    const lineShowsDays = filterLevel !== null && levelValue >= DAY_LEVEL;
+    const familiesHint = conf.view !== "line" ? "Familles : sans effet en vue arbre et en vue liste"
+        : filterLevel === null ? "Familles : sans effet sans filtre créneau"
+        : !lineShowsDays ? "Familles : sans effet au niveau semaine ou mois (une seule famille)"
+        : "Familles de créneaux affichées";
+    const mergeTodayDisabled = filterLevel !== null && !lineShowsDays;
+    const mergeTodayHint = mergeTodayDisabled ? "Fusion today : sans effet au niveau semaine ou mois" : MERGE_TODAY_HINT;
+    const levelHint = useMenuHint();
+    const familiesMenuHint = useMenuHint();
 
     const onChangeLevelMax = (event) => {
         const level = event.target.value
@@ -73,23 +88,26 @@ export default function SlotPanel({tasks})  {
         <Paper sx={{padding:0.5, backgroundColor:'white', width: 'fit-content', ml:'auto', marginBottom: 0.75}}>
             <Stack direction="row" spacing={1}  >
                 { filterPaths?.length > 0 && <IconButton onClick={onClearPathFilter}><TargetIcon /> <Typography > Filtré</Typography> </IconButton>}
-                <Tooltip title="Choisir le niveau le plus profond inclus dans la vue."  placement="top">
-                    <Select size="small" value={levelValue} onChange={onChangeLevelMax} SelectDisplayProps={{ "aria-label":"slot-level-max-select"}}>
-                        {levelChoices.map(level => <MenuItem key={level} value={level}>{LEVEL_LABELS[level]}</MenuItem>)}
-                    </Select>
-                </Tooltip>
                 <Select size="small" value={conf.view} onChange={onViewChange} SelectDisplayProps={{ "aria-label":"slot-view-select"}}  >
                     <MenuItem value="tree" >Tree</MenuItem>
                     <MenuItem value="list" >List</MenuItem>
                     <MenuItem value="line" >Ligne</MenuItem>
                 </Select>
-                {/* TEMPORAIRE (étape 3) : menu affiché en vue ligne seule ; étape 4 : présent dans toutes les vues, grisé
-                    quand il est sans effet. */}
-                {conf.view === "line" && <FamiliesSelect value={conf.families ?? DEFAULT_CONF.families} onChange={onFamiliesChange} />}
-                <Tooltip title="Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)" placement="top">
-                    <FormControlLabel sx={{ mr: 0 }}
-                        control={<Switch size="small" checked={conf.mergeToday === true} onChange={onMergeTodayChange} slotProps={{ input: { "aria-label": "merge-today-switch" } }} />}
-                        label={<Typography variant="body2">Fusion today</Typography>} />
+                <Tooltip title="Choisir le niveau le plus profond inclus dans la vue."  placement="top" {...levelHint.tooltip}>
+                    <Select size="small" value={levelValue} onChange={onChangeLevelMax} {...levelHint.select} SelectDisplayProps={{ "aria-label":"slot-level-max-select"}}>
+                        {levelChoices.map(level => <MenuItem key={level} value={level}>{LEVEL_LABELS[level]}</MenuItem>)}
+                    </Select>
+                </Tooltip>
+                <Tooltip title={familiesHint} placement="top" {...familiesMenuHint.tooltip}>
+                    <span><FamiliesSelect value={conf.families ?? DEFAULT_CONF.families} onChange={onFamiliesChange}
+                        disabled={!lineShowsDays} menuProps={familiesMenuHint.select} /></span>
+                </Tooltip>
+                <Tooltip title={mergeTodayHint} placement="top">
+                    <span>
+                        <FormControlLabel sx={{ mr: 0 }} disabled={mergeTodayDisabled}
+                            control={<Switch size="small" checked={conf.mergeToday === true} onChange={onMergeTodayChange} slotProps={{ input: { "aria-label": "merge-today-switch" } }} />}
+                            label={<Typography variant="body2" sx={mergeTodayDisabled ? { color: 'text.disabled' } : undefined}>Fusion today</Typography>} />
+                    </span>
                 </Tooltip>
             </Stack>
         </Paper>    
