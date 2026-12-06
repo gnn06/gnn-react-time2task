@@ -65,6 +65,7 @@ export default function SlotPanel({tasks})  {
                 <Select size="small" value={conf.view} onChange={onViewChange} SelectDisplayProps={{ "aria-label":"slot-view-select"}}  >
                     <MenuItem value="tree" >Tree</MenuItem>
                     <MenuItem value="list" >List</MenuItem>
+                    <MenuItem value="line" >Ligne</MenuItem>
                 </Select>
                 <Tooltip title="Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)" placement="top">
                     <FormControlLabel sx={{ mr: 0 }}

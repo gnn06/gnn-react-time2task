@@ -10,7 +10,7 @@ export interface SlotViewConf {
     levelMaxIncluded: number | null,
     remove: string[],
     collapse: string[],
-    view: "tree" | "list",
+    view: "tree" | "list" | "line",
     mergeToday?: boolean
 }
 
