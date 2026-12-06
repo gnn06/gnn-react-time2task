@@ -1,0 +1,153 @@
+# Spécifications fonctionnelles — Vue ligne (étape 1 : filtrage)
+
+La **vue ligne** est une troisième disposition des tâches, à côté du mode arbre et du mode liste
+(`docs/slot-view-spec.md`). Elle **suit le filtre créneau** : elle n'affiche que les créneaux contenus
+dans le créneau filtré, au niveau et dans les familles choisis.
+
+Elle ne change rien au **placement** des tâches. Les tâches vont dans les créneaux affichés selon les
+mêmes règles que les deux autres vues (remontée, fusion today, tâche multiple). La seule question
+propre à la vue ligne est : **quels créneaux affiche-t-on ?**
+
+> Étape 1 = le cas filtré. Les étapes suivantes et les points reportés sont listés en fin de document
+> (Hors périmètre) et dans `docs/line-view.todo.md`.
+>
+> Maquettes : tableau Whimsical « Vue ligne — idéation ». Mock React : `src/components/_stories_/test-line-view.jsx`
+> (`#/test/lineview`).
+
+---
+
+## Vocabulaire
+
+- **Créneau filtré** : le créneau du filtre courant (`currentFilter.slots`).
+- **Niveau du filtre** : le niveau du créneau filtré (1 = mois, 2 = semaine, 3 = jour, 4 = heure).
+  `this_month` → 1, `this_week` → 2, `mercredi` → 3, `matin` → 4.
+- **Niveau affiché** : le niveau des créneaux montrés en colonnes. Il est réglé par le menu Niveau
+  (`levelMaxIncluded`), commun aux trois vues.
+- **Famille** : à un niveau donné, un ensemble de créneaux de même nature (cf. `docs/slot-model-spec.md`).
+  Au niveau jour : **`weekDays`** (`lundi`…`vendredi`, *relatifParent*) et **`rollingDays`** (`today`,
+  `tomorrow`, *relatifPresent*). Au niveau heure : les heures (`matin`, `aprem`) de chaque famille de jour.
+- **Créneau affiché** : une case de la vue. Une case est affichée même vide.
+
+---
+
+## Table de loi
+
+### Créneaux affichés
+
+- La vue n'affiche que des créneaux contenus dans le créneau filtré.
+- Elle affiche **tous** les créneaux du niveau affiché et des familles cochées qui sont contenus dans le
+  créneau filtré, vides compris.
+- Un créneau d'une famille non cochée n'est pas affiché. Une tâche placée seulement dans ces créneaux
+  n'est visible nulle part (le fallback est reporté).
+- Un jour glissant n'est affiché que s'il tombe dans le créneau filtré : filtre `mercredi` + famille
+  `rollingDays` → `today` n'est affiché que si today stocké = mercredi.
+- L'ordre des colonnes suit l'ordre chronologique du niveau (`lundi` → `vendredi`, `matin` → `aprem`,
+  `this_week` → `next_week` → …).
+
+### Niveau affiché
+
+- Le niveau affiché est soit le niveau du filtre, soit le niveau juste en dessous.
+- La valeur enregistrée (`levelMaxIncluded`) est ramenée dans cette plage **à l'affichage**, sans
+  réécriture de la conf : revenir en arbre ou en liste retrouve le réglage d'avant.
+- `levelMaxIncluded = null` (« tous les niveaux ») donne le niveau juste en dessous du filtre.
+- Filtre au niveau heure : seul le niveau Hour est possible (pas de niveau inférieur).
+- Les tâches plus précises que le niveau affiché remontent dans la case de leur ancêtre affiché
+  (même règle que le niveau max des autres vues).
+
+### Familles
+
+- Le choix des familles porte sur le niveau jour. Au niveau heure, il choisit les jours parents des heures
+  affichées (`mercredi · matin`, `today · matin`…).
+- Au moins une famille reste cochée.
+- Par défaut, toutes les familles sont cochées.
+
+### Fusion today
+
+- La vue utilise l'interrupteur Fusion today commun aux trois vues (`mergeToday`) et la même table
+  d'équivalence (`docs/fusion-today.md`).
+- Avec la fusion, les deux familles cochées : le jour glissant **remplace** son weekday équivalent, à sa
+  place (`lundi`, `mardi`, `today`, `tomorrow`, `vendredi`).
+- Avec la fusion, au niveau heure : les heures du jour fusionné ne sont affichées qu'une fois (`matin`,
+  `aprem`).
+- Sans la fusion, les deux familles cochées : chaque famille a sa ligne, et un jour glissant est affiché
+  dans la colonne de son weekday équivalent, sur la ligne `rollingDays`.
+
+### Disposition
+
+- Les cases sont dans la même enveloppe que les vues arbre et liste (`DashedTable`) : en-tête « Créneau »,
+  une ligne par famille, titre de ligne partagé (`rowLabel` : `weekDays`, `rollingDays`, `semaine`…).
+- Une seule famille au niveau affiché (semaine, mois) : une seule ligne.
+
+### Barre de contrôles (mutualisée)
+
+- Une seule barre pour les trois vues, dans cet ordre : **Filtré → Vue → Niveau → Familles → Fusion today**.
+  L'ordre Vue → Niveau s'applique aussi aux vues arbre et liste (inversé par rapport à aujourd'hui).
+- Le menu Vue propose **Tree / List / Ligne**.
+- En vue ligne, le menu Niveau ne propose que les deux niveaux possibles. En arbre et en liste, il garde
+  ses quatre choix.
+- Le menu **Familles** est une liste déroulante à cases à cocher :
+  - une case maîtresse **Toutes** en tête, cochée si toutes le sont, à moitié cochée si une partie
+    seulement ; un clic dessus coche tout ;
+  - une case par famille, avec un libellé compréhensible : « Jours de la semaine (lun→ven) », « Jours
+    glissants (today, tomorrow) » ;
+  - menu fermé : « Familles : Toutes », ou le nom de la famille cochée ;
+  - décocher la dernière famille cochée est refusé.
+- **Un contrôle sans effet est grisé**, jamais masqué, avec une info-bulle qui explique pourquoi :
+  - Familles : grisé si le niveau affiché a moins de deux familles (semaine, mois) ;
+  - Fusion today : grisé si le niveau affiché est semaine ou mois.
+- Une info-bulle est masquée tant que le menu de son contrôle est ouvert (sinon elle recouvre les options).
+
+### Écart connu
+
+- Le filtre générique « tâche imprécise » (`isImprecise`, `src/data/task.js`) lit aussi
+  `levelMaxIncluded`. Il lit la **valeur enregistrée**, pas le niveau affiché en vue ligne : changer de
+  niveau en vue ligne ne change pas ce filtre au-delà de ce que fait déjà le menu Niveau. À harmoniser
+  si le besoin apparaît.
+
+---
+
+## Exemples
+
+Today stocké = mercredi (→ tomorrow = jeudi).
+
+| Filtre | Niveau | Familles | Fusion | Créneaux affichés |
+|---|---|---|---|---|
+| `this_week` | Week | — | — | `this_week` (une ligne `semaine`) |
+| `this_week` | Day | weekDays | non | `lundi` … `vendredi` |
+| `this_week` | Day | weekDays + rollingDays | non | ligne weekDays : `lundi` … `vendredi` ; ligne rollingDays : `today` (colonne mercredi), `tomorrow` (colonne jeudi) |
+| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `vendredi` |
+| `this_week` | Day | rollingDays | — | `today`, `tomorrow` |
+| `mercredi` | Day | weekDays | — | `mercredi` |
+| `mercredi` | Day | weekDays + rollingDays | non | `mercredi`, `today` |
+| `mercredi` | Hour | weekDays + rollingDays | non | `mercredi · matin`, `mercredi · aprem`, `today · matin`, `today · aprem` |
+| `mercredi` | Hour | weekDays + rollingDays | oui | `matin`, `aprem` |
+| `this_month` | Week | — | — | `this_week`, `next_week`, `following_week` (vides compris) |
+
+---
+
+## Questions ouvertes
+
+1. **Filtre à plusieurs créneaux** (`currentFilter.slots` est une liste) : union des créneaux de chaque
+   filtre ? Et si les créneaux filtrés sont de niveaux différents ?
+2. **Famille `rollingDays` seule** : l'idéation parlait de « fusion implicite » (les tâches de `mercredi`
+   dans `today`). La spec ci-dessus suit l'interrupteur Fusion today, sans fusion implicite. À confirmer.
+3. **Mémorisation des familles** : enregistrées dans la conf utilisateur (`slotViewFilterConf`, comme
+   Niveau et Vue) ou réinitialisées à chaque session ?
+4. **Menu Familles en vue arbre et liste** : il n'y a pas d'effet. Grisé (règle « sans effet → grisé »)
+   ou absent de la barre pour ces vues ?
+5. **Semaines affichées sous `this_month`** : `this_week`, `next_week`, `following_week` seulement (les
+   identifiants existants), ou toutes les semaines du mois ?
+
+---
+
+## Hors périmètre (étape 1)
+
+- **Étape 2** : « voir au-dessus » (les tâches posées sur un créneau parent du filtre).
+- **Étape 3** : aucun filtre créneau actif.
+- **Largeur de la grille**, **fallback** (tâche sans case), **week-end** : cf. `docs/line-view.todo.md`.
+
+---
+
+## Historique
+
+- **06/12/2026** — première version (étape 1), issue de l'idéation, des wireframes et du mock.
