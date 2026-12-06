@@ -42,7 +42,11 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Un jour glissant n'est affiché que s'il tombe dans le créneau filtré : filtre `mercredi` + famille
   `rollingDays` → `today` n'est affiché que si today stocké = mercredi.
 - L'ordre des colonnes suit l'ordre chronologique du niveau (`lundi` → `vendredi`, `matin` → `aprem`,
-  `this_week` → `next_week` → …).
+  `this_week` → `next_week` → `following_week`).
+- Filtre à plusieurs créneaux (`currentFilter.slots` est une liste) : **hypothèse**, ils sont tous du même
+  niveau. La vue affiche l'union des créneaux de chacun, dans l'ordre chronologique.
+- Niveau semaine : seuls les trois identifiants existants sont affichés (`this_week`, `next_week`,
+  `following_week`), vides compris.
 
 ### Niveau affiché
 
@@ -60,11 +64,15 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   affichées (`mercredi · matin`, `today · matin`…).
 - Au moins une famille reste cochée.
 - Par défaut, toutes les familles sont cochées.
+- Le choix des familles est enregistré dans la conf utilisateur, comme le niveau (`slotViewFilterConf`,
+  sauvegardé par `saveUserConfThunk`).
 
 ### Fusion today
 
 - La vue utilise l'interrupteur Fusion today commun aux trois vues (`mergeToday`) et la même table
   d'équivalence (`docs/fusion-today.md`).
+- Pas de fusion implicite : cocher la seule famille `rollingDays` ne fusionne rien. Seul l'interrupteur
+  décide de la fusion.
 - Avec la fusion, les deux familles cochées : le jour glissant **remplace** son weekday équivalent, à sa
   place (`lundi`, `mardi`, `today`, `tomorrow`, `vendredi`).
 - Avec la fusion, au niveau heure : les heures du jour fusionné ne sont affichées qu'une fois (`matin`,
@@ -93,7 +101,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   - menu fermé : « Familles : Toutes », ou le nom de la famille cochée ;
   - décocher la dernière famille cochée est refusé.
 - **Un contrôle sans effet est grisé**, jamais masqué, avec une info-bulle qui explique pourquoi :
-  - Familles : grisé si le niveau affiché a moins de deux familles (semaine, mois) ;
+  - Familles : grisé en vue arbre et en vue liste, et en vue ligne si le niveau affiché a moins de deux
+    familles (semaine, mois) ;
   - Fusion today : grisé si le niveau affiché est semaine ou mois.
 - Une info-bulle est masquée tant que le menu de son contrôle est ouvert (sinon elle recouvre les options).
 
@@ -125,29 +134,18 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 ---
 
-## Questions ouvertes
-
-1. **Filtre à plusieurs créneaux** (`currentFilter.slots` est une liste) : union des créneaux de chaque
-   filtre ? Et si les créneaux filtrés sont de niveaux différents ?
-2. **Famille `rollingDays` seule** : l'idéation parlait de « fusion implicite » (les tâches de `mercredi`
-   dans `today`). La spec ci-dessus suit l'interrupteur Fusion today, sans fusion implicite. À confirmer.
-3. **Mémorisation des familles** : enregistrées dans la conf utilisateur (`slotViewFilterConf`, comme
-   Niveau et Vue) ou réinitialisées à chaque session ?
-4. **Menu Familles en vue arbre et liste** : il n'y a pas d'effet. Grisé (règle « sans effet → grisé »)
-   ou absent de la barre pour ces vues ?
-5. **Semaines affichées sous `this_month`** : `this_week`, `next_week`, `following_week` seulement (les
-   identifiants existants), ou toutes les semaines du mois ?
-
----
-
 ## Hors périmètre (étape 1)
 
 - **Étape 2** : « voir au-dessus » (les tâches posées sur un créneau parent du filtre).
 - **Étape 3** : aucun filtre créneau actif.
-- **Largeur de la grille**, **fallback** (tâche sans case), **week-end** : cf. `docs/line-view.todo.md`.
+- **Largeur de la grille**, **fallback** (tâche sans case), **week-end**, **filtre à créneaux de niveaux
+  différents**, **semaines au-delà de `following_week`** : cf. `docs/line-view.todo.md`.
 
 ---
 
 ## Historique
 
 - **06/12/2026** — première version (étape 1), issue de l'idéation, des wireframes et du mock.
+- **06/12/2026** — questions tranchées : filtre multiple supposé de même niveau, pas de fusion implicite,
+  familles enregistrées comme le niveau, menu Familles grisé en arbre et en liste, niveau semaine limité aux
+  trois identifiants existants.

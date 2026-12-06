@@ -21,6 +21,19 @@ Points identifiés pendant l'idéation et le mock (`src/components/_stories_/tes
 - **Besoin** : une zone qui reçoit ces tâches.
 - **À décider** : la place de cette zone, son libellé, et quelles tâches y vont exactement.
 
+## Semaines au-delà de `following_week`
+
+- **Constat** : le niveau semaine n'affiche que les trois identifiants existants (`this_week`,
+  `next_week`, `following_week`). Les semaines suivantes d'un mois (« following + 1 ») n'ont pas
+  d'identifiant.
+- **À étudier** : comment les représenter (nouvel identifiant, `this_week + n`, famille « semaine N du
+  mois » prévue dans `docs/slot-model-spec.md`).
+
+## Filtre à créneaux de niveaux différents
+
+- **Constat** : l'étape 1 suppose que les créneaux d'un filtre multiple sont tous du même niveau.
+- **À étudier** : le niveau à retenir et les créneaux à afficher quand ce n'est pas le cas.
+
 ## Week-end
 
 - **Constat** : quand today tombe un samedi ou un dimanche, il n'a pas d'équivalent dans lundi…vendredi.
