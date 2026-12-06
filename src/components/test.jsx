@@ -8,6 +8,7 @@ function Test() {
     <div><Link href="#/test/slotselect" rel="noopener">slot select</Link></div>
     <div><Link href="#/test/slotpickerbutton" rel="noopener">slot picker button</Link></div>
     <div><Link href="#/test/dndtwo" rel="noopener">dnd two compo</Link></div>
+    <div><Link href="#/test/lineview" rel="noopener">vue ligne (mock)</Link></div>
   </>;
 }
 
