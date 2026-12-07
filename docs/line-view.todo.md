@@ -68,18 +68,6 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **À décider** : la solution (largeur pleine, défilement horizontal, cartes compactes, largeur minimale par
   colonne…).
 
-## Fallback : zone « Autres créneaux »
-
-Spécifié le 07/12/2026 (`docs/line-view-spec.md`, section « Autres créneaux ») : variante « attrape-tout »,
-toujours affichée, en bas. **Développé le 07/12/2026** (zone, puis créneau de chaque tâche dans la zone).
-
-- Le retour *(retour à l'usage)* « le fallback pourrait gérer les tâches imprécises du dessus » est couvert
-  pour les tâches posées sur le créneau filtré lui-même ; celles posées au-dessus du filtre relèvent de
-  l'étape 2 de la spec.
-
-- Décidé le 07/12/2026 : quand aucune case ne correspond aux familles cochées, le tableau est réduit à la
-  seule zone (le message « Aucun créneau à afficher pour les familles cochées » disparaît).
-
 ## Semaines au-delà de `following_week`
 
 - **Constat** : le niveau semaine n'affiche que les trois identifiants existants (`this_week`,
@@ -95,4 +83,9 @@ toujours affichée, en bas. **Développé le 07/12/2026** (zone, puis créneau d
 - **À étudier** : ce qui s'affiche au niveau Day avec la famille `rollingDays`, ce que devient la
   fusion, et le lien avec le fallback.
 
+# Historique
 
+- Fallback zone « Autres créneaux », le 07/12/2026, pour visualiser les taches imprécises de la semaine.
+
+
+# Hst
