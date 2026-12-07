@@ -93,7 +93,4 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **À étudier** : ce qui s'affiche au niveau Day avec la famille `rollingDays`, ce que devient la
   fusion, et le lien avec le fallback.
 
-## Autre retour à l'usage
 
-- Commentaire de la page Notion : « Avoir today, tomorrow et les tâches de la semaine sans jour. Une vue
-  vers le bas et une autre vers le haut est bizarre. »
