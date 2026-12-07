@@ -46,7 +46,7 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                         {others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'}
                     </div>
                     {/* Pas de réordonnancement dans la zone : ses tâches viennent de créneaux différents. */}
-                    {others.tasks.slice().sort(taskCompareOrder).map(task => <TaskInSlot key={task.id} task={task} />)}
+                    {others.tasks.slice().sort(taskCompareOrder).map(task => <TaskInSlot key={task.id} task={task} showSlotExpr />)}
                 </div>
             </DashedCell>
         </DashedTable>

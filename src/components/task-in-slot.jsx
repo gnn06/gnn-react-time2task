@@ -21,7 +21,11 @@ import { STATUS_LST } from "./task-status";
 import IconButtonLink from "./icon-button-link";
 import { useDayEquivalence } from "../hooks/useDayEquivalence";
 
-export default function TaskInSlot({task, isImprecise = false}) {
+/**
+ * @param showSlotExpr affiche l'expression de créneau de la tâche (zone « Autres créneaux » de la vue ligne : on y
+ *   voit pourquoi la tâche n'a pas de case)
+ */
+export default function TaskInSlot({task, isImprecise = false, showSlotExpr = false}) {
 
     const { data } = useGetActivitiesQuery()
     const [ updateTask ] = useUpdateTaskMutation()
@@ -72,6 +76,7 @@ export default function TaskInSlot({task, isImprecise = false}) {
                 { otherSlots.length > 0 && <Tooltip title={`aussi sur : ${otherSlots.join(', ')}`}><AltRouteIcon data-testid="other-slots-icon" role="img" aria-hidden={false} sx={{ fontSize: 18, color: activityTextColor, opacity: 0.6 }} /></Tooltip> }
                 <FavoriteToggle favorite={task.favorite} onToggle={onToggleFavorite} size={24} color={activityTextColor} />
             </div>
+            { showSlotExpr && <div data-testid="task-slot-expr" className="text-xs opacity-75">{effectiveTask.slotExpr}</div> }
             <div className="italic">{task.nextAction} </div>
             <div className="flex flex-row items-center"  >
                 <div className="grow">

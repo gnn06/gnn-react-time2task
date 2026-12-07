@@ -10,7 +10,7 @@ vi.mock('./slot', () => ({
 }));
 
 vi.mock('./task-in-slot', () => ({
-    default: ({ task }) => <span data-testid="other-task">{task.id}</span>
+    default: ({ task, showSlotExpr }) => <span data-testid="other-task" data-show-slot-expr={String(!!showSlotExpr)}>{task.id}</span>
 }));
 
 import SlotViewLine from './slotviewline';
@@ -79,6 +79,7 @@ describe('SlotViewLine', () => {
         const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }];
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
         expect(screen.getByTestId('line-others')).toHaveTextContent('t1');
+        expect(screen.getByTestId('other-task')).toHaveAttribute('data-show-slot-expr', 'true');
     });
 
     test('aucune case pour les familles cochées : tableau réduit à la zone, qui reçoit les tâches', () => {

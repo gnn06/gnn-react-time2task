@@ -71,7 +71,7 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 ## Fallback : zone « Autres créneaux »
 
 Spécifié le 07/12/2026 (`docs/line-view-spec.md`, section « Autres créneaux ») : variante « attrape-tout »,
-toujours affichée, en bas. Reste à développer.
+toujours affichée, en bas. **Développé le 07/12/2026** (zone, puis créneau de chaque tâche dans la zone).
 
 - Le retour *(retour à l'usage)* « le fallback pourrait gérer les tâches imprécises du dessus » est couvert
   pour les tâches posées sur le créneau filtré lui-même ; celles posées au-dessus du filtre relèvent de
