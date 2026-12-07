@@ -72,7 +72,7 @@ describe('SlotViewLine', () => {
         const zone = screen.getByTestId('line-others');
         expect(zone).toHaveTextContent('Tâches de this_week sans case affichée');
         expect(screen.getByText('Autres créneaux')).toBeInTheDocument();
-        expect(screen.getAllByTestId(/^line-/).at(-1)).toBe(zone);
+        expect(screen.getAllByTestId(/^line-(\w+-\d+|others)$/).at(-1)).toBe(zone);
     });
 
     test('zone « Autres créneaux » : reçoit la tâche posée sur le créneau filtré', () => {
@@ -80,6 +80,12 @@ describe('SlotViewLine', () => {
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
         expect(screen.getByTestId('line-others')).toHaveTextContent('t1');
         expect(screen.getByTestId('other-task')).toHaveAttribute('data-show-slot-expr', 'true');
+    });
+
+    test('zone « Autres créneaux » : tâches sur une grille alignée sur les colonnes du tableau', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }, { id: 't2', slotExpr: 'this_month this_week' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        expect(screen.getByTestId('line-others-tasks').style.gridTemplateColumns).toBe('repeat(5, minmax(0, 1fr))');
     });
 
     test('aucune case pour les familles cochées : tableau réduit à la zone, qui reçoit les tâches', () => {

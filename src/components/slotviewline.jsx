@@ -45,8 +45,12 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                     <div className="italic text-sm">
                         {others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'}
                     </div>
-                    {/* Pas de réordonnancement dans la zone : ses tâches viennent de créneaux différents. */}
-                    {others.tasks.slice().sort(taskCompareOrder).map(task => <TaskInSlot key={task.id} task={task} showSlotExpr />)}
+                    {/* Pas de réordonnancement dans la zone : ses tâches viennent de créneaux différents. Cartes sur une grille
+                        alignée sur les colonnes du tableau (une carte = largeur d'une colonne), retour à la ligne. */}
+                    <div data-testid="line-others-tasks" className="grid gap-x-2"
+                        style={{ gridTemplateColumns: `repeat(${Math.max(columns, 1)}, minmax(0, 1fr))` }}>
+                        {others.tasks.slice().sort(taskCompareOrder).map(task => <TaskInSlot key={task.id} task={task} showSlotExpr />)}
+                    </div>
                 </div>
             </DashedCell>
         </DashedTable>
