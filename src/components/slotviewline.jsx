@@ -40,18 +40,18 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                     </DashedCell>),
             ])}
             <DashedRowHeader>{rowLabel('autres')}</DashedRowHeader>
-            <DashedCell style={span} data-testid="line-others">
-                <div className="rounded p-1 bg-gray-200">
-                    <div className="italic text-sm">
-                        {others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'}
-                    </div>
-                    {/* Pas de réordonnancement dans la zone : ses tâches viennent de créneaux différents. Cartes sur une grille
-                        alignée sur les colonnes du tableau (une carte = largeur d'une colonne), retour à la ligne. */}
-                    <div data-testid="line-others-tasks" className="grid gap-x-2"
-                        style={{ gridTemplateColumns: `repeat(${Math.max(columns, 1)}, minmax(0, 1fr))` }}>
-                        {others.tasks.slice().sort(taskCompareOrder).map(task => <TaskInSlot key={task.id} task={task} showSlotExpr />)}
-                    </div>
+            {/* Sous-grille : la zone reprend les colonnes du tableau, une carte par colonne avec la même marge qu'une
+                cellule (px-2), retour à la ligne. Pas de réordonnancement : ses tâches viennent de créneaux différents. */}
+            <DashedCell style={{ ...span, display: 'grid', gridTemplateColumns: 'subgrid', padding: 0 }}
+                className="bg-gray-200" data-testid="line-others">
+                <div className="italic text-sm px-2 pt-2" style={{ gridColumn: '1 / -1' }}>
+                    {others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'}
                 </div>
+                {others.tasks.slice().sort(taskCompareOrder).map(task =>
+                    <div key={task.id} className="px-2" data-testid="line-others-task">
+                        {/* Même encombrement qu'une case : marge droite mr-1 du Slot, bordure de 1 px des cellules. */}
+                        <div className="mr-1" style={{ borderRight: '1px solid transparent' }}><TaskInSlot task={task} showSlotExpr /></div>
+                    </div>)}
             </DashedCell>
         </DashedTable>
     );

@@ -85,7 +85,11 @@ describe('SlotViewLine', () => {
     test('zone « Autres créneaux » : tâches sur une grille alignée sur les colonnes du tableau', () => {
         const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }, { id: 't2', slotExpr: 'this_month this_week' }];
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
-        expect(screen.getByTestId('line-others-tasks').style.gridTemplateColumns).toBe('repeat(5, minmax(0, 1fr))');
+        // Sous-grille : la zone reprend les colonnes du tableau (même largeur exacte que les cases weekDays).
+        const zone = screen.getByTestId('line-others');
+        expect(zone.style.gridColumn).toBe('span 5');
+        expect(zone.style.gridTemplateColumns).toBe('subgrid');
+        expect(screen.getAllByTestId('line-others-task')).toHaveLength(2);
     });
 
     test('aucune case pour les familles cochées : tableau réduit à la zone, qui reçoit les tâches', () => {
