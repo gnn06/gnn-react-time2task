@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { isSlotEqual, isSlotEqualOrInclude, isSlotNested, slotCompare, slotExprAdd, slotExprRemoveContaining } from "./slot-expr.js";
+import { isSlotEqual, isSlotEqualOrInclude, isSlotNested, slotCompare, slotExprAdd, slotExprRemoveContaining, slotPathComplete } from "./slot-expr.js";
 import { slotHasImpreciseIcon } from "./slot-view";
 
 vi.useFakeTimers()
@@ -259,5 +259,18 @@ describe('slotExprRemoveContaining — affiner remplace, à l\'enregistrement (c
 
     test('expression absente : inchangée', () => {
         expect(slotExprRemoveContaining(undefined)).toBeUndefined();
+    });
+});
+
+describe('slotPathComplete — chemin localisé (complété par ses parents)', () => {
+    test.each([
+        ['today', 'this_month this_week today'],
+        ['tomorrow', 'this_month this_week tomorrow'],
+        ['this_week mercredi', 'this_month this_week mercredi'],
+        ['next_week', 'this_month next_week'],
+        ['this_month this_week', 'this_month this_week'],
+        ['this_month this_week mercredi matin', 'this_month this_week mercredi matin'],
+    ])('%s → %s', (path, expected) => {
+        expect(slotPathComplete(path)).toBe(expected);
     });
 });

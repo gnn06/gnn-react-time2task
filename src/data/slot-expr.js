@@ -1,8 +1,22 @@
 import { Parser } from './parser'
-import { branchComplete, isBranchRepeat1, isBranchRepeat2, isBranchSimple, isBranchUnique, isBranchMulti, branchToExpr, branchApplyDayEquivalence } from './slot-branch'
+import { branchComplete, isBranchRepeat1, isBranchRepeat2, isBranchSimple, isBranchUnique, isBranchMulti, branchToExpr, branchApplyDayEquivalence, getBranchHash } from './slot-branch'
+import { IDizer } from '../utils/stringUtil'
 import { branchCompare, branchRemoveContaining, isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++'
 import { SlotPath } from './slot-path'
 import { branchToTree, treeAdd, treetoBranch } from './tree'
+
+/**
+ * Chemin localisé d'un créneau simple : complété par ses parents (`today` → `this_month this_week today`,
+ * `next_week` → `this_month next_week`). null si l'expression n'est pas un chemin simple (multi, invalide).
+ * @param {string} slotExpr
+ * @returns {string | null}
+ */
+export function slotPathComplete(slotExpr) {
+    const branch = parser.parse(slotExpr)
+    if (branch === undefined) return null
+    const hash = getBranchHash(branchComplete(branch))
+    return hash ? IDizer(hash).join(' ') : null
+}
 
 /* check if only branch and no multi, used in filter */
 export function isSlotSimple(slotExpr) {

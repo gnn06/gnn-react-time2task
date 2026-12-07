@@ -337,3 +337,25 @@ describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune 
         expect(run([]).layout.others).toBeNull();
     });
 });
+
+describe('filtre sous forme courte (sélecteur avec fusion : « today »)', () => {
+    const fused = { currentWeekday: 'lundi', dayEquivalence: { today: 'lundi', tomorrow: 'mardi' } };
+
+    test('fusion, filtre « today » : chaque tâche dans sa case, rien dans la zone (bug du doublon)', () => {
+        const tasks = [{ id: 'a', slotExpr: 'this_week lundi' }, { id: 'b', slotExpr: 'today' }];
+        const { layout, tasksByPath } = run(['today'], tasks, 3, fused);
+        expect(rowsOf(layout)).toEqual({ weekDays: [`${W} today`] });
+        expect(tasksByPath.get(`${W} today`).map(t => t.id)).toEqual(['a', 'b']);
+        expect(layout.others.tasks).toEqual([]);
+    });
+
+    test('sans fusion, filtre « mercredi » : mêmes cases que le chemin complet', () => {
+        const short = run(['mercredi'], [], 3, { currentWeekday: 'mercredi' }).layout;
+        const full = run([`${W} mercredi`], [], 3, { currentWeekday: 'mercredi' }).layout;
+        expect(rowsOf(short)).toEqual(rowsOf(full));
+    });
+
+    test('libellé de la zone : le créneau filtré tel qu\'il est', () => {
+        expect(run(['today'], [], 3, fused).layout.others.filterSlotId).toBe('today');
+    });
+});

@@ -8,6 +8,7 @@
 import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
 import { DayEquivalence } from './view-tasks';
+import { slotPathComplete } from './slot-expr';
 
 export { LINE_FAMILIES };
 export type { LineFamily };
@@ -94,7 +95,10 @@ interface DayColumn { weekday: string | null, rolling: string | null }
  * @param dayEquivalence table de fusion today (cf. useDayEquivalence) ; vide = pas de fusion
  */
 export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, dayEquivalence: DayEquivalence = {}): LineCells {
-    const [filterPath] = filterSlots;
+    // Le filtre peut être enregistré sous forme courte (`today` : sélecteur avec la fusion today). Les cases et la
+    // grille partent du chemin localisé : sans sa chaîne this_month → this_week, le placement créerait ces cases à la
+    // racine et y rangerait aussi chaque tâche (zone « Autres créneaux » en double).
+    const [filterPath] = filterSlots.map(path => slotPathComplete(path) ?? path);
     const filterSlotIds = filterSlots.map(lastId);
     const noCells: LineCells = { columns: 0, rows: [], filterSlotIds };
     if (!filterPath) return noCells;

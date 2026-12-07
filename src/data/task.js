@@ -1,4 +1,4 @@
-import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrInclude, isSlotUnique, isSlotMulti } from './slot-expr';
+import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrInclude, isSlotUnique, isSlotMulti, slotPathComplete } from './slot-expr';
 import { makeFilterCombine }  from './filter-engine.js';
 import { Parser } from "./parser";
 import _ from 'lodash';
@@ -50,13 +50,9 @@ export function taskPredicateStatus(task, status) {
 }
 
 export function isTaskImprecise(task, levelMaxIncluded) {
-    const branch = parser.parse(task.slotExpr)
-    if (branch === undefined) return false
-    const hash = getBranchHash(branchComplete(branch))
-    if (!hash) return false
-    const idPath = IDizer(hash)
-    const path = idPath.join(' ')
-    const level = idPath.length
+    const path = slotPathComplete(task.slotExpr)
+    if (!path) return false
+    const level = path.split(' ').length
     const maxLevel = levelMaxIncluded ?? 3
     return level <= maxLevel && slotHasImpreciseIcon(path, level)
 }
