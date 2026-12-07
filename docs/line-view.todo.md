@@ -19,9 +19,8 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   différents reste à étudier ensuite : quel niveau retenir, quelles cases afficher.
 - **Couverture des tests** : vérifier qu'elle correspond à la spec (cas nominaux et cas limites).
 - **Spec** : mettre à jour `docs/line-view-spec.md` avec les décisions prises pendant le développement
-  (menu Familles grisé aussi sans filtre créneau, colonnes vides retirées avec une seule famille, message
-  « Aucun créneau à afficher pour les familles cochées », filtre sur un jour glissant, info-bulles des menus
-  ouvertes au seul survol).
+  (menu Familles grisé aussi sans filtre créneau, colonnes vides retirées avec une seule famille, filtre sur
+  un jour glissant, info-bulles des menus ouvertes au seul survol).
 - **Changelog** : compléter `src/components/changelog.jsx`.
 - **E2E** : lancer la suite Playwright complète (base dev) et en rapporter le résultat ; ajouter des tests
   E2E de la vue ligne si besoin.
@@ -78,10 +77,8 @@ toujours affichée, en bas. Reste à développer.
   pour les tâches posées sur le créneau filtré lui-même ; celles posées au-dessus du filtre relèvent de
   l'étape 2 de la spec.
 
-- **Question ouverte** : quand aucune case ne correspond aux familles cochées (filtre `next_week`, famille
-  `rollingDays` seule), la vue affiche aujourd'hui « Aucun créneau à afficher pour les familles cochées ».
-  Avec la zone, faut-il plutôt afficher le tableau réduit à la seule zone « Autres créneaux », qui reçoit
-  alors toutes les tâches ?
+- Décidé le 07/12/2026 : quand aucune case ne correspond aux familles cochées, le tableau est réduit à la
+  seule zone (le message « Aucun créneau à afficher pour les familles cochées » disparaît).
 
 ## Semaines au-delà de `following_week`
 

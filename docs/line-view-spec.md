@@ -93,6 +93,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   en page sépare celles qui sont dans une case affichée de toutes les autres. Une tâche placée dans plusieurs
   cases n'apparaît dans la zone que si l'une de ses cases n'est pas affichée, une seule fois.
 - La zone est **toujours affichée**, même vide, dès qu'un filtre créneau est actif.
+- Quand aucune case ne correspond aux familles cochées (filtre `next_week`, famille `rollingDays` seule), le
+  tableau est réduit à la seule zone « Autres créneaux », qui reçoit alors toutes les tâches.
 - Elle est **en bas**, sous les lignes des familles, sur toute la largeur des colonnes.
 - Titre de ligne : « Autres créneaux ». Texte de la zone : « Tâches de `<créneau filtré>` sans case
   affichée » quand le filtre a un seul créneau, « Tâches sans case affichée » sinon.
@@ -175,3 +177,5 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   passée par le filtre mais placée dans aucune case affichée ; toujours affichée, en bas, avec le créneau de
   chaque tâche. Écartée : afficher la case du créneau filtré (même effet à l'étape 1, mais à refaire pour le
   filtre multiple et les étapes 2 et 3, et inapplicable sans filtre).
+- **07/12/2026** — aucune case pour les familles cochées : tableau réduit à la seule zone « Autres créneaux »
+  (remplace le message « Aucun créneau à afficher pour les familles cochées »).
