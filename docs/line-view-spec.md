@@ -37,8 +37,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - La vue n'affiche que des créneaux contenus dans le créneau filtré.
 - Elle affiche **tous** les créneaux du niveau affiché et des familles cochées qui sont contenus dans le
   créneau filtré, vides compris.
-- Un créneau d'une famille non cochée n'est pas affiché. Une tâche placée seulement dans ces créneaux
-  n'est visible nulle part (le fallback est reporté).
+- Un créneau d'une famille non cochée n'est pas affiché. Une tâche placée seulement dans ces créneaux va
+  dans la zone « Autres créneaux » (voir ci-dessous).
 - Un jour glissant n'est affiché que s'il tombe dans le créneau filtré : filtre `mercredi` + famille
   `rollingDays` → `today` n'est affiché que si today stocké = mercredi.
 - L'ordre des colonnes suit l'ordre chronologique du niveau (`lundi` → `vendredi`, `matin` → `aprem`,
@@ -79,6 +79,28 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   `aprem`).
 - Sans la fusion, les deux familles cochées : chaque famille a sa ligne, et un jour glissant est affiché
   dans la colonne de son weekday équivalent, sur la ligne `rollingDays`.
+
+### Autres créneaux (fallback)
+
+- **Toute tâche qui passe le filtre est visible dans la vue ligne.** Une tâche qui n'est placée dans aucune
+  case affichée va dans la zone **« Autres créneaux »**.
+- Ces tâches sont, à l'étape 1 :
+  - les tâches imprécises, posées sur le créneau filtré lui-même alors que le niveau affiché est plus fin
+    (filtre `this_week`, niveau Day, tâche `this_week`) ;
+  - les tâches d'une famille non cochée (famille `weekDays` seule, sans fusion, tâche `today`) ;
+  - les jours glissants sans colonne (today ou tomorrow un week-end, jour courant inconnu).
+- Le placement n'est pas modifié : les tâches sont placées comme dans les autres vues (étape C), puis la mise
+  en page sépare celles qui sont dans une case affichée de toutes les autres. Une tâche placée dans plusieurs
+  cases n'apparaît dans la zone que si l'une de ses cases n'est pas affichée, une seule fois.
+- La zone est **toujours affichée**, même vide, dès qu'un filtre créneau est actif.
+- Elle est **en bas**, sous les lignes des familles, sur toute la largeur des colonnes.
+- Titre de ligne : « Autres créneaux ». Texte de la zone : « Tâches de `<créneau filtré>` sans case
+  affichée » quand le filtre a un seul créneau, « Tâches sans case affichée » sinon.
+- Dans la zone, chaque tâche affiche son créneau (`this_week`, `lundi`, `today`), pour qu'on comprenne pourquoi
+  elle y est. Les cartes des autres cases ne changent pas.
+- Les tâches posées **au-dessus** du créneau filtré (`this_week` quand le filtre est `mercredi`) n'arrivent
+  pas dans la vue : le filtre créneau les exclut en amont. Ce n'est pas un cas de fallback mais l'étape 2 de
+  la spec (« voir au-dessus »). Si le filtre est élargi un jour, la zone les recevra sans changement.
 
 ### Disposition
 
@@ -138,8 +160,8 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 - **Étape 2** : « voir au-dessus » (les tâches posées sur un créneau parent du filtre).
 - **Étape 3** : aucun filtre créneau actif.
-- **Largeur de la grille**, **fallback** (tâche sans case), **week-end**, **filtre à créneaux de niveaux
-  différents**, **semaines au-delà de `following_week`** : cf. `docs/line-view.todo.md`.
+- **Largeur de la grille**, **week-end**, **filtre à créneaux de niveaux différents**, **semaines au-delà de
+  `following_week`** : cf. `docs/line-view.todo.md`.
 
 ---
 
@@ -149,3 +171,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **06/12/2026** — questions tranchées : filtre multiple supposé de même niveau, pas de fusion implicite,
   familles enregistrées comme le niveau, menu Familles grisé en arbre et en liste, niveau semaine limité aux
   trois identifiants existants.
+- **07/12/2026** — fallback : zone « Autres créneaux » (variante « attrape-tout ») qui reçoit toute tâche
+  passée par le filtre mais placée dans aucune case affichée ; toujours affichée, en bas, avec le créneau de
+  chaque tâche. Écartée : afficher la case du créneau filtré (même effet à l'étape 1, mais à refaire pour le
+  filtre multiple et les étapes 2 et 3, et inapplicable sans filtre).
