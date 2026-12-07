@@ -25,6 +25,24 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **Vérification visuelle un jour de semaine** : la ligne `rollingDays` et la disposition fusionnée
   (today à la place de mercredi) ne sont vérifiées que par les tests ; le week-end, today n'a pas de colonne.
 
+## Retours à l'usage (Notion « Retravailler les vues », 07/12/2026)
+
+Anomalies observées dans l'app, reprises de la page Notion (backlog « évolutions »). Entre parenthèses, le
+lien avec les autres points de ce fichier.
+
+1. **Largeur** : avec le filtre `this_week`, la vue n'occupe pas toute la largeur ; les tâches s'empilent
+   sur 2 colonnes et on ne les voit pas toutes, alors qu'il reste de la place à l'écran (cf. « Largeur de
+   la grille »).
+2. **Niveau** : le choix du niveau n'est vraiment utile que pour les jours.
+3. **Harmoniser l'interface** du menu Niveau et du menu Familles.
+4. **Fallback** : il pourrait aussi gérer les tâches imprécises du dessus, posées sur un créneau parent
+   (cf. « Fallback » et étape 2 de la spec, « voir au-dessus »).
+5. **Familles au niveau heure** : proposer les familles de jour quand on affiche les créneaux heure est-il
+   pertinent ?
+
+Commentaire de la page : « Avoir today, tomorrow et les tâches de la semaine sans jour. Une vue vers le bas
+et une autre vers le haut est bizarre. »
+
 ## Étapes suivantes de la spec
 
 - **Étape 2 — voir au-dessus** : afficher les tâches posées sur un créneau parent du filtre (par exemple
