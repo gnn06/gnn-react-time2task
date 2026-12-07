@@ -1,6 +1,6 @@
+import { Tooltip } from "@mui/material";
 import Slot from "./slot";
 import TaskInSlot from "./task-in-slot";
-import { taskCompareOrder } from "../data/task";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
@@ -39,22 +39,16 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                         {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />)}
                     </DashedCell>),
             ])}
-            <DashedRowHeader>{rowLabel('autres')}</DashedRowHeader>
-            {/* Sous-grille : la zone reprend les colonnes du tableau, une carte par colonne avec la même marge qu'une
-                cellule (px-2), retour à la ligne. Pas de réordonnancement : ses tâches viennent de créneaux différents. */}
-            <DashedCell style={{ ...span, display: 'grid', gridTemplateColumns: 'subgrid', padding: '0 0 8px 0', position: 'relative' }}
-                data-testid="line-others">
-                {/* Encadré gris arrondi posé derrière, en absolu : ses marges ne décalent pas les colonnes de la sous-grille. */}
-                <div data-testid="line-others-bg" aria-hidden className="absolute rounded bg-gray-200" style={{ inset: 4 }} />
-                <div className="relative italic text-sm px-2 pt-2" style={{ gridColumn: '1 / -1' }}>
-                    {others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'}
-                </div>
-                {others.tasks.slice().sort(taskCompareOrder).map(task =>
-                    <div key={task.id} className="relative px-2" data-testid="line-others-task">
-                        {/* Même encombrement qu'une case : marge droite mr-1 du Slot, bordure de 1 px des cellules. */}
-                        <div className="mr-1" style={{ borderRight: '1px solid transparent' }}><TaskInSlot task={task} showSlotExpr /></div>
-                    </div>)}
-            </DashedCell>
+            <Tooltip title={others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'} placement="right">
+                <DashedRowHeader>{rowLabel('autres')}</DashedRowHeader>
+            </Tooltip>
+            {/* Une cellule par colonne, comme les lignes des familles. Pas de réordonnancement : les tâches viennent de
+                créneaux différents, réparties en amont (layoutLine). */}
+            {others.cells.map((cellTasks, i) =>
+                <DashedCell key={`others-${i}`} data-testid={`line-others-${i}`}>
+                    {/* mr-1 : même marge droite que la case (Slot) des autres lignes. */}
+                    <div className="mr-1">{cellTasks.map(task => <TaskInSlot key={task.id} task={task} showSlotExpr />)}</div>
+                </DashedCell>)}
         </DashedTable>
     );
 }

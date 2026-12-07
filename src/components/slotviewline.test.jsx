@@ -1,5 +1,6 @@
 import { vi, describe, test, expect, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 // Slot dépend de Redux/dnd/api : stub. On teste la seule responsabilité de SlotViewLine, la mise en forme des lignes
 // calculées (créneaux affichés et placement couverts au niveau data, line-view.test.js).
@@ -67,40 +68,40 @@ describe('SlotViewLine', () => {
             'this_month this_week tomorrow', 'this_month this_week vendredi']);
     });
 
-    test('zone « Autres créneaux » : dernière ligne, présente même vide, avec le créneau filtré', () => {
-        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
-        const zone = screen.getByTestId('line-others');
-        expect(zone).toHaveTextContent('Tâches de this_week sans case affichée');
+    const zoneCells = () => screen.getAllByTestId(/^line-others-\d+$/);
+
+    test('zone « Autres créneaux » : dernière ligne, une cellule par colonne, présente même vide', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
         expect(screen.getByText('Autres créneaux')).toBeInTheDocument();
-        expect(screen.getAllByTestId(/^line-(\w+-\d+|others)$/).at(-1)).toBe(zone);
+        expect(zoneCells()).toHaveLength(5);
+        expect(screen.getAllByTestId(/^line-\w+-\d+$/).at(-1)).toBe(zoneCells().at(-1));
     });
 
-    test('zone « Autres créneaux » : reçoit la tâche posée sur le créneau filtré', () => {
+    test('zone « Autres créneaux » : texte en info-bulle sur le titre de ligne', async () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
+        await userEvent.hover(screen.getByText('Autres créneaux'));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Tâches de this_week sans case affichée');
+    });
+
+    test('zone « Autres créneaux » : reçoit la tâche posée sur le créneau filtré, avec son créneau', () => {
         const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }];
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
-        expect(screen.getByTestId('line-others')).toHaveTextContent('t1');
+        expect(screen.getByTestId('line-others-0')).toHaveTextContent('t1');
         expect(screen.getByTestId('other-task')).toHaveAttribute('data-show-slot-expr', 'true');
     });
 
-    test('zone « Autres créneaux » : tâches sur une grille alignée sur les colonnes du tableau', () => {
-        const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }, { id: 't2', slotExpr: 'this_month this_week' }];
+    test('zone « Autres créneaux » : tâches réparties sur les colonnes, dans l\'ordre', () => {
+        const tasks = [1, 2, 3, 4, 5, 6].map(order => ({ id: `t${order}`, slotExpr: 'this_month this_week', order }));
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
-        // Sous-grille : la zone reprend les colonnes du tableau (même largeur exacte que les cases weekDays).
-        const zone = screen.getByTestId('line-others');
-        expect(zone.style.gridColumn).toBe('span 5');
-        expect(zone.style.gridTemplateColumns).toBe('subgrid');
-        expect(screen.getAllByTestId('line-others-task')).toHaveLength(2);
-        // Aspect : encadré gris arrondi en retrait, posé derrière les cartes (hors sous-grille).
-        expect(screen.getByTestId('line-others-bg')).toHaveClass('absolute', 'rounded', 'bg-gray-200');
-        expect(zone).not.toHaveClass('bg-gray-200');
+        expect(zoneCells().map(cell => cell.textContent)).toEqual(['t1t6', 't2', 't3', 't4', 't5']);
     });
 
     test('aucune case pour les familles cochées : tableau réduit à la zone, qui reçoit les tâches', () => {
         const tasks = [{ id: 't1', slotExpr: 'this_month next_week lundi' }];
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month next_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);
-        expect(screen.queryByText(/Aucun créneau/)).not.toBeInTheDocument();
-        expect(screen.getByTestId('line-others')).toHaveTextContent('t1');
+        expect(zoneCells()).toHaveLength(1);
+        expect(screen.getByTestId('line-others-0')).toHaveTextContent('t1');
     });
 
     test('sans filtre créneau : un message invite à en choisir un', () => {

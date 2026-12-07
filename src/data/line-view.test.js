@@ -319,7 +319,7 @@ describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune 
 
     test('zone présente même vide, avec le créneau filtré quand il est seul', () => {
         const { layout } = run([W], [], 3, wed);
-        expect(layout.others).toEqual({ filterSlotId: 'this_week', tasks: [] });
+        expect(layout.others).toEqual({ filterSlotId: 'this_week', tasks: [], cells: [[], [], [], [], []] });
     });
 
     test('filtre à plusieurs créneaux : pas de créneau filtré dans le libellé', () => {
@@ -357,5 +357,26 @@ describe('filtre sous forme courte (sélecteur avec fusion : « today »)', () =
 
     test('libellé de la zone : le créneau filtré tel qu\'il est', () => {
         expect(run(['today'], [], 3, fused).layout.others.filterSlotId).toBe('today');
+    });
+});
+
+describe('zone « Autres créneaux » : répartition des tâches sur les colonnes', () => {
+    const wed = { currentWeekday: 'mercredi' };
+    const tasks = [3, 1, 7, 2, 6, 4, 5].map(order => ({ id: `t${order}`, slotExpr: W, order }));
+    const ids = (cells) => cells.map(cell => cell.map(t => t.id));
+
+    test('dans l\'ordre des tâches, en boucle sur les 5 colonnes', () => {
+        const { layout } = run([W], tasks, 3, wed);
+        expect(ids(layout.others.cells)).toEqual([['t1', 't6'], ['t2', 't7'], ['t3'], ['t4'], ['t5']]);
+    });
+
+    test('zone vide : une cellule vide par colonne', () => {
+        const { layout } = run([W], [], 3, wed);
+        expect(layout.others.cells).toEqual([[], [], [], [], []]);
+    });
+
+    test('tableau réduit à la zone : une seule colonne', () => {
+        const { layout } = run(['this_month next_week'], [{ id: 'a', slotExpr: 'this_month next_week lundi', order: 1 }], 3, { ...wed, families: ['rollingDays'] });
+        expect(ids(layout.others.cells)).toEqual([['a']]);
     });
 });

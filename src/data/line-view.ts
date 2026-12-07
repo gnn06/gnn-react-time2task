@@ -9,6 +9,7 @@ import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
 import { DayEquivalence } from './view-tasks';
 import { slotPathComplete } from './slot-expr';
+import { taskCompareOrder } from './task';
 
 export { LINE_FAMILIES };
 export type { LineFamily };
@@ -192,8 +193,10 @@ export interface LineRow {
 export interface LineOthers<T> {
     /** Id du créneau filtré quand il est seul (libellé de la zone) ; null avec un filtre à plusieurs créneaux. */
     filterSlotId: string | null,
-    /** Chaque tâche une seule fois, dans l'ordre du placement. */
+    /** Chaque tâche une seule fois, dans l'ordre des tâches. */
     tasks: T[],
+    /** Une cellule par colonne du tableau (au moins une) : tâches réparties dans l'ordre, en boucle sur les colonnes. */
+    cells: T[][],
 }
 
 export interface LineLayout<T = unknown> {
@@ -218,7 +221,10 @@ export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<s
     const displayed = new Set(cells.rows.flatMap(row => row.paths).filter((path): path is string => path !== null));
     const otherTasks = [...new Set([...tasksByPath.entries()]
         .filter(([path]) => !displayed.has(path))
-        .flatMap(([, tasks]) => tasks))];
+        .flatMap(([, tasks]) => tasks))].sort(taskCompareOrder);
+    const otherColumns = Math.max(cells.columns, 1);
+    const otherCells: T[][] = Array.from({ length: otherColumns }, (_, column) =>
+        otherTasks.filter((_task, i) => i % otherColumns === column));
     return {
         columns: cells.columns,
         rows: cells.rows.map(row => ({
@@ -232,6 +238,7 @@ export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<s
         others: cells.filterSlotIds.length === 0 ? null : {
             filterSlotId: cells.filterSlotIds.length === 1 ? cells.filterSlotIds[0] : null,
             tasks: otherTasks,
+            cells: otherCells,
         },
     };
 }
