@@ -90,6 +90,9 @@ describe('SlotViewLine', () => {
         expect(zone.style.gridColumn).toBe('span 5');
         expect(zone.style.gridTemplateColumns).toBe('subgrid');
         expect(screen.getAllByTestId('line-others-task')).toHaveLength(2);
+        // Aspect : encadré gris arrondi en retrait, posé derrière les cartes (hors sous-grille).
+        expect(screen.getByTestId('line-others-bg')).toHaveClass('absolute', 'rounded', 'bg-gray-200');
+        expect(zone).not.toHaveClass('bg-gray-200');
     });
 
     test('aucune case pour les familles cochées : tableau réduit à la zone, qui reçoit les tâches', () => {
