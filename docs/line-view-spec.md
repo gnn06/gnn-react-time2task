@@ -99,6 +99,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   par colonne, alignée sur les colonnes des familles.
 - Ses tâches sont réparties dans l'ordre (ordre des tâches) sur les colonnes, en boucle : la 1re dans la 1re
   colonne, la 2e dans la 2e… puis de nouveau la 1re colonne. Elles n'ont pas de colonne propre.
+- Les cellules de la zone n'ont **pas le fond des cases** (pas de `Slot`) : on voit d'un coup d'œil que ces tâches
+  n'ont pas de case affichée.
 - Titre de ligne : « Autres créneaux », avec une info-bulle : « Tâches de `<créneau filtré>` sans case
   affichée » quand le filtre a un seul créneau, « Tâches sans case affichée » sinon.
 - Dans la zone, chaque tâche affiche son créneau (`this_week`, `lundi`, `today`), pour qu'on comprenne pourquoi
