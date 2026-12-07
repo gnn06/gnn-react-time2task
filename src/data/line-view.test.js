@@ -10,7 +10,7 @@ const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell 
 const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, dayEquivalence = {} } = {}) => {
     const cells = lineCells(filterSlots, { levelMaxIncluded, families }, currentWeekday, dayEquivalence);
     const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalizeTasks(tasks, { filterSlots, dayEquivalence }), dayEquivalence);
-    return { layout: layoutLine(grid, cells), tasksByPath };
+    return { layout: layoutLine(grid, cells, tasksByPath), tasksByPath };
 };
 /** Lignes : { titre de ligne: [chemins par colonne, null pour une colonne vide] }. */
 const rowsOf = (layout) => Object.fromEntries(layout.rows.map(row =>
@@ -277,5 +277,63 @@ describe('fusion today (étape 4), today stocké = mercredi', () => {
         const { tasksByPath } = run([W], [wed, tod], 3, fused);
         expect(tasksByPath.get(`${W} today`)).toEqual([wed, tod]);
         expect(tasksByPath.get(`${W} mercredi`)).toBeUndefined();
+    });
+});
+
+describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune case affichée', () => {
+    const wed = { currentWeekday: 'mercredi' };
+    const task = (id, slotExpr) => ({ id, slotExpr });
+    const others = (layout) => layout.others?.tasks.map(t => t.id);
+
+    test('tâche imprécise posée sur le créneau filtré : dans la zone', () => {
+        const { layout } = run([W], [task('t', W)], 3, wed);
+        expect(others(layout)).toEqual(['t']);
+    });
+
+    test('tâche placée dans une case affichée : pas dans la zone', () => {
+        const { layout } = run([W], [task('t', `${W} lundi`)], 3, wed);
+        expect(others(layout)).toEqual([]);
+    });
+
+    test('famille non cochée (weekDays seule, sans fusion) : la tâche today va dans la zone', () => {
+        const { layout } = run([W], [task('t', `${W} today`)], 3, { ...wed, families: ['weekDays'] });
+        expect(others(layout)).toEqual(['t']);
+    });
+
+    test('jour glissant sans colonne (tomorrow un samedi) : dans la zone', () => {
+        const { layout } = run([W], [task('t', `${W} tomorrow`)], 3, { currentWeekday: 'vendredi' });
+        expect(others(layout)).toEqual(['t']);
+    });
+
+    test('tâche multiple dont un créneau seulement est affiché : dans sa case et une fois dans la zone', () => {
+        const multi = task('m', `${W} lundi today`);
+        const { layout, tasksByPath } = run([W], [multi], 3, { ...wed, families: ['weekDays'] });
+        expect(tasksByPath.get(`${W} lundi`)).toEqual([multi]);
+        expect(others(layout)).toEqual(['m']);
+    });
+
+    test('tâche dont plusieurs créneaux sont hors case : une seule fois dans la zone', () => {
+        const { layout } = run([W], [task('m', `${W} today tomorrow`)], 3, { ...wed, families: ['weekDays'] });
+        expect(others(layout)).toEqual(['m']);
+    });
+
+    test('zone présente même vide, avec le créneau filtré quand il est seul', () => {
+        const { layout } = run([W], [], 3, wed);
+        expect(layout.others).toEqual({ filterSlotId: 'this_week', tasks: [] });
+    });
+
+    test('filtre à plusieurs créneaux : pas de créneau filtré dans le libellé', () => {
+        const { layout } = run([W, 'this_month next_week'], [], 3, wed);
+        expect(layout.others.filterSlotId).toBeNull();
+    });
+
+    test('aucune case pour les familles cochées : aucune ligne, la zone reçoit toutes les tâches', () => {
+        const { layout } = run(['this_month next_week'], [task('t', 'this_month next_week lundi')], 3, { ...wed, families: ['rollingDays'] });
+        expect(layout.rows).toEqual([]);
+        expect(others(layout)).toEqual(['t']);
+    });
+
+    test('sans filtre créneau : pas de zone', () => {
+        expect(run([]).layout.others).toBeNull();
     });
 });

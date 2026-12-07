@@ -1,4 +1,6 @@
 import Slot from "./slot";
+import TaskInSlot from "./task-in-slot";
+import { taskCompareOrder } from "../data/task";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
@@ -20,15 +22,16 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
     const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
     const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families }, getCurrentWeekdayId(snapDates), dayEquivalence);
     const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
-    const { columns, rows } = layoutLine(grid, cells);
+    const { columns, rows, others } = layoutLine(grid, cells, tasksByPath);
 
     // Aucun filtre (étape 3 de la spec) hors périmètre : la vue ligne suit le filtre créneau.
-    if (filterSlots.length === 0) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
-    if (rows.length === 0) return <div className="p-2">Aucun créneau à afficher pour les familles cochées.</div>;
+    if (!others) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
+    // Sans case pour les familles cochées, le tableau est réduit à la zone « Autres créneaux » (une colonne).
+    const span = { gridColumn: `span ${Math.max(columns, 1)}` };
 
     return (
-        <DashedTable columns={columns}>
-            <DashedColumnHeader style={{ gridColumn: `span ${columns}` }}>Créneau</DashedColumnHeader>
+        <DashedTable columns={Math.max(columns, 1)}>
+            <DashedColumnHeader style={span}>Créneau</DashedColumnHeader>
             {rows.flatMap(row => [
                 <DashedRowHeader key={row.key + "-h"}>{rowLabel(row.titleKey)}</DashedRowHeader>,
                 ...row.cells.map(cell =>
@@ -36,6 +39,16 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                         {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />)}
                     </DashedCell>),
             ])}
+            <DashedRowHeader>{rowLabel('autres')}</DashedRowHeader>
+            <DashedCell style={span} data-testid="line-others">
+                <div className="rounded p-1 bg-gray-200">
+                    <div className="italic text-sm">
+                        {others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'}
+                    </div>
+                    {/* Pas de réordonnancement dans la zone : ses tâches viennent de créneaux différents. */}
+                    {others.tasks.slice().sort(taskCompareOrder).map(task => <TaskInSlot key={task.id} task={task} />)}
+                </div>
+            </DashedCell>
         </DashedTable>
     );
 }

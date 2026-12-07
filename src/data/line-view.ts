@@ -73,9 +73,9 @@ export interface LineCellsRow {
 export interface LineCells {
     columns: number,
     rows: LineCellsRow[],
+    /** Ids des créneaux filtrés ; vide = aucun filtre créneau (pas de zone « Autres créneaux »). */
+    filterSlotIds: string[],
 }
-
-const NO_CELLS: LineCells = { columns: 0, rows: [] };
 
 /** Jour d'une colonne : le weekday et le jour glissant qui tombe ce jour-là (s'il y en a un). */
 interface DayColumn { weekday: string | null, rolling: string | null }
@@ -95,14 +95,16 @@ interface DayColumn { weekday: string | null, rolling: string | null }
  */
 export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, dayEquivalence: DayEquivalence = {}): LineCells {
     const [filterPath] = filterSlots;
-    if (!filterPath) return NO_CELLS;
+    const filterSlotIds = filterSlots.map(lastId);
+    const noCells: LineCells = { columns: 0, rows: [], filterSlotIds };
+    if (!filterPath) return noCells;
     const tokens = filterPath.split(' ');
     const filterLevel = getSlotIdLevel(lastId(filterPath));
     const level = lineDisplayedLevel(conf.levelMaxIncluded, filterLevel);
 
     if (level < DAY_LEVEL) {
         const paths = level > filterLevel ? childIds(filterLevel).map(id => join(filterPath, id)) : [filterPath];
-        return { columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }] };
+        return { columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }], filterSlotIds };
     }
 
     const dayIndex = tokens.findIndex(token => getSlotIdLevel(token) === DAY_LEVEL);
@@ -135,12 +137,13 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
         .filter(family => families.includes(family))
         .map(family => ({ key: ROW_TITLE[level][family], titleKey: ROW_TITLE[level][family], paths: familyPaths(family) }))
         .filter(row => row.paths.some(Boolean));
-    if (rows.length === 0) return NO_CELLS;
+    if (rows.length === 0) return noCells;
 
     const keptColumns = rows[0].paths.map((_, i) => i).filter(i => rows.some(row => row.paths[i]));
     return {
         columns: keptColumns.length,
         rows: rows.map(row => ({ ...row, paths: keptColumns.map(i => row.paths[i]) })),
+        filterSlotIds,
     };
 }
 
@@ -181,9 +184,19 @@ export interface LineRow {
     cells: LineCell[],
 }
 
-export interface LineLayout {
+/** Zone « Autres créneaux » (fallback) : tâches placées dans aucune case affichée. */
+export interface LineOthers<T> {
+    /** Id du créneau filtré quand il est seul (libellé de la zone) ; null avec un filtre à plusieurs créneaux. */
+    filterSlotId: string | null,
+    /** Chaque tâche une seule fois, dans l'ordre du placement. */
+    tasks: T[],
+}
+
+export interface LineLayout<T = unknown> {
     columns: number,
     rows: LineRow[],
+    /** null sans filtre créneau ; sinon toujours présente, même vide. */
+    others: LineOthers<T> | null,
 }
 
 function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string, Slot> {
@@ -191,9 +204,17 @@ function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string
     return byPath;
 }
 
-/** Étape D : les lignes des cases affichées, avec leurs cases de la grille placée (cf. placeTasks). */
-export function layoutLine(grid: Slot[], cells: LineCells): LineLayout {
+/**
+ * Étape D : les lignes des cases affichées, avec leurs cases de la grille placée (cf. placeTasks), et la zone
+ * « Autres créneaux ». Le placement n'est pas modifié : les tâches qu'il a rangées dans une case non affichée
+ * (case de la chaîne vers le créneau filtré, où remontent les tâches sans case) vont dans la zone, une seule fois.
+ */
+export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<string, T[]>): LineLayout<T> {
     const byPath = indexSlots(grid);
+    const displayed = new Set(cells.rows.flatMap(row => row.paths).filter((path): path is string => path !== null));
+    const otherTasks = [...new Set([...tasksByPath.entries()]
+        .filter(([path]) => !displayed.has(path))
+        .flatMap(([, tasks]) => tasks))];
     return {
         columns: cells.columns,
         rows: cells.rows.map(row => ({
@@ -204,5 +225,9 @@ export function layoutLine(grid: Slot[], cells: LineCells): LineLayout {
                 return { testId: `line-${row.key}-${i}`, slots: slot ? [slot] : [] };
             }),
         })),
+        others: cells.filterSlotIds.length === 0 ? null : {
+            filterSlotId: cells.filterSlotIds.length === 1 ? cells.filterSlotIds[0] : null,
+            tasks: otherTasks,
+        },
     };
 }

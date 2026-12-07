@@ -9,6 +9,10 @@ vi.mock('./slot', () => ({
     )
 }));
 
+vi.mock('./task-in-slot', () => ({
+    default: ({ task }) => <span data-testid="other-task">{task.id}</span>
+}));
+
 import SlotViewLine from './slotviewline';
 
 const paths = () => screen.getAllByTestId('slot').map(el => el.getAttribute('data-path'));
@@ -18,7 +22,8 @@ afterEach(() => cleanup());
 
 describe('SlotViewLine', () => {
     test('filtre this_week : une case par jour, ligne weekDays', () => {
-        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} />);
+        // Famille fixée : sans snapDates, le jour courant viendrait de l'horloge (ligne rollingDays en semaine).
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: null, families: ['weekDays'] }} />);
         expect(paths()).toEqual([
             'this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week mercredi',
             'this_month this_week jeudi', 'this_month this_week vendredi',
@@ -62,10 +67,26 @@ describe('SlotViewLine', () => {
             'this_month this_week tomorrow', 'this_month this_week vendredi']);
     });
 
-    test('aucune case pour les familles cochées : un message le dit', () => {
-        render(<SlotViewLine tasks={[]} filterSlots={['this_month next_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
+    test('zone « Autres créneaux » : dernière ligne, présente même vide, avec le créneau filtré', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
+        const zone = screen.getByTestId('line-others');
+        expect(zone).toHaveTextContent('Tâches de this_week sans case affichée');
+        expect(screen.getByText('Autres créneaux')).toBeInTheDocument();
+        expect(screen.getAllByTestId(/^line-/).at(-1)).toBe(zone);
+    });
+
+    test('zone « Autres créneaux » : reçoit la tâche posée sur le créneau filtré', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
+        expect(screen.getByTestId('line-others')).toHaveTextContent('t1');
+    });
+
+    test('aucune case pour les familles cochées : tableau réduit à la zone, qui reçoit les tâches', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month next_week lundi' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month next_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);
-        expect(screen.getByText(/Aucun créneau/)).toBeInTheDocument();
+        expect(screen.queryByText(/Aucun créneau/)).not.toBeInTheDocument();
+        expect(screen.getByTestId('line-others')).toHaveTextContent('t1');
     });
 
     test('sans filtre créneau : un message invite à en choisir un', () => {
