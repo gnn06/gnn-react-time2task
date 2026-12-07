@@ -60,6 +60,11 @@ describe('setFilterSlot — un seul créneau filtré à la fois (la fusion today
         expect(reducer(withSlots([MARDI]), setFilterSlot(MARDI)).currentFilter.slots).toEqual([]);
     });
 
+    test('le même créneau rechoisi sous une autre forme (court / localisé) retire le filtre', () => {
+        expect(reducer(withSlots(['today']), setFilterSlot('this_month this_week today')).currentFilter.slots).toEqual([]);
+        expect(reducer(withSlots(['this_month this_week today']), setFilterSlot('today')).currentFilter.slots).toEqual([]);
+    });
+
     test.each([['vide', ''], ['null', null]])('valeur %s : retire le filtre', (_, value) => {
         expect(reducer(withSlots([MARDI]), setFilterSlot(value)).currentFilter.slots).toEqual([]);
     });

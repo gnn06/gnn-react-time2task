@@ -2,6 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import { arrayPut } from '../utils/arrayUtil';
 import { DEFAULT_CONF, reduceCollapseOnConf } from '../data/slot-view';
+import { isSlotEqual } from '../data/slot-expr';
 import { toggleFilterSlots, selectFilterSlot } from '../data/filter-conf';
 
 const initialState = {
@@ -82,7 +83,8 @@ export const taskSlice = createSlice({
             // rechoisir le même retire le filtre. Le sélecteur de créneau, lui, accepte deux créneaux
             // (cf. toggleFilterSlot).
             const current = state.currentFilter.slots
-            const isSame = current.length === 1 && current[0] === path
+            // même créneau, même sous une autre forme (court `today` / localisé `this_month this_week today`)
+            const isSame = current.length === 1 && isSlotEqual(current[0], path)
             state.currentFilter = {...state.currentFilter, slots: isSame ? [] : [path] }
             // ANCIENNE RÈGLE (deux créneaux au plus, le plus ancien remplacé) conservée en commentaire, au cas où
             // la fusion today serait désactivée par réglage (étape 5) et le besoin de deux créneaux reviendrait :

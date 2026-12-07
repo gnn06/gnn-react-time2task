@@ -13,6 +13,7 @@ import { SortedTaskList } from "./sorted-task-list";
 import { taskCompareOrder } from "../data/task";
 import { SlotPath } from "../data/slot-path";
 import { slotHasImpreciseIcon, fusedDayLabel } from "../data/slot-view";
+import { isSlotEqual } from "../data/slot-expr";
 import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
 import { useDayEquivalence } from "../hooks/useDayEquivalence";
@@ -58,7 +59,9 @@ export default function Slot({slot, placedTasks, collapsible = false}) {
         dispatch(setFilterSlot(slot.path));
     }
 
-    const isTargetVisible = filterPaths?.includes(slot.path)
+    // Comparaison sur le chemin localisé : le filtre peut être enregistré sous forme courte (`today`) et la case
+    // sous son chemin complet (vue ligne), ou l'inverse. Sans équivalence today (cf. ÉCART CONNU de setFilterSlot).
+    const isTargetVisible = filterPaths?.some(filterPath => isSlotEqual(filterPath, slot.path)) ?? false
     const targetClassName = (isTargetVisible ? "visible" : ( active !== null ? "invisible" : "invisible group-hover:visible"))
 
     const tmpPath = filterPaths?.[0] || "this_month this_week"
@@ -67,7 +70,7 @@ export default function Slot({slot, placedTasks, collapsible = false}) {
         ref: setNodeRefDrop, 
         className: " flex flex-row "
                     + (isOver ? "bg-blue-500" : "") + " "
-                    + ((active !== null || slot.path === tmpPath) ? "visible" : "invisible group-hover:visible")
+                    + ((active !== null || isSlotEqual(slot.path, tmpPath)) ? "visible" : "invisible group-hover:visible")
     }
     const level = new SlotPath(slot.path).getLevel();
     const showImpreciseIcon = slotHasImpreciseIcon(slot.path, level);

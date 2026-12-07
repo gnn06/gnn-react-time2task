@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { DndContext } from '@dnd-kit/core';
 
 import { configureTestStorePreloaded } from '../features/test-store';
+import { setFilterSlot } from '../features/taskSlice';
 
 // snapDates : this_week = lundi 2024-12-30 ; next_week = 2025-01-06 ; today = 2025-01-03
 vi.mock('../features/apiSlice', async (importOriginal) => ({
@@ -88,5 +89,29 @@ describe('Slot — titre des cases jour fusionnées', () => {
     test('case non fusionnée : titre inchangé (id)', () => {
         renderSlot({ id: 'mardi', path: 'this_month this_week mardi', inner: [] });
         expect(screen.getByText('mardi')).toBeInTheDocument();
+    });
+});
+
+describe('Slot — icône cible du filtre créneau', () => {
+    const renderFiltered = (filterPath, slot) => {
+        const store = configureTestStorePreloaded({ user: { id: 12 } });
+        store.dispatch(setFilterSlot(filterPath));
+        render(<Provider store={store}><DndContext><Slot slot={{ ...slot, inner: [] }} placedTasks={[]} /></DndContext></Provider>);
+    };
+    const targetButton = () => screen.getByTestId('AdsClickIcon').closest('button');
+
+    test('filtre sous forme courte (today), case au chemin localisé : icône active', () => {
+        renderFiltered('today', { id: 'today', path: 'this_month this_week today' });
+        expect(targetButton().className).toMatch(/(^|\s)visible(\s|$)/);
+    });
+
+    test('filtre au chemin localisé, case sous forme courte : icône active', () => {
+        renderFiltered('this_month this_week today', { id: 'today', path: 'today' });
+        expect(targetButton().className).toMatch(/(^|\s)visible(\s|$)/);
+    });
+
+    test('autre créneau filtré : icône inactive', () => {
+        renderFiltered('this_month this_week mardi', { id: 'today', path: 'this_month this_week today' });
+        expect(targetButton().className).toMatch(/invisible/);
     });
 });
