@@ -80,6 +80,24 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Sans la fusion, les deux familles cochées : chaque famille a sa ligne, et un jour glissant est affiché
   dans la colonne de son weekday équivalent, sur la ligne `rollingDays`.
 
+### Jours décalés (`tomorrow + n`)
+
+- Au-delà de `today` et `tomorrow`, la famille `rollingDays` compte les jours décalés `tomorrow + 1`,
+  `tomorrow + 2`… (today + 2, today + 3…).
+- **Forme unique** : un jour décalé s'écrit à partir de `tomorrow` (`today + 2` = `tomorrow + 1`), comme le produit
+  la navigation ; c'est `_branchAlias` qui ramène toute écriture à cette forme. Une tâche `today + 2` va donc
+  dans la case `tomorrow + 1`.
+- Une case `tomorrow + n` n'est affichée **que si au moins une tâche passée par le filtre y est placée**
+  (contrairement à `today` et `tomorrow`, affichés vides compris).
+- Elle est dans la colonne de son jour réel (today + n + 1), sur la ligne `rollingDays`, comme today et tomorrow.
+- Son jour réel hors de lundi…vendredi de la semaine filtrée (un samedi, la semaine suivante) : pas de case, la
+  tâche va dans la zone « Autres créneaux ».
+- Au niveau heure, mêmes règles pour les heures du jour décalé (`tomorrow + 1 · matin`), sur la ligne
+  `rollingHours`.
+- **Limite temporaire (fusion)** : la table de fusion ne couvre que today et tomorrow. Avec la fusion active et
+  les deux familles cochées, `tomorrow + n` reste sur la ligne `rollingDays`, sous son weekday, **sans le
+  remplacer**. La table est à repenser (cf. `docs/line-view.todo.md`).
+
 ### Autres créneaux (fallback)
 
 - **Toute tâche qui passe le filtre est visible dans la vue ligne.** Une tâche qui n'est placée dans aucune
@@ -160,6 +178,8 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 | `mercredi` | Hour | weekDays + rollingDays | non | `mercredi · matin`, `mercredi · aprem`, `today · matin`, `today · aprem` |
 | `mercredi` | Hour | weekDays + rollingDays | oui | `matin`, `aprem` |
 | `this_month` | Week | — | — | `this_week`, `next_week`, `following_week` (vides compris) |
+| `this_week` | Day | rollingDays | — | `today`, `tomorrow` ; plus `tomorrow + 1` (vendredi) **si une tâche y est posée** (aussi écrite `today + 2`) |
+| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `vendredi` ; ligne rollingDays : `tomorrow + 1` sous vendredi si une tâche y est posée (limite temporaire) |
 
 ---
 
@@ -186,3 +206,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   (remplace le message « Aucun créneau à afficher pour les familles cochées »).
 - **07/12/2026** — zone « Autres créneaux » : ligne du tableau à une cellule par colonne, tâches réparties en
   boucle dans l'ordre, texte en info-bulle sur le titre de ligne (plus d'encadré).
+- **08/12/2026** — jours décalés `tomorrow + n` : case affichée seulement si une tâche y est placée, dans la
+  colonne de son jour réel ; forme unique `tomorrow + n` (`_branchAlias` étendue) ; fusion non étendue (limite
+  temporaire). Semaines décalées (`following_week + n`) à discuter ; mois décalés hors périmètre.
