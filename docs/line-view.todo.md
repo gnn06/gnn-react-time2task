@@ -68,13 +68,20 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **À décider** : la solution (largeur pleine, défilement horizontal, cartes compactes, largeur minimale par
   colonne…).
 
-## Semaines au-delà de `following_week`
+## Créneaux décalés (`+ n`) — évolution en cours (branche `feat/shifted-weeks`)
 
-- **Constat** : le niveau semaine n'affiche que les trois identifiants existants (`this_week`,
-  `next_week`, `following_week`). Les semaines suivantes d'un mois (« following + 1 ») n'ont pas
-  d'identifiant.
-- **À étudier** : comment les représenter (nouvel identifiant, `this_week + n`, famille « semaine N du
-  mois » prévue dans `docs/slot-model-spec.md`).
+Afficher en vue ligne les ancres décalées au-delà des identifiants nommés : `tomorrow + n` (jours),
+`following_week + n` (semaines), `next_month + n` (mois). Décidé le 08/12/2026 : jours décalés affichés
+seulement s'ils portent une tâche ; forme des identifiants = celle de la navigation (`getSlotIdNextPrev`).
+
+- **Semaines** (`following_week + n`) : à discuter plus tard (nombre de semaines : jusqu'à la fin du mois,
+  nombre fixe ou seulement celles qui portent une tâche ; semaine à cheval sur deux mois ; libellé).
+  L'identifiant existe déjà et est daté (`slot-date.js`, this_week + 14 + 7·n jours).
+- **Mois** (`next_month + n`) : hors périmètre. Aucun niveau n'est au-dessus du mois, donc aucun créneau
+  filtré ne peut le contenir ; il n'apparaîtra qu'avec l'étape 3 de la spec (aucun filtre).
+- **Table de fusion à repenser** : elle ne couvre que today et tomorrow. Les jours décalés (`tomorrow + n`)
+  devraient pouvoir être fusionnés avec leur weekday ; la table est à repenser (elle sert aussi au filtre et
+  aux vues arbre et liste). À discuter plus tard.
 
 ## Week-end
 
