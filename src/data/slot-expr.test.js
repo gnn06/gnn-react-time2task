@@ -115,8 +115,8 @@ describe('slotEqual', () => {
     })
 })
 
-describe('équivalence today/weekday (dayEquivalence) — isSlotEqualOrInclude', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+describe('équivalence today/weekday (fusionWeekday) — isSlotEqualOrInclude', () => {
+    const EQ = 'mercredi';
     const WD = (d) => `this_month this_week ${d}`;
 
     test.each([
@@ -143,8 +143,8 @@ describe('équivalence today/weekday (dayEquivalence) — isSlotEqualOrInclude',
     });
 });
 
-describe('équivalence today/weekday (dayEquivalence) — isSlotEqual', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+describe('équivalence today/weekday (fusionWeekday) — isSlotEqual', () => {
+    const EQ = 'mercredi';
 
     test('today égal à mercredi avec la table', () => {
         expect(isSlotEqual('today', 'this_month this_week mercredi', false, EQ)).toBe(true);
@@ -174,7 +174,7 @@ describe('isSlotNested', () => {
     });
 
     test('fusion today : today et mercredi liés avec la table, pas sans', () => {
-        const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+        const EQ = 'mercredi';
         expect(isSlotNested('today', 'this_month this_week mercredi', EQ)).toBe(true);
         expect(isSlotNested('this_month this_week mercredi matin', 'today', EQ)).toBe(true);
         expect(isSlotNested('today', 'this_month this_week mercredi')).toBe(false);

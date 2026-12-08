@@ -346,8 +346,8 @@ describe('filterSlotExpr', () => {
 })
 
 describe('placement : créneaux d\'une tâche multiple hors filtre et filtre sous fusion today', () => {
-    describe('fusion today (dayEquivalence) dans la règle « une seule fois », l\'icône et le filtre', () => {
-        const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    describe('fusion today (fusionWeekday) dans la règle « une seule fois », l\'icône et le filtre', () => {
+        const EQ = 'mercredi';
         const filterMercredi = ['this_month this_week mercredi'];
         const multi = { id: 'multi', slotExpr: 'today vendredi' };
 
@@ -520,7 +520,8 @@ describe('grouping', () => {
         const result2 = branchComplete(result1)
         const result3 = branchTruncate(result2, 2)
         const result4 = getBranchHash(result3)
-        expect(result4).toEqual('this_month + 1')
+        // alias : this_month + 1 = next_month (cf. _branchAlias)
+        expect(result4).toEqual('next_month')
     })
 });
 

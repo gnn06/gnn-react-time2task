@@ -372,7 +372,8 @@ describe('hashBranch', () => {
     test('shift with alias + 4', () => {
         const given = { type: 'branch', value: [ 'this_week', 'lundi' ], shift: 4 };
         const result = getBranchHash(given)
-        expect(result).toEqual('this_week + 4 lundi')
+        // forme unique : décalage porté par la dernière ancre nommée (cf. _branchAlias)
+        expect(result).toEqual('following_week + 2 lundi')
     });
 
     test('generic', () => {
@@ -436,7 +437,8 @@ describe('slotToExpr', () => {
 
     test('shift', () => {
         const given    = { value: [ 'this_week' ], shift: 3 }
-        const expected = 'this_week + 3'
+        // forme unique : décalage porté par la dernière ancre nommée (cf. _branchAlias)
+        const expected = 'following_week + 1'
         const result = branchToExpr(given)
         expect(result).toEqual(expected)
     });

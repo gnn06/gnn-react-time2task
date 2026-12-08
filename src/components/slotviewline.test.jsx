@@ -60,12 +60,12 @@ describe('SlotViewLine', () => {
         expect(paths()).toEqual(['this_month this_week today', 'this_month this_week tomorrow']);
     });
 
-    test('fusion today : today remplace mercredi sur la ligne weekDays, pas de ligne rollingDays', () => {
+    test('fusion today : today, tomorrow et tomorrow + 1 remplacent leur weekday sur la ligne weekDays, pas de ligne rollingDays', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }}
-            snapDates={SNAP_WED} dayEquivalence={{ today: 'mercredi', tomorrow: 'jeudi' }} />);
+            snapDates={SNAP_WED} fusionWeekday={'mercredi'} />);
         expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
         expect(paths()).toEqual(['this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week today',
-            'this_month this_week tomorrow', 'this_month this_week vendredi']);
+            'this_month this_week tomorrow', 'this_month this_week tomorrow + 1']);
     });
 
     const zoneCells = () => screen.getAllByTestId(/^line-others-\d+$/);
@@ -102,6 +102,18 @@ describe('SlotViewLine', () => {
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);
         expect(zoneCells()).toHaveLength(1);
         expect(screen.getByTestId('line-others-0')).toHaveTextContent('t1');
+    });
+
+    test('jour décalé tomorrow + 1 portant une tâche : case sous vendredi (today stocké = mercredi)', () => {
+        const tasks = [{ id: 't1', slotExpr: 'today + 2' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('line-rollingDays-4')).toHaveTextContent('this_month this_week tomorrow + 1');
+    });
+
+    test('semaine décalée portant une tâche : colonne après following_week (filtre this_month, niveau Week)', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_week + 3' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month']} conf={{ levelMaxIncluded: 2 }} />);
+        expect(paths().at(-1)).toBe('this_month following_week + 1');
     });
 
     test('sans filtre créneau : un message invite à en choisir un', () => {

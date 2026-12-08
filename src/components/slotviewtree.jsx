@@ -18,9 +18,9 @@ const NO_TASKS = [];
  * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système, pour rester cohérent avec
  *   les colonnes
  */
-export default function SlotViewTree({ tasks, conf, snapDates, filterSlots, dayEquivalence }) {
-    const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, dayEquivalence), normalized, dayEquivalence);
+export default function SlotViewTree({ tasks, conf, snapDates, filterSlots, fusionWeekday }) {
+    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots });
+    const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, fusionWeekday), normalized, fusionWeekday);
     const { columns, rows } = layoutTree(grid, tasksByPath, getCurrentWeekdayId(snapDates));
     const numCols = Math.max(columns.length, 1);
     const spanAll = { gridColumn: `span ${numCols}` };

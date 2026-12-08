@@ -70,6 +70,46 @@ export const SLOTIDS_BY_LEVEL = (() => {
     return byLevel;
 })();
 
+// Semaine calendaire complète (lundi→dimanche) : samedi/dimanche ne sont pas des slot-ids, ils marquent un jour
+// glissant sans weekday (week-end).
+export const WEEK_CALENDAR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/** Décalage en jours d'un jour glissant par rapport à today : today 0, tomorrow 1, today + n n, tomorrow + n n + 1. */
+function _rollingDayOffset(rollingId) {
+    const [, base, shift] = rollingId.match(/^(\S+)(?:\s+\+\s+(\d+))?$/) ?? [];
+    return (base === 'tomorrow' ? 1 : 0) + (shift ? parseInt(shift) : 0);
+}
+
+/**
+ * Weekday (lundi..vendredi) où tombe un jour glissant, à partir du weekday de today. Point unique de la
+ * correspondance jour glissant → weekday (fusion today, colonnes des vues). null hors lundi..vendredi (week-end,
+ * semaine suivante) ou sans jour courant connu.
+ * @param {string} rollingId 'today' | 'tomorrow' | 'today + n' | 'tomorrow + n'
+ * @param {string | null} todayWeekday weekday de today, ex. 'mercredi'
+ * @returns {string | null}
+ */
+export function rollingDayWeekday(rollingId, todayWeekday) {
+    const idx = WEEK_CALENDAR.indexOf(todayWeekday);
+    if (idx === -1) return null;
+    const target = WEEK_CALENDAR[idx + _rollingDayOffset(rollingId)];
+    return SLOTIDS_BY_LEVEL['3'].includes(target) ? target : null;
+}
+
+/**
+ * Inverse de rollingDayWeekday : jour glissant (forme unique today, tomorrow, tomorrow + n) qui tombe un weekday.
+ * null si le weekday est avant today, ou sans jour courant connu (today le week-end compris).
+ * @param {string} weekday lundi..vendredi
+ * @param {string | null} todayWeekday weekday de today
+ * @returns {string | null}
+ */
+export function rollingDayAt(weekday, todayWeekday) {
+    const todayIdx = SLOTIDS_BY_LEVEL['3'].indexOf(todayWeekday);
+    const idx = SLOTIDS_BY_LEVEL['3'].indexOf(weekday);
+    if (todayIdx === -1 || idx === -1 || idx < todayIdx) return null;
+    const offset = idx - todayIdx;
+    return offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `tomorrow + ${offset - 1}`;
+}
+
 /** Séquence de navigation d'un id selon sa famille (fallback legacy pour génériques/inconnus). */
 function _navSeq(baseId) {
     const def = _defById.get(baseId);

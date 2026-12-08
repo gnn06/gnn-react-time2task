@@ -1,9 +1,18 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '05/12/2026';
+export const RELEASE = '08/12/2026';
 
 const text = `
+08/12/2026
+==========
+- nouvelle vue « Ligne » (menu Vue du panneau des créneaux) : avec un filtre créneau, elle affiche les créneaux contenus dans le créneau filtré, au niveau du filtre ou au niveau suivant (menu Niveau), en lignes par famille (jours de la semaine, jours glissants) ; mêmes règles de placement des tâches que les vues tree et list
+- vue ligne : menu « Familles » pour choisir les familles affichées (Toutes, jours de la semaine, jours glissants), conservé d'une session à l'autre ; grisé avec une info-bulle quand il n'a pas d'effet
+- vue ligne : zone « Autres créneaux » en bas du tableau, pour les tâches du créneau filtré qui n'ont pas de case affichée (par exemple une tâche posée sur la semaine) ; chaque tâche y montre son créneau
+- vue ligne : jours décalés (tomorrow + 1…) et semaines décalées (following_week + 1…) affichés quand une tâche y est placée
+- fusion today étendue aux jours décalés : tomorrow + 1 est traité comme son jour de la semaine (jeudi quand on est mardi), dans toutes les vues et au filtre ; la case s'intitule « tomorrow + 1/jeudi ». En vue ligne, sous fusion, chaque jour glissant de la semaine remplace son jour de la semaine, même vide
+- FIX : avec la fusion active et un filtre sur today, l'icône cible de la case today ne reconnaissait pas le créneau filtré
+
 05/12/2026
 ==========
 - fenêtre de la tâche : une expression saisie dont un créneau en contient un autre (this_week | this_week vendredi) est enregistrée sans le créneau englobant (this_week vendredi), comme le fait le sélecteur de créneau

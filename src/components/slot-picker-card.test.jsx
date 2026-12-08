@@ -105,17 +105,17 @@ describe('SlotPickerCard', () => {
     })
   })
 
-  describe('fusion today (prop dayEquivalence)', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' }
+  describe('fusion today (prop fusionWeekday)', () => {
+    const EQ = 'mercredi'
     const today = { id: 'today', path: 'today', start: null, end: null }
 
     test('la carte today s\'intitule « today/mercredi »', () => {
-      render(<SlotPickerCard slot={today} selectedSlotExprs={[]} dayEquivalence={EQ} onSlotChange={mockOnSlotChange} />)
+      render(<SlotPickerCard slot={today} selectedSlotExprs={[]} fusionWeekday={EQ} onSlotChange={mockOnSlotChange} />)
       expect(screen.getByTestId('slot-title')).toHaveTextContent('today/mercredi')
     })
 
     test('un filtre enregistré sur le weekday équivalent met en évidence la carte today', () => {
-      const { container } = render(<SlotPickerCard slot={today} selectedSlotExprs={['this_month this_week mercredi']} dayEquivalence={EQ} onSlotChange={mockOnSlotChange} />)
+      const { container } = render(<SlotPickerCard slot={today} selectedSlotExprs={['this_month this_week mercredi']} fusionWeekday={EQ} onSlotChange={mockOnSlotChange} />)
       expect(container.firstChild).toHaveClass('bg-blue-400')
     })
 

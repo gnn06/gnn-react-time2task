@@ -4,7 +4,7 @@ import TaskInSlot from "./task-in-slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
-import { buildLineGrid, layoutLine, lineCells } from "../data/line-view";
+import { buildLineGrid, layoutLine, lineCells, lineShiftedSlots } from "../data/line-view";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { rowLabel } from "./level-label";
 
@@ -18,10 +18,10 @@ const NO_TASKS = [];
  * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système
  * @param {string[]} filterSlots chemins du filtre créneau actif : la vue n'affiche que des créneaux qu'il contient
  */
-export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], dayEquivalence }) {
-    const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families }, getCurrentWeekdayId(snapDates), dayEquivalence);
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
+export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], fusionWeekday }) {
+    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots });
+    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families, shiftedSlots: lineShiftedSlots(normalized) }, getCurrentWeekdayId(snapDates), fusionWeekday);
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, fusionWeekday);
     const { columns, rows, others } = layoutLine(grid, cells, tasksByPath);
 
     // Aucun filtre (étape 3 de la spec) hors périmètre : la vue ligne suit le filtre créneau.

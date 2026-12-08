@@ -6,7 +6,7 @@ import { isBranchEqualOrInclude } from './slot-branch++';
 import { getBranchHash } from './slot-branch';
 import { appendWithSpace, IDizer } from '../utils/stringUtil';
 import { Slot } from './slot-view';
-import { Branch, DayEquivalence, NormalizedTask, parseNormalized } from './view-tasks';
+import { Branch, FusionWeekday, NormalizedTask, parseNormalized } from './view-tasks';
 
 /** Niveau le plus profond auquel une tâche peut créer la case d'un créneau absent de la vue par défaut. */
 const MAX_INJECTED_LEVEL = 2;
@@ -48,9 +48,9 @@ export interface ViewPlacement<T> {
 /**
  * Étape C : place chaque alternative dans la case la plus profonde qui la contient (bubbling). Une tâche apparaît
  * une fois par case, même si plusieurs de ses alternatives y tombent.
- * @param dayEquivalence la table de l'étape A : les cases sont comparées sur le même jour normalisé
+ * @param fusionWeekday la table de l'étape A : les cases sont comparées sur le même jour normalisé
  */
-export function placeTasks<T>(grid: Slot[], tasks: NormalizedTask<T>[], dayEquivalence?: DayEquivalence): ViewPlacement<T> {
+export function placeTasks<T>(grid: Slot[], tasks: NormalizedTask<T>[], fusionWeekday?: FusionWeekday): ViewPlacement<T> {
     const withCells = tasks
         .flatMap(({ alternatives }) => alternatives)
         .map(alternative => IDizer(getBranchHash(alternative) ?? '') ?? [])
@@ -58,7 +58,7 @@ export function placeTasks<T>(grid: Slot[], tasks: NormalizedTask<T>[], dayEquiv
 
     const branches = new Map<string, Branch | undefined>();
     const cellBranch = (slot: Slot) => {
-        if (!branches.has(slot.path)) branches.set(slot.path, parseNormalized(slot.path, dayEquivalence));
+        if (!branches.has(slot.path)) branches.set(slot.path, parseNormalized(slot.path, fusionWeekday));
         return branches.get(slot.path);
     };
 

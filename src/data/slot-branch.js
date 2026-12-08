@@ -1,5 +1,5 @@
 import { isBranchEqualOrInclude } from "./slot-branch++";
-import { getSlotIdLevel, getSlotIdCurrent, weight, getSlotIdPrevious, getSlotIdFirstLevel, isSlotIdGeneric, getSlotIdDistance, getSlotIdFamily, SLOTIDS_BY_LEVEL } from "./slot-id";
+import { getSlotIdLevel, getSlotIdCurrent, weight, getSlotIdPrevious, getSlotIdFirstLevel, isSlotIdGeneric, getSlotIdDistance, getSlotIdFamily, SLOTIDS_BY_LEVEL, ANCHOR_IDS_BY_LEVEL, rollingDayWeekday } from "./slot-id";
 
 /**
  * Jour courant pour compléter un slot incomplet (branchComplete). getSlotIdCurrent(3) suit
@@ -246,25 +246,31 @@ export function branchGetRelatifParentDayId(branch) {
 }
 
 /**
- * Fusion today : remplace en mémoire, dans un arbre complété, les jours roulants (today, tomorrow) par leur
- * weekday selon la table `dayEquivalence` (cf. getDayEquivalence). Sert uniquement à comparer deux créneaux :
- * l'arbre renvoyé n'est jamais stocké. Les drapeaux et répétitions sont conservés ; un id décalé
- * (tomorrow + 1) n'est pas remplacé. Sans table (absente ou vide), renvoie la même branche.
+ * Fusion today : remplace chaque jour glissant (today, tomorrow, today + n, tomorrow + n) par le weekday où il tombe,
+ * pour comparer les créneaux sur le jour réel. Le décalage d'une tête décalée est consommé par le remplacement (le
+ * weekday n'en porte pas). Un jour glissant sans weekday (week-end) reste tel quel.
+ * @param fusionWeekday weekday de today (cf. getFusionWeekday) ; null = pas de fusion, branche inchangée
  */
-export function branchApplyDayEquivalence(branch, dayEquivalence) {
-    if (branch === undefined || !dayEquivalence || Object.keys(dayEquivalence).length === 0) return branch
+export function branchApplyDayEquivalence(branch, fusionWeekday) {
+    if (branch === undefined || !fusionWeekday) return branch
     if (branch.type === 'multi') {
-        return { ...branch, value: branch.value.map(item => branchApplyDayEquivalence(item, dayEquivalence)) }
+        return { ...branch, value: branch.value.map(item => branchApplyDayEquivalence(item, fusionWeekday)) }
     }
-    return {
-        ...branch,
-        value: branch.value.map((item, index) => {
-            if (typeof item === 'object') return branchApplyDayEquivalence(item, dayEquivalence)
-            const isShifted = index === 0 && branch.shift > 0
-            return !isShifted && dayEquivalence[item] ? dayEquivalence[item] : item
-        }),
+    const fuse = (id) => ROLLING_DAY_IDS.includes(id) ? rollingDayWeekday(id, fusionWeekday) : null
+    const applyItem = (item) => typeof item === 'object' ? branchApplyDayEquivalence(item, fusionWeekday) : (fuse(item) || item)
+
+    const [head, ...rest] = branch.value
+    if (branch.shift > 0) {
+        // tête décalée (today + 2, tomorrow + 1…) : weekday du jour décalé, décalage consommé
+        const headWeekday = typeof head === 'string' && fuse(head) && rollingDayWeekday(`${head} + ${branch.shift}`, fusionWeekday)
+        if (!headWeekday) return { ...branch, value: [head, ...rest.map(applyItem)] }
+        const { shift, ...withoutShift } = branch
+        return { ...withoutShift, value: [headWeekday, ...rest.map(applyItem)] }
     }
+    return { ...branch, value: branch.value.map(applyItem) }
 }
+
+const ROLLING_DAY_IDS = ['today', 'tomorrow']
 
 /**
  * Éclate une branche multiple en ses alternatives : une branche sans multi par créneau.
@@ -346,33 +352,24 @@ export function getBranchHash(tree) {
 }
 
 /**
- * replace 'this_week + 1' into 'next_week'.
+ * Forme unique d'une ancre décalée : le décalage est porté par la dernière ancre nommée de son niveau
+ * (cf. ANCHOR_IDS_BY_LEVEL, dans l'ordre des décalages). 'this_week + 1' → 'next_week', 'this_week + 3' →
+ * 'following_week + 1', 'today + 2' → 'tomorrow + 1', 'this_month + 2' → 'next_month + 1'. C'est la forme que
+ * produit la navigation (getSlotIdNextPrev depuis le dernier nom) : un même créneau a ainsi un seul chemin.
  * Use before grouping and toExpr
  */
 export function _branchAlias(branch) {
-    
-    function transformBranch(node, aliasID) {
-        const { shift, ...tmp } = {...node, value: [aliasID, ...node.value.slice(1)]}
-        return tmp
-    }
-    
-    if (branch.value[0] === 'this_week' && branch.shift && branch.shift === 1) {
-        return transformBranch(branch, 'next_week')
-    }
-    
-    if (branch.value[0] === 'this_week' && branch.shift && branch.shift === 2) {
-        return transformBranch(branch, 'following_week')
-    }
-
-    if (branch.value[0] === 'next_week' && branch.shift && branch.shift === 1) {
-        return transformBranch(branch, 'following_week')
-    }
-
-    if (branch.value[0] === 'today' && branch.shift && branch.shift === 1) {
-        return transformBranch(branch, 'tomorrow')
-    }
-
-    return branch
+    const [anchorId, ...rest] = branch.value
+    if (!branch.shift || typeof anchorId !== 'string') return branch
+    const anchors = ANCHOR_IDS_BY_LEVEL[getSlotIdLevel(anchorId)] ?? []
+    const index = anchors.indexOf(anchorId)
+    if (index === -1) return branch
+    const target = index + branch.shift
+    const last = anchors.length - 1
+    const { shift, ...withoutShift } = branch
+    return target <= last
+        ? { ...withoutShift, value: [anchors[target], ...rest] }
+        : { ...withoutShift, value: [anchors[last], ...rest], shift: target - last }
 }
 
 export function _getBranchPreviousOrShift(branch) {

@@ -104,9 +104,9 @@ export const taskSlice = createSlice({
            des cases. ÉCART CONNU : setFilterSlot et selectFilterSlot sont deux règles « un seul créneau »
            (setFilterSlot ignore l'équivalence today). À harmoniser si l'icône cible évolue. */
         toggleFilterSlot: (state, action) => {
-            const { path, dayEquivalence, multi } = action.payload
+            const { path, fusionWeekday, multi } = action.payload
             const choose = multi ? toggleFilterSlots : selectFilterSlot
-            state.currentFilter = {...state.currentFilter, slots: choose(state.currentFilter.slots, path, dayEquivalence) }
+            state.currentFilter = {...state.currentFilter, slots: choose(state.currentFilter.slots, path, fusionWeekday) }
         },
         /* Restauration depuis la conf persistée : remplace uniquement la partie persistée du filtre */
         setFilterConf: (state, action) => {

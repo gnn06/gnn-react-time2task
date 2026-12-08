@@ -9,7 +9,7 @@ vi.mock('../features/apiSlice', async (importOriginal) => ({
     useGetSnapDatesQuery: () => ({ data: snapDatesResult.current }),
 }));
 
-import { useDayEquivalence } from './useDayEquivalence';
+import { useFusionWeekday } from './useFusionWeekday';
 import taskSlice, { setSlotViewFilterConfMergeToday } from '../features/taskSlice';
 
 // this_week = lundi 2023-12-18 ; today = mercredi 2023-12-20
@@ -22,26 +22,26 @@ const renderWithStore = (mergeToday = true) => {
     const store = configureStore({ reducer: { tasks: taskSlice } });
     store.dispatch(setSlotViewFilterConfMergeToday({ mergeToday }));
     const wrapper = ({ children }) => <Provider store={store}>{children}</Provider>;
-    return { store, ...renderHook(() => useDayEquivalence(), { wrapper }) };
+    return { store, ...renderHook(() => useFusionWeekday(), { wrapper }) };
 };
 
-describe('useDayEquivalence', () => {
+describe('useFusionWeekday', () => {
     test('fusion activée (réglage de la conf de vue) : table calculée depuis les snapDates stockées', () => {
         snapDatesResult.current = SNAP_WED;
         const { result } = renderWithStore(true);
-        expect(result.current).toEqual({ today: 'mercredi', tomorrow: 'jeudi' });
+        expect(result.current).toEqual('mercredi');
     });
 
-    test('fusion désactivée : table vide', () => {
+    test('fusion désactivée : null', () => {
         snapDatesResult.current = SNAP_WED;
         const { result } = renderWithStore(false);
-        expect(result.current).toEqual({});
+        expect(result.current).toBeNull();
     });
 
-    test('snapDates pas encore chargées : table vide (pas de fusion)', () => {
+    test('snapDates pas encore chargées : null (pas de fusion)', () => {
         snapDatesResult.current = undefined;
         const { result } = renderWithStore(true);
-        expect(result.current).toEqual({});
+        expect(result.current).toBeNull();
     });
 
     test('même référence d\'un rendu à l\'autre tant que snapDates et réglage ne changent pas', () => {

@@ -10,7 +10,7 @@ import { dragging, editTask } from "../features/taskSlice";
 import { filterSlotExpr, getTaskMovePatches } from '../data/task.js';
 import { slotExprAdd } from "../data/slot-expr.js";
 import { Box } from "@mui/material";
-import { useDayEquivalence } from "../hooks/useDayEquivalence";
+import { useFusionWeekday } from "../hooks/useFusionWeekday";
 
 export default function TaskContainer() {
     // eslint-disable-next-line
@@ -18,7 +18,7 @@ export default function TaskContainer() {
     const activity = useSelector(state => state.tasks.currentActivity);
     const { data:tasksRedux } = useGetTasksQuery({userId, activity})
     const currentFilter = useSelector(state => state.tasks.currentFilter);
-    const dayEquivalence = useDayEquivalence();
+    const fusionWeekday = useFusionWeekday();
     const [ updateTask ] = useUpdateTaskMutation()
     const [ deleteTask ] = useDeleteTaskMutation()
     const taskToEdit  = useSelector(state => state.tasks.editTask);
@@ -66,7 +66,7 @@ export default function TaskContainer() {
         const tasksFetched = tasksRedux.slice();
         // Vérité unique : le filtre courant décide QUELLES tâches ; les deux panneaux
         // reçoivent le même ensemble, chacun le disposant à sa façon.
-        const tasksFiltered = filterSlotExpr(tasksFetched, currentFilter, dayEquivalence);
+        const tasksFiltered = filterSlotExpr(tasksFetched, currentFilter, fusionWeekday);
         const panel1 = <SlotPanel tasks={tasksFiltered}/>
         const panel2 = <TaskPanel tasks={tasksFiltered}/>
         return (

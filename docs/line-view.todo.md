@@ -21,7 +21,8 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **Spec** : mettre à jour `docs/line-view-spec.md` avec les décisions prises pendant le développement
   (menu Familles grisé aussi sans filtre créneau, colonnes vides retirées avec une seule famille, filtre sur
   un jour glissant, info-bulles des menus ouvertes au seul survol).
-- **Changelog** : compléter `src/components/changelog.jsx`.
+- **Changelog** : entrée du 08/12/2026 rédigée (vue ligne, Familles, Autres créneaux, créneaux décalés) ; à
+  compléter avec le filtre à plusieurs créneaux.
 - **E2E** : lancer la suite Playwright complète (base dev) et en rapporter le résultat ; ajouter des tests
   E2E de la vue ligne si besoin.
 - **Mock** : décider de garder ou de supprimer `test-line-view.jsx`, remplacé par la vraie vue.
@@ -70,13 +71,12 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **À décider** : la solution (largeur pleine, défilement horizontal, cartes compactes, largeur minimale par
   colonne…).
 
-## Semaines au-delà de `following_week`
+## Créneaux décalés (`+ n`)
 
-- **Constat** : le niveau semaine n'affiche que les trois identifiants existants (`this_week`,
-  `next_week`, `following_week`). Les semaines suivantes d'un mois (« following + 1 ») n'ont pas
-  d'identifiant.
-- **À étudier** : comment les représenter (nouvel identifiant, `this_week + n`, famille « semaine N du
-  mois » prévue dans `docs/slot-model-spec.md`).
+- **Question du modèle** : `following_week + n` est toujours rangée sous `this_month`, même quand sa date tombe
+  le mois suivant ; à revoir dans le modèle des créneaux.
+- **Mois** (`next_month + n`) : hors périmètre. Aucun niveau n'est au-dessus du mois, donc aucun créneau filtré
+  ne peut le contenir ; il n'apparaîtra qu'avec l'étape 3 de la spec (aucun filtre).
 
 ## Week-end
 
@@ -92,3 +92,6 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 # Historique
 
 - Fallback zone « Autres créneaux », le 07/12/2026, pour visualiser les taches imprécises de la semaine.
+- Créneaux décalés (`tomorrow + n`, `following_week + n`) en vue ligne, case si une tâche y est placée, et fusion
+  des jours décalés avec leur weekday (jour de fusion à la place de la table d'équivalence), le 08/12/2026,
+  branche `feat/shifted-weeks`.

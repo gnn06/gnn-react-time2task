@@ -16,7 +16,7 @@ import { slotHasImpreciseIcon, fusedDayLabel } from "../data/slot-view";
 import { isSlotEqual } from "../data/slot-expr";
 import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
-import { useDayEquivalence } from "../hooks/useDayEquivalence";
+import { useFusionWeekday } from "../hooks/useFusionWeekday";
 
 /**
  * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (cf. placeTasks, docs/vue-refactor.md)
@@ -27,7 +27,7 @@ export default function Slot({slot, placedTasks, collapsible = false}) {
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
     const filterPaths = useSelector(state => state.tasks.currentFilter.slots);
-    const dayEquivalence = useDayEquivalence();
+    const fusionWeekday = useFusionWeekday();
     const { data: snapDates, isSuccess: snapDatesReady } = useGetSnapDatesQuery();
     const { isOver, setNodeRef: setNodeRefDrop, active } = useDroppable({ id: slot?.path ?? "" })
 
@@ -78,7 +78,7 @@ export default function Slot({slot, placedTasks, collapsible = false}) {
     return <React.Fragment>        
             <div className={"group " + slotStyle} data-slot-path={slot.path}>
                 <div className="flex flex-row">
-                    <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={(snapDatesReady && getDisplayDate(slot, snapDates)) || ""} dateInline={isDateShownInTitle(slot)}/>
+                    <SlotTitle slot={slot} label={fusedDayLabel(slot, fusionWeekday)} date={(snapDatesReady && getDisplayDate(slot, snapDates)) || ""} dateInline={isDateShownInTitle(slot)}/>
                     <IconButton className={targetClassName} onClick={onSlot}><TargetIcon /></IconButton>
                     {collapsible && <CollapseButton slot={slot}/>}
                 </div>

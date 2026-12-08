@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewPicker, transPathToConf, slotHasImpreciseIcon, getRollingDayColumnId, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
+import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewPicker, transPathToConf, slotHasImpreciseIcon, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
 import { getSlotsForRow, getHourSlotsForRow } from "./slot-view";
 import { getSlotIdLevel } from "./slot-id";
 
@@ -1597,19 +1597,19 @@ describe('slotViewPicker — fusion today (catalogue du filtre)', () => {
     const findWeek = (roots, id) => roots.find(s => s.id === 'this_month').inner.find(s => s.id === id);
 
     test('today mercredi : today/tomorrow prennent la place de mercredi/jeudi (ordre du calendrier)', () => {
-        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, { today: 'mercredi', tomorrow: 'jeudi' }), 'this_week');
+        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, 'mercredi'), 'this_week');
         expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'today', 'tomorrow', 'vendredi']);
         expect(thisWeek.inner.find(s => s.id === 'today').path).toBe('today');
     });
 
     test('vendredi (table partielle) : today à la place de vendredi, tomorrow (samedi, sans équivalent) en fin de semaine', () => {
-        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, { today: 'vendredi' }), 'this_week');
+        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, 'vendredi'), 'this_week');
         expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'today', 'tomorrow']);
     });
 
     test('next_week garde tous ses weekdays', () => {
         const conf = { ...DEFAULT_CONF, collapse: [] };
-        const nextWeek = findWeek(slotViewPicker(conf, { today: 'mercredi', tomorrow: 'jeudi' }), 'next_week');
+        const nextWeek = findWeek(slotViewPicker(conf, 'mercredi'), 'next_week');
         expect(nextWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
     });
 
@@ -1651,30 +1651,8 @@ describe('slotViewPicker — injecte les ancres relatifPresent sous this_week', 
     });
 });
 
-describe('getRollingDayColumnId — colonne weekday d\'alignement d\'un jour rolling', () => {
-    test('today → la colonne du jour courant', () => {
-        expect(getRollingDayColumnId('today', 'mercredi')).toBe('mercredi');
-        expect(getRollingDayColumnId('today', 'lundi')).toBe('lundi');
-        expect(getRollingDayColumnId('today', 'vendredi')).toBe('vendredi');
-    });
-    test('tomorrow → la colonne du lendemain calendaire', () => {
-        expect(getRollingDayColumnId('tomorrow', 'mercredi')).toBe('jeudi');
-        expect(getRollingDayColumnId('tomorrow', 'lundi')).toBe('mardi');
-    });
-    test('tomorrow un vendredi → samedi hors plage → overflow (null)', () => {
-        expect(getRollingDayColumnId('tomorrow', 'vendredi')).toBe(null);
-    });
-    test('today un week-end → hors plage → overflow (null)', () => {
-        expect(getRollingDayColumnId('today', 'samedi')).toBe(null);
-        expect(getRollingDayColumnId('today', 'dimanche')).toBe(null);
-    });
-    test('tomorrow un samedi → dimanche hors plage → overflow (null)', () => {
-        expect(getRollingDayColumnId('tomorrow', 'samedi')).toBe(null);
-    });
-});
-
 describe('daySlotIdsHiddenByFusion — cases retirées par la fusion today (étapes 3-4)', () => {
-    const WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const WED = 'mercredi';
     test('rollingDays conservée : retire les weekdays équivalents', () => {
         expect(daySlotIdsHiddenByFusion(WED, 'rollingDays')).toEqual(['mercredi', 'jeudi']);
     });
@@ -1682,8 +1660,8 @@ describe('daySlotIdsHiddenByFusion — cases retirées par la fusion today (éta
         expect(daySlotIdsHiddenByFusion(WED, 'weekDays')).toEqual(['today', 'tomorrow']);
     });
     test('vendredi (table partielle) : seul le jour couvert est retiré', () => {
-        expect(daySlotIdsHiddenByFusion({ today: 'vendredi' }, 'rollingDays')).toEqual(['vendredi']);
-        expect(daySlotIdsHiddenByFusion({ today: 'vendredi' }, 'weekDays')).toEqual(['today']);
+        expect(daySlotIdsHiddenByFusion('vendredi', 'rollingDays')).toEqual(['vendredi']);
+        expect(daySlotIdsHiddenByFusion('vendredi', 'weekDays')).toEqual(['today']);
     });
     test('table vide ou absente : rien n\'est retiré', () => {
         expect(daySlotIdsHiddenByFusion({}, 'rollingDays')).toEqual([]);
@@ -1698,17 +1676,26 @@ describe('DEFAULT_CONF — fusion today (étape 5)', () => {
 });
 
 describe('fusedDayLabel — titre des cases jour fusionnées (étape 5 bis)', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ = 'mercredi';
     test('case de la liste (today / tomorrow)', () => {
         expect(fusedDayLabel({ id: 'today', path: 'today' }, EQ)).toBe('today/mercredi');
         expect(fusedDayLabel({ id: 'tomorrow', path: 'tomorrow' }, EQ)).toBe('tomorrow/jeudi');
+    });
+    test('jour décalé fusionné : case tomorrow + 1 (vue ligne) et weekday vendredi (arbre, liste)', () => {
+        expect(fusedDayLabel({ id: 'tomorrow + 1', path: 'this_month this_week tomorrow + 1' }, EQ)).toBe('tomorrow + 1/vendredi');
+        expect(fusedDayLabel({ id: 'vendredi', path: 'this_month this_week vendredi' }, EQ)).toBe('tomorrow + 1/vendredi');
+    });
+    test('case de la vue ligne (today / tomorrow au chemin localisé)', () => {
+        expect(fusedDayLabel({ id: 'today', path: 'this_month this_week today' }, EQ)).toBe('today/mercredi');
+        expect(fusedDayLabel({ id: 'tomorrow', path: 'this_month this_week tomorrow' }, EQ)).toBe('tomorrow/jeudi');
+        expect(fusedDayLabel({ id: 'matin', path: 'this_month this_week today matin' }, EQ)).toBeNull();
     });
     test('case de l\'arbre (weekday de la semaine courante)', () => {
         expect(fusedDayLabel({ id: 'mercredi', path: 'this_month this_week mercredi' }, EQ)).toBe('today/mercredi');
         expect(fusedDayLabel({ id: 'jeudi', path: 'this_month this_week jeudi' }, EQ)).toBe('tomorrow/jeudi');
     });
     test('vendredi (table partielle) : seul today est fusionné', () => {
-        const FRI = { today: 'vendredi' };
+        const FRI = 'vendredi';
         expect(fusedDayLabel({ id: 'vendredi', path: 'this_month this_week vendredi' }, FRI)).toBe('today/vendredi');
         expect(fusedDayLabel({ id: 'tomorrow', path: 'tomorrow' }, FRI)).toBeNull();
     });

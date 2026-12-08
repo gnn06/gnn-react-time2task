@@ -2,7 +2,7 @@ import SlotPickerCard from "./slot-picker-card";
 
 import { getSlotIdLevel } from "../data/slot-id";
 
-export default function SlotPickerNode({slot, snapDates, selectedSlotExprs, onSlotChange, dayEquivalence}) {
+export default function SlotPickerNode({slot, snapDates, selectedSlotExprs, onSlotChange, fusionWeekday}) {
     const { path, inner } = slot;
 
     const innerClass = 'ml-3' 
@@ -10,13 +10,13 @@ export default function SlotPickerNode({slot, snapDates, selectedSlotExprs, onSl
 
     return (
         <div>        
-            <SlotPickerCard slot={slot} snapDates={snapDates} selectedSlotExprs={selectedSlotExprs} onSlotChange={onSlotChange} dayEquivalence={dayEquivalence}/>
+            <SlotPickerCard slot={slot} snapDates={snapDates} selectedSlotExprs={selectedSlotExprs} onSlotChange={onSlotChange} fusionWeekday={fusionWeekday}/>
             <div className={innerClass}>
                 {inner != null && inner.map((innerSlot, index) => 
                 <SlotPickerNode key={innerSlot.id} slot={innerSlot} snapDates={snapDates}
                     selectedSlotExprs={selectedSlotExprs}
                     onSlotChange={onSlotChange}
-                    dayEquivalence={dayEquivalence}
+                    fusionWeekday={fusionWeekday}
                 />)}
             </div>    
         </div>
