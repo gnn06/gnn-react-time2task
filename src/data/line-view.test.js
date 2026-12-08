@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, layoutLine, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel } from './line-view';
+import { buildLineGrid, layoutLine, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedDays } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
@@ -8,8 +8,9 @@ import { placeTasks } from './view-placement';
 
 const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)));
 const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, dayEquivalence = {} } = {}) => {
-    const cells = lineCells(filterSlots, { levelMaxIncluded, families }, currentWeekday, dayEquivalence);
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalizeTasks(tasks, { filterSlots, dayEquivalence }), dayEquivalence);
+    const normalized = normalizeTasks(tasks, { filterSlots, dayEquivalence });
+    const cells = lineCells(filterSlots, { levelMaxIncluded, families, shiftedDays: lineShiftedDays(normalized) }, currentWeekday, dayEquivalence);
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
     return { layout: layoutLine(grid, cells, tasksByPath), tasksByPath };
 };
 /** Lignes : { titre de ligne: [chemins par colonne, null pour une colonne vide] }. */
@@ -378,5 +379,65 @@ describe('zone « Autres créneaux » : répartition des tâches sur les colonne
     test('tableau réduit à la zone : une seule colonne', () => {
         const { layout } = run(['this_month next_week'], [{ id: 'a', slotExpr: 'this_month next_week lundi', order: 1 }], 3, { ...wed, families: ['rollingDays'] });
         expect(ids(layout.others.cells)).toEqual([['a']]);
+    });
+});
+
+describe('jours décalés (tomorrow + n), today stocké = mercredi', () => {
+    const wed = { currentWeekday: 'mercredi' };
+    const task = (id, slotExpr) => ({ id, slotExpr });
+    const others = (layout) => layout.others.tasks.map(t => t.id);
+
+    test('lineShiftedDays : jours décalés portés par les tâches, forme unique, sans doublon', () => {
+        const normalized = normalizeTasks([task('a', 'tomorrow + 1'), task('b', 'today + 2'), task('c', 'this_week today + 3 matin'), task('d', 'today')]);
+        expect(lineShiftedDays(normalized)).toEqual(['tomorrow + 1', 'tomorrow + 2']);
+    });
+
+    test('sans tâche : pas de case tomorrow + n', () => {
+        const { layout } = run([W], [], 3, wed);
+        expect(rowsOf(layout).rollingDays).toEqual([null, null, `${W} today`, `${W} tomorrow`, null]);
+    });
+
+    test('tâche tomorrow + 1 (vendredi) : case sous vendredi, ligne rollingDays, la tâche y est', () => {
+        const { layout, tasksByPath } = run([W], [task('a', 'tomorrow + 1')], 3, wed);
+        expect(rowsOf(layout).rollingDays).toEqual([null, null, `${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`]);
+        expect(tasksByPath.get(`${W} tomorrow + 1`).map(t => t.id)).toEqual(['a']);
+        expect(others(layout)).toEqual([]);
+    });
+
+    test('today + 2 : même case que tomorrow + 1', () => {
+        const { tasksByPath } = run([W], [task('a', 'tomorrow + 1'), task('b', 'today + 2')], 3, wed);
+        expect(tasksByPath.get(`${W} tomorrow + 1`).map(t => t.id)).toEqual(['a', 'b']);
+    });
+
+    test('jour réel un samedi (tomorrow + 2 un mercredi) : pas de case, zone « Autres créneaux »', () => {
+        const { layout } = run([W], [task('a', 'tomorrow + 2')], 3, wed);
+        expect(rowsOf(layout).rollingDays).toEqual([null, null, `${W} today`, `${W} tomorrow`, null]);
+        expect(others(layout)).toEqual(['a']);
+    });
+
+    test('famille rollingDays seule : today, tomorrow, tomorrow + 1', () => {
+        const { layout } = run([W], [task('a', 'tomorrow + 1')], 3, { ...wed, families: ['rollingDays'] });
+        expect(rowsOf(layout)).toEqual({ rollingDays: [`${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`] });
+    });
+
+    test('fusion active, deux familles : tomorrow + 1 reste sur rollingDays sous vendredi (limite temporaire)', () => {
+        const { layout } = run([W], [task('a', 'tomorrow + 1')], 3, { ...wed, dayEquivalence: { today: 'mercredi', tomorrow: 'jeudi' } });
+        expect(rowsOf(layout)).toEqual({
+            weekDays: [`${W} lundi`, `${W} mardi`, `${W} today`, `${W} tomorrow`, `${W} vendredi`],
+            rollingDays: [null, null, null, null, `${W} tomorrow + 1`],
+        });
+    });
+
+    test('niveau heure, filtre vendredi : heures de tomorrow + 1', () => {
+        const { layout } = run([`${W} vendredi`], [task('a', 'tomorrow + 1 matin')], 4, wed);
+        expect(rowsOf(layout)).toEqual({
+            weekHours: [`${W} vendredi matin`, `${W} vendredi aprem`],
+            rollingHours: [`${W} tomorrow + 1 matin`, `${W} tomorrow + 1 aprem`],
+        });
+    });
+
+    test('filtre tomorrow + 1 lui-même : vendredi et tomorrow + 1', () => {
+        const { layout } = run(['tomorrow + 1'], [task('a', 'tomorrow + 1')], 3, wed);
+        expect(rowsOf(layout)).toEqual({ weekDays: [`${W} vendredi`], rollingDays: [`${W} tomorrow + 1`] });
     });
 });

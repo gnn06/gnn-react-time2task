@@ -9,6 +9,9 @@ import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
 import { DayEquivalence } from './view-tasks';
 import { slotPathComplete } from './slot-expr';
+import { getBranchHash } from './slot-branch';
+import { IDizer } from '../utils/stringUtil';
+import { NormalizedTask } from './view-tasks';
 import { taskCompareOrder } from './task';
 
 export { LINE_FAMILIES };
@@ -24,7 +27,11 @@ const ROLLING_IDS = ['today', 'tomorrow'];
 /** Créneaux enfants d'un créneau de niveau `level`, famille relatifParent (aucun sous le niveau heure). */
 const childIds = (level: number): string[] => SLOTIDS_BY_LEVEL[level + 1] ?? [];
 
-const lastId = (path: string): string => path.split(' ').at(-1) ?? '';
+/** Identifiants d'un chemin ; un id décalé (`tomorrow + 1`) reste un seul identifiant. */
+const tokensOf = (path: string): string[] => IDizer(path) ?? [];
+const lastId = (path: string): string => tokensOf(path).at(-1) ?? '';
+/** Jour glissant : today, tomorrow ou jour décalé tomorrow + n. */
+const isRollingDay = (id: string): boolean => ROLLING_IDS.includes(id.split(' ')[0]);
 
 /** Niveau du créneau filtré (1 = mois … 4 = heure) ; null sans filtre créneau. */
 export function lineFilterLevel(filterSlots: string[]): number | null {
@@ -61,6 +68,19 @@ const join = (...tokens: (string | null)[]): string => tokens.filter(Boolean).jo
 export interface LineCellsConf {
     levelMaxIncluded: number | null,
     families?: LineFamily[],
+    /** Jours décalés (`tomorrow + n`) portés par les tâches (cf. lineShiftedDays) : seuls affichés. */
+    shiftedDays?: string[],
+}
+
+/**
+ * Jours décalés (`tomorrow + n`, forme unique de _branchAlias) sur lesquels les tâches sont placées, sans doublon,
+ * dans l'ordre des décalages. Seuls ceux-là ont une case en vue ligne (contrairement à today et tomorrow).
+ */
+export function lineShiftedDays<T>(tasks: NormalizedTask<T>[]): string[] {
+    const ids = new Set(tasks.flatMap(({ alternatives }) => alternatives)
+        .flatMap(alternative => IDizer(getBranchHash(alternative) ?? '') ?? [])
+        .filter(id => /^tomorrow \+ \d+$/.test(id)));
+    return [...ids].sort((a, b) => parseInt(a.split(' + ')[1]) - parseInt(b.split(' + ')[1]));
 }
 
 export interface LineCellsRow {
@@ -103,7 +123,7 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const filterSlotIds = filterSlots.map(lastId);
     const noCells: LineCells = { columns: 0, rows: [], filterSlotIds };
     if (!filterPath) return noCells;
-    const tokens = filterPath.split(' ');
+    const tokens = tokensOf(filterPath);
     const filterLevel = getSlotIdLevel(lastId(filterPath));
     const level = lineDisplayedLevel(conf.levelMaxIncluded, filterLevel);
 
@@ -116,8 +136,9 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const weekPath = dayIndex >= 0 ? tokens.slice(0, dayIndex).join(' ') : filterPath;
     const isCurrentWeek = weekPath === CURRENT_WEEK_PATH && currentWeekday !== null;
     // Jour glissant qui tombe un weekday donné (week-end exclu, cf. getRollingDayColumnId) ; seulement en semaine courante.
+    const rollingIds = [...ROLLING_IDS, ...(conf.shiftedDays ?? [])];
     const rollingAt = (weekday: string | null) => isCurrentWeek && weekday
-        ? ROLLING_IDS.find(id => getRollingDayColumnId(id, currentWeekday as string) === weekday) ?? null
+        ? rollingIds.find(id => getRollingDayColumnId(id, currentWeekday as string) === weekday) ?? null
         : null;
     const weekdayOf = (day: string) => WEEKDAY_IDS.includes(day) ? day
         : isCurrentWeek ? getRollingDayColumnId(day, currentWeekday as string) : null;
@@ -125,7 +146,7 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const families = conf.families ?? LINE_FAMILIES;
     const columnDays: DayColumn[] = dayIndex < 0
         ? WEEKDAY_IDS.map(weekday => ({ weekday, rolling: rollingAt(weekday) }))
-        : [(day => ({ weekday: weekdayOf(day), rolling: ROLLING_IDS.includes(day) ? day : rollingAt(weekdayOf(day)) }))(tokens[dayIndex])];
+        : [(day => ({ weekday: weekdayOf(day), rolling: isRollingDay(day) ? day : rollingAt(weekdayOf(day)) }))(tokens[dayIndex])];
     // Fusion : les weekdays couverts par la table cèdent leur case au jour glissant (famille rollingDays conservée).
     const fusedWeekdays = LINE_FAMILIES.every(family => families.includes(family))
         ? daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays') : [];
@@ -173,7 +194,7 @@ export function buildLineGrid(cells: LineCells): Slot[] {
     return cells.rows
         .flatMap(row => row.paths)
         .filter((path): path is string => path !== null)
-        .reduce((slots, path) => addPath(slots, path.split(' ')), [] as Slot[]);
+        .reduce((slots, path) => addPath(slots, tokensOf(path)), [] as Slot[]);
 }
 
 export interface LineCell {

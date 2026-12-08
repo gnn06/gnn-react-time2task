@@ -264,11 +264,13 @@ export function slotViewFilterSelection(conf: SlotViewConf, paths: string[][]) {
  * Colonne weekday sur laquelle aligner un jour rolling dans la section rollingDays du tree.
  * today → jour courant ; tomorrow → lendemain calendaire. Renvoie un weekday id
  * (lundi..vendredi) ou null si hors plage (week-end) → colonne overflow.
- * @param dayId 'today' | 'tomorrow'
+ * @param dayId 'today' | 'tomorrow' | 'tomorrow + n'
  * @param currentWeekdayId nom du jour courant (getSlotIdCurrent(3)), ex. 'mercredi'
  */
 export function getRollingDayColumnId(dayId: string, currentWeekdayId: string): string | null {
-    const offset = dayId === 'tomorrow' ? 1 : 0;
+    // Jour décalé (tomorrow + n, forme unique de _branchAlias) : décalage du lendemain.
+    const [, base, shift] = dayId.match(/^(\S+)(?:\s+\+\s+(\d+))?$/) ?? [];
+    const offset = (base === 'tomorrow' ? 1 : 0) + (shift ? parseInt(shift) : 0);
     const idx = WEEK_CALENDAR.indexOf(currentWeekdayId);
     if (idx === -1) return null;
     const targetId = WEEK_CALENDAR[idx + offset];

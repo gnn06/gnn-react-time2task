@@ -104,6 +104,12 @@ describe('SlotViewLine', () => {
         expect(screen.getByTestId('line-others-0')).toHaveTextContent('t1');
     });
 
+    test('jour décalé tomorrow + 1 portant une tâche : case sous vendredi (today stocké = mercredi)', () => {
+        const tasks = [{ id: 't1', slotExpr: 'today + 2' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('line-rollingDays-4')).toHaveTextContent('this_month this_week tomorrow + 1');
+    });
+
     test('sans filtre créneau : un message invite à en choisir un', () => {
         render(<SlotViewLine tasks={[]} filterSlots={[]} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);
