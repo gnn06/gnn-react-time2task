@@ -1597,19 +1597,19 @@ describe('slotViewPicker — fusion today (catalogue du filtre)', () => {
     const findWeek = (roots, id) => roots.find(s => s.id === 'this_month').inner.find(s => s.id === id);
 
     test('today mercredi : today/tomorrow prennent la place de mercredi/jeudi (ordre du calendrier)', () => {
-        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, { today: 'mercredi', tomorrow: 'jeudi' }), 'this_week');
+        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, 'mercredi'), 'this_week');
         expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'today', 'tomorrow', 'vendredi']);
         expect(thisWeek.inner.find(s => s.id === 'today').path).toBe('today');
     });
 
     test('vendredi (table partielle) : today à la place de vendredi, tomorrow (samedi, sans équivalent) en fin de semaine', () => {
-        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, { today: 'vendredi' }), 'this_week');
+        const thisWeek = findWeek(slotViewPicker(DEFAULT_CONF, 'vendredi'), 'this_week');
         expect(thisWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'today', 'tomorrow']);
     });
 
     test('next_week garde tous ses weekdays', () => {
         const conf = { ...DEFAULT_CONF, collapse: [] };
-        const nextWeek = findWeek(slotViewPicker(conf, { today: 'mercredi', tomorrow: 'jeudi' }), 'next_week');
+        const nextWeek = findWeek(slotViewPicker(conf, 'mercredi'), 'next_week');
         expect(nextWeek.inner.map(s => s.id)).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
     });
 
@@ -1652,7 +1652,7 @@ describe('slotViewPicker — injecte les ancres relatifPresent sous this_week', 
 });
 
 describe('daySlotIdsHiddenByFusion — cases retirées par la fusion today (étapes 3-4)', () => {
-    const WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const WED = 'mercredi';
     test('rollingDays conservée : retire les weekdays équivalents', () => {
         expect(daySlotIdsHiddenByFusion(WED, 'rollingDays')).toEqual(['mercredi', 'jeudi']);
     });
@@ -1660,8 +1660,8 @@ describe('daySlotIdsHiddenByFusion — cases retirées par la fusion today (éta
         expect(daySlotIdsHiddenByFusion(WED, 'weekDays')).toEqual(['today', 'tomorrow']);
     });
     test('vendredi (table partielle) : seul le jour couvert est retiré', () => {
-        expect(daySlotIdsHiddenByFusion({ today: 'vendredi' }, 'rollingDays')).toEqual(['vendredi']);
-        expect(daySlotIdsHiddenByFusion({ today: 'vendredi' }, 'weekDays')).toEqual(['today']);
+        expect(daySlotIdsHiddenByFusion('vendredi', 'rollingDays')).toEqual(['vendredi']);
+        expect(daySlotIdsHiddenByFusion('vendredi', 'weekDays')).toEqual(['today']);
     });
     test('table vide ou absente : rien n\'est retiré', () => {
         expect(daySlotIdsHiddenByFusion({}, 'rollingDays')).toEqual([]);
@@ -1676,7 +1676,7 @@ describe('DEFAULT_CONF — fusion today (étape 5)', () => {
 });
 
 describe('fusedDayLabel — titre des cases jour fusionnées (étape 5 bis)', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ = 'mercredi';
     test('case de la liste (today / tomorrow)', () => {
         expect(fusedDayLabel({ id: 'today', path: 'today' }, EQ)).toBe('today/mercredi');
         expect(fusedDayLabel({ id: 'tomorrow', path: 'tomorrow' }, EQ)).toBe('tomorrow/jeudi');
@@ -1691,7 +1691,7 @@ describe('fusedDayLabel — titre des cases jour fusionnées (étape 5 bis)', ()
         expect(fusedDayLabel({ id: 'jeudi', path: 'this_month this_week jeudi' }, EQ)).toBe('tomorrow/jeudi');
     });
     test('vendredi (table partielle) : seul today est fusionné', () => {
-        const FRI = { today: 'vendredi' };
+        const FRI = 'vendredi';
         expect(fusedDayLabel({ id: 'vendredi', path: 'this_month this_week vendredi' }, FRI)).toBe('today/vendredi');
         expect(fusedDayLabel({ id: 'tomorrow', path: 'tomorrow' }, FRI)).toBeNull();
     });

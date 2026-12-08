@@ -21,8 +21,8 @@ const rooted = (slot) => {
     return [node];
 };
 /** Tâches affichées dans la case `slot`. */
-const placedIn = (tasks, slot, { dayEquivalence, filterSlots } = {}) =>
-    (placeTasks(rooted(slot), normalizeTasks(tasks, { dayEquivalence, filterSlots }), dayEquivalence).tasksByPath.get(slot.path) ?? [])
+const placedIn = (tasks, slot, { fusionWeekday, filterSlots } = {}) =>
+    (placeTasks(rooted(slot), normalizeTasks(tasks, { fusionWeekday, filterSlots }), fusionWeekday).tasksByPath.get(slot.path) ?? [])
         .map(t => t.id).sort();
 
 const week = (inner) => ({ id: 'this_week', path: 'this_month this_week', inner });
@@ -151,7 +151,7 @@ describe('placeTasks — filtre créneau : une tâche multiple n\'apparaît qu\'
 });
 
 describe('placeTasks — fusion today (table d\'équivalence)', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ = 'mercredi';
     const tasks = [
         { id: 'a', slotExpr: 'today' },
         { id: 'b', slotExpr: 'this_week mercredi' },
@@ -162,33 +162,33 @@ describe('placeTasks — fusion today (table d\'équivalence)', () => {
     const today = { id: 'today', path: 'today', inner: hours('today') };
 
     test('case today : reçoit les tâches du weekday équivalent ; les tâches heure restent à matin', () => {
-        expect(placedIn(tasks, today, { dayEquivalence: EQ })).toEqual(['a', 'b']);
-        expect(placedIn(tasks, { id: 'matin', path: 'today matin' }, { dayEquivalence: EQ })).toEqual(['c', 'd']);
+        expect(placedIn(tasks, today, { fusionWeekday: EQ })).toEqual(['a', 'b']);
+        expect(placedIn(tasks, { id: 'matin', path: 'today matin' }, { fusionWeekday: EQ })).toEqual(['c', 'd']);
     });
 
     test('case mercredi (weekDays conservée) : reçoit les tâches today', () => {
-        expect(placedIn(tasks, day('mercredi', hours('this_month this_week mercredi')), { dayEquivalence: EQ })).toEqual(['a', 'b']);
+        expect(placedIn(tasks, day('mercredi', hours('this_month this_week mercredi')), { fusionWeekday: EQ })).toEqual(['a', 'b']);
     });
 
     test('bubbling : la semaine ne garde pas une tâche today captée par mercredi', () => {
-        expect(placedIn(tasks, week([day('mercredi'), day('jeudi')]), { dayEquivalence: EQ })).toEqual([]);
+        expect(placedIn(tasks, week([day('mercredi'), day('jeudi')]), { fusionWeekday: EQ })).toEqual([]);
     });
 
     test('tâche décalée (tomorrow + 1) : sans équivalent, elle remonte dans la semaine', () => {
         const weekFused = week(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map(d => day(d)));
-        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { dayEquivalence: EQ })).toEqual(['f']);
+        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { fusionWeekday: EQ })).toEqual(['f']);
     });
 
     test('sans table (absente ou vide) : familles séparées', () => {
         expect(placedIn(tasks, today)).toEqual(['a']);
-        expect(placedIn(tasks, today, { dayEquivalence: {} })).toEqual(['a']);
+        expect(placedIn(tasks, today, { fusionWeekday: {} })).toEqual(['a']);
     });
 
     test('filtre mercredi sur une tâche multiple today|vendredi : today la garde avec la table, pas sans', () => {
         const multi = [{ id: 'multi', slotExpr: 'today vendredi' }];
         const filterSlots = ['this_month this_week mercredi'];
-        expect(placedIn(multi, { id: 'today', path: 'today' }, { dayEquivalence: EQ, filterSlots })).toEqual(['multi']);
-        expect(placedIn(multi, day('vendredi'), { dayEquivalence: EQ, filterSlots })).toEqual([]);
+        expect(placedIn(multi, { id: 'today', path: 'today' }, { fusionWeekday: EQ, filterSlots })).toEqual(['multi']);
+        expect(placedIn(multi, day('vendredi'), { fusionWeekday: EQ, filterSlots })).toEqual([]);
         expect(placedIn(multi, { id: 'today', path: 'today' }, { filterSlots })).toEqual([]);
     });
 });

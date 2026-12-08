@@ -90,7 +90,7 @@ describe('toggleFilterSlot — sélecteur de créneau : deux créneaux au plus',
 
     test('applique la table d’équivalence fournie', () => {
         const result = reducer(withSlots(['this_month this_week mercredi']),
-            toggleFilterSlot({ path: 'today', dayEquivalence: { today: 'mercredi' }, multi: true }));
+            toggleFilterSlot({ path: 'today', fusionWeekday: 'mercredi', multi: true }));
         expect(result.currentFilter.slots).toEqual([]);
     });
 

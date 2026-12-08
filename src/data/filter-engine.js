@@ -25,11 +25,11 @@ export const makeErrorFilterFunc = (task) => taskPredicateError(task)
 
 /**
  * Used from taskContainer.jsx to filter tasks by all current filters
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative : appliquée au seul filtre
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative : appliquée au seul filtre
  *   créneau (filter.slots), pas à l'expression de la barre de recherche
  * return { func: (task) => boolean, error: string}
  */
-export function makeFilterCombine(filter, dayEquivalence = undefined) {
+export function makeFilterCombine(filter, fusionWeekday = undefined) {
     const filters = []
     const expression = filter.expression === '' ? null : filter.expression
     if (expression) {
@@ -53,7 +53,7 @@ export function makeFilterCombine(filter, dayEquivalence = undefined) {
     if (!expression) {
         // when expression is used, don't use slot or task filter
         if (filter.slots?.length) {
-            filters.push((task) => filter.slots.some(slot => isSlotEqualOrInclude(task.slotExpr, slot, false, dayEquivalence)))
+            filters.push((task) => filter.slots.some(slot => isSlotEqualOrInclude(task.slotExpr, slot, false, fusionWeekday)))
         }
         if (filter.taskId) {
             filters.push((task) => task.id === Number.parseInt(filter.taskId))

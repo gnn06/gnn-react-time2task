@@ -11,13 +11,13 @@ import { DndContext } from '@dnd-kit/core';
  * quand le moteur de placement est remplacé.
  */
 
-const env = vi.hoisted(() => ({ snapDates: undefined, dayEquivalence: {} }));
+const env = vi.hoisted(() => ({ snapDates: undefined, fusionWeekday: {} }));
 
 vi.mock('../features/apiSlice', async (importOriginal) => ({
     ...(await importOriginal()),
     useGetSnapDatesQuery: () => ({ data: env.snapDates, isSuccess: !!env.snapDates }),
 }));
-vi.mock('../hooks/useDayEquivalence', () => ({ useDayEquivalence: () => env.dayEquivalence }));
+vi.mock('../hooks/useFusionWeekday', () => ({ useFusionWeekday: () => env.fusionWeekday }));
 vi.mock('./sorted-task-list', () => ({
     SortedTaskList: ({ tasks }) => <ul data-tasks={tasks.map(t => t.title).join(',')} />,
 }));
@@ -36,8 +36,8 @@ const SNAP = (today) => [
 const WED = SNAP('2023-12-20');
 const FRI = SNAP('2023-12-22');
 const SAT = SNAP('2023-12-23');
-const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
-const EQ_FRI = { today: 'vendredi' };
+const EQ_WED = 'mercredi';
+const EQ_FRI = 'vendredi';
 
 const CONF = { ...DEFAULT_CONF };
 
@@ -48,9 +48,9 @@ const t = (title, slotExpr) => ({ id: title, title, slotExpr, order: 0 });
  * `# libellé` pour un en-tête de ligne, `chemin [cellule] : t1,t2` pour une case (cellule = data-testid de la
  * colonne quand il existe).
  */
-function renderTree({ tasks, conf = CONF, snapDates = WED, dayEquivalence = {}, filterSlots = [] }) {
+function renderTree({ tasks, conf = CONF, snapDates = WED, fusionWeekday = {}, filterSlots = [] }) {
     env.snapDates = snapDates;
-    env.dayEquivalence = dayEquivalence;
+    env.fusionWeekday = fusionWeekday;
     const initial = taskSlice(undefined, { type: '@@init' });
     const store = configureStore({
         reducer: { tasks: taskSlice, [apiSlice.reducerPath]: apiSlice.reducer },
@@ -59,7 +59,7 @@ function renderTree({ tasks, conf = CONF, snapDates = WED, dayEquivalence = {}, 
     });
     const { container } = render(
         <Provider store={store}><DndContext>
-            <SlotViewTree tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} dayEquivalence={dayEquivalence} />
+            <SlotViewTree tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} fusionWeekday={fusionWeekday} />
         </DndContext></Provider>
     );
     return [...container.querySelectorAll('[data-slot-path], div[style*="sideways"]')].map(el => {
@@ -409,7 +409,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
     });
 
     test('fusion today (mercredi) : today/tomorrow dans les cases mercredi/jeudi, pas de section rollingDays', () => {
-        expect(renderTree({ dayEquivalence: EQ_WED, tasks: [
+        expect(renderTree({ fusionWeekday: EQ_WED, tasks: [
             t('today', 'today'),
             t('today-matin', 'today matin'),
             t('tomorrow', 'tomorrow'),
@@ -450,7 +450,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
     });
 
     test('fusion today + filtre today sur tâche multiple : seul le créneau today (mercredi) l\'affiche', () => {
-        expect(renderTree({ dayEquivalence: EQ_WED, filterSlots: ['today'], tasks: [
+        expect(renderTree({ fusionWeekday: EQ_WED, filterSlots: ['today'], tasks: [
             t('multi', 'today | this_week lundi'),
             t('today', 'today'),
         ] })).toMatchInlineSnapshot(`
@@ -488,7 +488,7 @@ describe('SlotViewTree — placement (non-régression)', () => {
     });
 
     test('vendredi avec fusion : today dans vendredi, tomorrow (samedi) en colonne overflow', () => {
-        expect(renderTree({ snapDates: FRI, dayEquivalence: EQ_FRI, tasks: [
+        expect(renderTree({ snapDates: FRI, fusionWeekday: EQ_FRI, tasks: [
             t('today', 'today'),
             t('tomorrow', 'tomorrow'),
             t('tomorrow-matin', 'tomorrow matin'),

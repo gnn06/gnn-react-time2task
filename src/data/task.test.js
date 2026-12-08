@@ -346,8 +346,8 @@ describe('filterSlotExpr', () => {
 })
 
 describe('placement : créneaux d\'une tâche multiple hors filtre et filtre sous fusion today', () => {
-    describe('fusion today (dayEquivalence) dans la règle « une seule fois », l\'icône et le filtre', () => {
-        const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    describe('fusion today (fusionWeekday) dans la règle « une seule fois », l\'icône et le filtre', () => {
+        const EQ = 'mercredi';
         const filterMercredi = ['this_month this_week mercredi'];
         const multi = { id: 'multi', slotExpr: 'today vendredi' };
 

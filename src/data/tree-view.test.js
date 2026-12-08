@@ -5,7 +5,7 @@ import { normalizeTasks } from './view-tasks';
 import { DEFAULT_CONF } from './slot-view';
 
 const CONF = { ...DEFAULT_CONF };
-const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+const EQ_WED = 'mercredi';
 
 /** Chemins des cases de la grille, en profondeur d'abord. */
 const paths = (nodes) => nodes.flatMap(n => [n.path, ...paths(n.inner)]);
@@ -41,7 +41,7 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
 
     test('fusion today : les jours roulants couverts par la table n\'ont pas de case', () => {
         expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
-        expect(ids(node(buildTreeGrid(CONF, { today: 'vendredi' }), 'this_month this_week'))[0]).toBe('tomorrow');
+        expect(ids(node(buildTreeGrid(CONF, 'vendredi'), 'this_month this_week'))[0]).toBe('tomorrow');
     });
 
     test('table de fusion vide (week-end, fusion désactivée) : grille identique à sans table', () => {
@@ -79,8 +79,8 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
 
 describe('placeTasks — étape C : chaque alternative dans la case existante la plus profonde (bubbling)', () => {
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const place = (tasks, { conf = CONF, dayEquivalence, filterSlots } = {}) =>
-        placeTasks(buildTreeGrid(conf, dayEquivalence), normalizeTasks(tasks, { dayEquivalence, filterSlots }), dayEquivalence);
+    const place = (tasks, { conf = CONF, fusionWeekday, filterSlots } = {}) =>
+        placeTasks(buildTreeGrid(conf, fusionWeekday), normalizeTasks(tasks, { fusionWeekday, filterSlots }), fusionWeekday);
     /** { chemin: [ids] } des seules cases qui portent une tâche */
     const placed = (result) => Object.fromEntries([...result.tasksByPath].map(([p, ts]) => [p, ts.map(x => x.id)]));
 
@@ -141,7 +141,7 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
     });
 
     test('fusion today : today dans la case weekday équivalente', () => {
-        expect(placed(place([t('a', 'today matin'), t('b', 'tomorrow')], { dayEquivalence: EQ_WED }))).toEqual({
+        expect(placed(place([t('a', 'today matin'), t('b', 'tomorrow')], { fusionWeekday: EQ_WED }))).toEqual({
             'this_month this_week mercredi matin': ['a'],
             'this_month this_week jeudi': ['b'],
         });
@@ -173,8 +173,8 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
 
 describe('layoutTree — étape D : colonnes et lignes de la vue tree', () => {
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const layout = (tasks, { conf = CONF, dayEquivalence, currentWeekday = 'mercredi' } = {}) => {
-        const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, dayEquivalence), normalizeTasks(tasks, { dayEquivalence }), dayEquivalence);
+    const layout = (tasks, { conf = CONF, fusionWeekday, currentWeekday = 'mercredi' } = {}) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
         return layoutTree(grid, tasksByPath, currentWeekday);
     };
     /** lignes lisibles : `kind: chemins par cellule` */

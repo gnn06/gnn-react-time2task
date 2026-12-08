@@ -3,7 +3,7 @@
 // (placeTasks) sont communes aux vues.
 import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getHourSlotsForRow, getSlotsForRow, relativePresentDayPickerSlots, Slot, SlotViewConf, weekdayTense } from './slot-view';
-import { DayEquivalence } from './view-tasks';
+import { FusionWeekday } from './view-tasks';
 import { hasTasks } from './view-placement';
 
 const WEEKDAY_IDS: string[] = SLOTIDS_BY_LEVEL['3'];
@@ -17,9 +17,9 @@ const hourCells = (dayPath: string): Slot[] => ['matin', 'aprem'].map(hour => ({
  * sauf ceux retirés par la fusion today (la vue list conserve rollingDays). Seuls today et le weekday présent ont
  * des cases heure : un jour passé ou futur garde ses tâches heure dans sa case jour.
  */
-function currentWeekDays(currentWeekday: string | null, dayEquivalence?: DayEquivalence): Slot[] {
+function currentWeekDays(currentWeekday: string | null, fusionWeekday?: FusionWeekday): Slot[] {
     const [today, tomorrow] = relativePresentDayPickerSlots();
-    const hidden = daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays');
+    const hidden = daySlotIdsHiddenByFusion(fusionWeekday, 'rollingDays');
     const weekdays = WEEKDAY_IDS
         .filter(id => weekdayTense(id, currentWeekday) !== null && !hidden.includes(id))
         .map(id => {
@@ -43,10 +43,10 @@ function closeAtLevel(slots: Slot[], levelMax: number | null): Slot[] {
  * tâche peut y créer sa case semaine.
  * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates))
  */
-export function buildListGrid(conf: Pick<SlotViewConf, 'levelMaxIncluded'>, currentWeekday: string | null, dayEquivalence?: DayEquivalence): Slot[] {
+export function buildListGrid(conf: Pick<SlotViewConf, 'levelMaxIncluded'>, currentWeekday: string | null, fusionWeekday?: FusionWeekday): Slot[] {
     const grid: Slot[] = [
         { id: 'this_month', path: 'this_month', inner: [
-            { id: 'this_week', path: CURRENT_WEEK_PATH, inner: currentWeekDays(currentWeekday, dayEquivalence) },
+            { id: 'this_week', path: CURRENT_WEEK_PATH, inner: currentWeekDays(currentWeekday, fusionWeekday) },
             { id: 'next_week', path: 'this_month next_week', inner: [] },
         ] },
         { id: 'next_month', path: 'next_month', inner: [] },

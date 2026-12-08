@@ -176,8 +176,8 @@ describe('makexxxFilterFunc', () => {
         expect(result).toEqual([task1, task9])
     })
 });
-describe('makeFilterCombine — fusion today (dayEquivalence) sur le filtre créneau', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+describe('makeFilterCombine — fusion today (fusionWeekday) sur le filtre créneau', () => {
+    const EQ = 'mercredi';
     const A = { id: 'A', slotExpr: 'today' };
     const B = { id: 'B', slotExpr: 'this_week mercredi' };
     const C = { id: 'C', slotExpr: 'this_week jeudi' };

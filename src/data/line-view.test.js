@@ -7,10 +7,10 @@ import { placeTasks } from './view-placement';
 // affiché : les tests des étapes 1 et 2 portent sur la seule famille weekDays.
 
 const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)));
-const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, dayEquivalence = {} } = {}) => {
-    const normalized = normalizeTasks(tasks, { filterSlots, dayEquivalence });
-    const cells = lineCells(filterSlots, { levelMaxIncluded, families, shiftedSlots: lineShiftedSlots(normalized) }, currentWeekday, dayEquivalence);
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
+const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, fusionWeekday = {} } = {}) => {
+    const normalized = normalizeTasks(tasks, { filterSlots, fusionWeekday });
+    const cells = lineCells(filterSlots, { levelMaxIncluded, families, shiftedSlots: lineShiftedSlots(normalized) }, currentWeekday, fusionWeekday);
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, fusionWeekday);
     return { layout: layoutLine(grid, cells, tasksByPath), tasksByPath };
 };
 /** Lignes : { titre de ligne: [chemins par colonne, null pour une colonne vide] }. */
@@ -238,7 +238,7 @@ describe('familles (étape 3), today stocké = mercredi', () => {
 });
 
 describe('fusion today (étape 4), today stocké = mercredi', () => {
-    const fused = { currentWeekday: 'mercredi', dayEquivalence: { today: 'mercredi', tomorrow: 'jeudi' } };
+    const fused = { currentWeekday: 'mercredi', fusionWeekday: 'mercredi' };
 
     test('deux familles : le jour glissant remplace son weekday, à sa place, sur une seule ligne', () => {
         const { layout } = run([W], [], 3, fused);
@@ -268,7 +268,7 @@ describe('fusion today (étape 4), today stocké = mercredi', () => {
     });
 
     test('table vide (fusion désactivée, week-end) : familles séparées', () => {
-        const { layout } = run([W], [], 3, { ...fused, dayEquivalence: {} });
+        const { layout } = run([W], [], 3, { ...fused, fusionWeekday: {} });
         expect(Object.keys(rowsOf(layout))).toEqual(['weekDays', 'rollingDays']);
     });
 
@@ -340,7 +340,7 @@ describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune 
 });
 
 describe('filtre sous forme courte (sélecteur avec fusion : « today »)', () => {
-    const fused = { currentWeekday: 'lundi', dayEquivalence: { today: 'lundi', tomorrow: 'mardi' } };
+    const fused = { currentWeekday: 'lundi', fusionWeekday: 'lundi' };
 
     test('fusion, filtre « today » : chaque tâche dans sa case, rien dans la zone (bug du doublon)', () => {
         const tasks = [{ id: 'a', slotExpr: 'this_week lundi' }, { id: 'b', slotExpr: 'today' }];
@@ -423,7 +423,7 @@ describe('jours décalés (tomorrow + n), today stocké = mercredi', () => {
     });
 
     test('fusion active, deux familles : tomorrow + 1 reste sur rollingDays sous vendredi (limite temporaire)', () => {
-        const { layout } = run([W], [task('a', 'tomorrow + 1')], 3, { ...wed, dayEquivalence: { today: 'mercredi', tomorrow: 'jeudi' } });
+        const { layout } = run([W], [task('a', 'tomorrow + 1')], 3, { ...wed, fusionWeekday: 'mercredi' });
         expect(rowsOf(layout)).toEqual({
             weekDays: [`${W} lundi`, `${W} mardi`, `${W} today`, `${W} tomorrow`, `${W} vendredi`],
             rollingDays: [null, null, null, null, `${W} tomorrow + 1`],

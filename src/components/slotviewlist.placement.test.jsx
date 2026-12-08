@@ -12,13 +12,13 @@ import { DndContext } from '@dnd-kit/core';
  * selon l'heure courante.
  */
 
-const env = vi.hoisted(() => ({ snapDates: undefined, dayEquivalence: {} }));
+const env = vi.hoisted(() => ({ snapDates: undefined, fusionWeekday: {} }));
 
 vi.mock('../features/apiSlice', async (importOriginal) => ({
     ...(await importOriginal()),
     useGetSnapDatesQuery: () => ({ data: env.snapDates, isSuccess: !!env.snapDates }),
 }));
-vi.mock('../hooks/useDayEquivalence', () => ({ useDayEquivalence: () => env.dayEquivalence }));
+vi.mock('../hooks/useFusionWeekday', () => ({ useFusionWeekday: () => env.fusionWeekday }));
 vi.mock('./sorted-task-list', () => ({
     SortedTaskList: ({ tasks }) => <ul data-tasks={tasks.map(t => t.title).join(',')} />,
 }));
@@ -37,8 +37,8 @@ const SNAP = (today) => [
 const WED = SNAP('2023-12-20');
 const FRI = SNAP('2023-12-22');
 const SAT = SNAP('2023-12-23');
-const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
-const EQ_FRI = { today: 'vendredi' };
+const EQ_WED = 'mercredi';
+const EQ_FRI = 'vendredi';
 // horloge alignée sur le today stocké ; matin par défaut
 const WED_MORNING = '2023-12-20T09:00:00';
 const WED_AFTERNOON = '2023-12-20T15:00:00';
@@ -51,11 +51,11 @@ const t = (title, slotExpr) => ({ id: title, title, slotExpr, order: 0 });
  * Rend la vue list et la sérialise dans l'ordre du DOM :
  * `# clé de ligne` pour un en-tête, `chemin [cellule] : t1,t2` pour une case.
  */
-function renderList({ tasks, conf = CONF, snapDates = WED, now = WED_MORNING, dayEquivalence = {}, filterSlots = [] }) {
+function renderList({ tasks, conf = CONF, snapDates = WED, now = WED_MORNING, fusionWeekday = {}, filterSlots = [] }) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(now));
     env.snapDates = snapDates;
-    env.dayEquivalence = dayEquivalence;
+    env.fusionWeekday = fusionWeekday;
     const initial = taskSlice(undefined, { type: '@@init' });
     const store = configureStore({
         reducer: { tasks: taskSlice, [apiSlice.reducerPath]: apiSlice.reducer },
@@ -64,7 +64,7 @@ function renderList({ tasks, conf = CONF, snapDates = WED, now = WED_MORNING, da
     });
     const { container } = render(
         <Provider store={store}><DndContext>
-            <SlotViewList tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} dayEquivalence={dayEquivalence} />
+            <SlotViewList tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} fusionWeekday={fusionWeekday} />
         </DndContext></Provider>
     );
     return [...container.querySelectorAll('[data-slot-path], [data-testid^="row-"]')].map(el => {
@@ -309,7 +309,7 @@ describe('SlotViewList — placement (non-régression)', () => {
     });
 
     test('fusion today (mercredi) : mercredi et jeudi rejoignent today/tomorrow', () => {
-        expect(renderList({ dayEquivalence: EQ_WED, tasks: [
+        expect(renderList({ fusionWeekday: EQ_WED, tasks: [
             t('today', 'today'),
             t('mercredi', 'this_week mercredi'),
             t('mercredi-matin', 'this_week mercredi matin'),
@@ -336,7 +336,7 @@ describe('SlotViewList — placement (non-régression)', () => {
     });
 
     test('fusion today + filtre today sur tâche multiple', () => {
-        expect(renderList({ dayEquivalence: EQ_WED, filterSlots: ['today'], tasks: [
+        expect(renderList({ fusionWeekday: EQ_WED, filterSlots: ['today'], tasks: [
             t('multi', 'this_week mercredi | this_week lundi'),
         ] })).toMatchInlineSnapshot(`
           [
@@ -357,7 +357,7 @@ describe('SlotViewList — placement (non-régression)', () => {
     });
 
     test('vendredi avec fusion : tomorrow (samedi) sans équivalent', () => {
-        expect(renderList({ snapDates: FRI, now: '2023-12-22T09:00:00', dayEquivalence: EQ_FRI, tasks: [
+        expect(renderList({ snapDates: FRI, now: '2023-12-22T09:00:00', fusionWeekday: EQ_FRI, tasks: [
             t('today', 'today'),
             t('vendredi', 'this_week vendredi'),
             t('tomorrow', 'tomorrow'),

@@ -107,7 +107,7 @@ describe('SlotViewTree — section rollingDays', () => {
 });
 
 describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => {
-    const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ_WED = 'mercredi';
     const rowHeaders = () => screen.queryAllByText(/rollingDays|rollingHours/);
 
     test('today mercredi, tâches today / today matin / tomorrow : ni ligne rollingDays ni rollingHours, cases today/tomorrow absentes', () => {
@@ -115,7 +115,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
             { id: 1, title: 'a', slotExpr: 'today' },
             { id: 2, title: 'c', slotExpr: 'today matin' },
             { id: 3, title: 'd', slotExpr: 'tomorrow' },
-        ]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        ]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         expect(rowHeaders()).toHaveLength(0);
         const p = paths();
         expect(p).not.toContain('today');
@@ -129,7 +129,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
         render(<SlotViewTree tasks={[
             { id: 1, title: 'a', slotExpr: 'today' },
             { id: 2, title: 'b', slotExpr: 'tomorrow' },
-        ]} conf={CONF} snapDates={SNAP_FRI} dayEquivalence={{ today: 'vendredi' }} />);
+        ]} conf={CONF} snapDates={SNAP_FRI} fusionWeekday={'vendredi'} />);
         expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         const p = paths();
         expect(p).not.toContain('today');
@@ -138,7 +138,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
     });
 
     test('vendredi sans tâche tomorrow : pas de ligne rollingDays', () => {
-        render(<SlotViewTree tasks={[{ id: 1, title: 'a', slotExpr: 'today' }]} conf={CONF} snapDates={SNAP_FRI} dayEquivalence={{ today: 'vendredi' }} />);
+        render(<SlotViewTree tasks={[{ id: 1, title: 'a', slotExpr: 'today' }]} conf={CONF} snapDates={SNAP_FRI} fusionWeekday={'vendredi'} />);
         expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
     });
 
@@ -146,7 +146,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
         render(<SlotViewTree tasks={[
             { id: 1, title: 'a', slotExpr: 'today' },
             { id: 2, title: 'b', slotExpr: 'tomorrow' },
-        ]} conf={CONF} snapDates={SNAP_SAT} dayEquivalence={{}} />);
+        ]} conf={CONF} snapDates={SNAP_SAT} fusionWeekday={{}} />);
         expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         expect(paths()).toContain('today');
     });

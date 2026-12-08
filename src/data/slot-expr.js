@@ -93,12 +93,12 @@ export function slotCompare(slotExpr1, slotExpr2) {
  * @param slotExpr complete slotPath
  * @returns boolean
  * public used by filtering with NONE
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence) : facultative, les deux créneaux sont normalisés
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday) : facultative, les deux créneaux sont normalisés
  */
-export function isSlotEqual(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence = undefined) {
+export function isSlotEqual(slotExpr, otherSlotExpr, withRepeat = false, fusionWeekday = undefined) {
     const parser = new Parser()
-    const tree1 = branchApplyDayEquivalence(branchComplete(parser.parse(slotExpr)), dayEquivalence)
-    const tree2 = branchApplyDayEquivalence(branchComplete(parser.parse(otherSlotExpr)), dayEquivalence)
+    const tree1 = branchApplyDayEquivalence(branchComplete(parser.parse(slotExpr)), fusionWeekday)
+    const tree2 = branchApplyDayEquivalence(branchComplete(parser.parse(otherSlotExpr)), fusionWeekday)
     return isBranchEqualDeep(tree1, tree2, withRepeat)
 }
 
@@ -112,12 +112,12 @@ export function isSlotEqual(slotExpr, otherSlotExpr, withRepeat = false, dayEqui
  *
  * branchComplete est appliqué aux deux arguments : un slotExpr incomplet (ex: "following_week + 1")
  * est correctement comparé à un chemin complet (ex: "this_month following_week + 1").
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence) : facultative, les deux créneaux sont normalisés
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday) : facultative, les deux créneaux sont normalisés
  */
-export function isSlotEqualOrInclude(slotExpr, otherSlotExpr, withRepeat = false, dayEquivalence = undefined) {
+export function isSlotEqualOrInclude(slotExpr, otherSlotExpr, withRepeat = false, fusionWeekday = undefined) {
     const parser = new Parser()
-    const tree1 = branchApplyDayEquivalence(branchComplete(parser.parse(slotExpr)), dayEquivalence)
-    const tree2 = branchApplyDayEquivalence(branchComplete(parser.parse(otherSlotExpr)), dayEquivalence)
+    const tree1 = branchApplyDayEquivalence(branchComplete(parser.parse(slotExpr)), fusionWeekday)
+    const tree2 = branchApplyDayEquivalence(branchComplete(parser.parse(otherSlotExpr)), fusionWeekday)
     return isBranchEqualOrInclude(tree1, tree2, withRepeat)
 }
 
@@ -125,11 +125,11 @@ export function isSlotEqualOrInclude(slotExpr, otherSlotExpr, withRepeat = false
  * true si les deux slots sont égaux ou si l'un contient l'autre (même chemin dans l'arbre des slots).
  * 'this_week mardi' et 'this_week' : true ; 'this_week lundi' et 'this_week mardi' : false.
  * @param slotExpr, otherSlotExpr slots mono (un seul chemin chacun)
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative
  */
-export function isSlotNested(slotExpr, otherSlotExpr, dayEquivalence = undefined) {
-    return isSlotEqualOrInclude(slotExpr, otherSlotExpr, false, dayEquivalence)
-        || isSlotEqualOrInclude(otherSlotExpr, slotExpr, false, dayEquivalence)
+export function isSlotNested(slotExpr, otherSlotExpr, fusionWeekday = undefined) {
+    return isSlotEqualOrInclude(slotExpr, otherSlotExpr, false, fusionWeekday)
+        || isSlotEqualOrInclude(otherSlotExpr, slotExpr, false, fusionWeekday)
 }
 
 const parser = new Parser()

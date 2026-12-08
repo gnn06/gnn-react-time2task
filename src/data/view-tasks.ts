@@ -6,8 +6,11 @@ import { isBranchEqualOrInclude } from './slot-branch++';
 
 /** Branche d'un créneau mono, issue du parser (cf. slot-branch.js). */
 export type Branch = { type: string, value: unknown[], flags?: string[] };
-/** Table de fusion today (cf. getDayEquivalence) : jour roulant → weekday, ex. { today: 'mercredi' }. */
-export type DayEquivalence = Record<string, string>;
+/**
+ * Jour de fusion today (cf. getFusionWeekday) : weekday de today, ex. 'mercredi' ; null = pas de fusion. Les jours
+ * glissants fusionnés se déduisent de ce jour (cf. rollingDayWeekday).
+ */
+export type FusionWeekday = string | null;
 
 export interface NormalizedTask<T> {
     task: T,
@@ -19,7 +22,7 @@ export interface NormalizedTask<T> {
 }
 
 interface NormalizeOptions {
-    dayEquivalence?: DayEquivalence,
+    fusionWeekday?: FusionWeekday,
     /** Chemins du filtre créneau actif. Vide ou absent : pas de restriction. */
     filterSlots?: string[],
 }
@@ -27,10 +30,10 @@ interface NormalizeOptions {
 const parser = new Parser();
 
 /** Branche complétée et fusionnée d'une expression, undefined si illisible. */
-export function parseNormalized(slotExpr: string, dayEquivalence?: DayEquivalence): Branch | undefined {
+export function parseNormalized(slotExpr: string, fusionWeekday?: FusionWeekday): Branch | undefined {
     try {
         const tree = parser.parse(slotExpr);
-        return tree === undefined ? undefined : branchApplyDayEquivalence(branchComplete(tree), dayEquivalence);
+        return tree === undefined ? undefined : branchApplyDayEquivalence(branchComplete(tree), fusionWeekday);
     } catch {
         return undefined;
     }
@@ -59,10 +62,10 @@ export interface DisplayedAlternative {
  * d'application unique de cette règle pour les vues (normalizeTasks) et pour « aussi sur : … »
  * (taskSlotsOutsideFilter). Créneau illisible : aucun.
  */
-export function displayedAlternatives(slotExpr: string, dayEquivalence?: DayEquivalence): DisplayedAlternative[] {
+export function displayedAlternatives(slotExpr: string, fusionWeekday?: FusionWeekday): DisplayedAlternative[] {
     const tree = parseNormalized(slotExpr);
     return keepActiveAlternatives(branchAlternatives(tree) as Branch[])
-        .map(original => ({ original, normalized: branchApplyDayEquivalence(original, dayEquivalence) as Branch }));
+        .map(original => ({ original, normalized: branchApplyDayEquivalence(original, fusionWeekday) as Branch }));
 }
 
 /** Deux créneaux sont liés s'ils sont égaux ou si l'un contient l'autre. */
@@ -82,12 +85,12 @@ function keepAlternativesOnFilter(alternatives: Branch[], filterBranches: Branch
  * Normalise les tâches pour l'affichage : parsing, complétion, fusion today, créneaux désactivés et
  * filtre créneau, appliqués une fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
  */
-export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { dayEquivalence, filterSlots = [] }: NormalizeOptions = {}): NormalizedTask<T>[] {
+export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { fusionWeekday, filterSlots = [] }: NormalizeOptions = {}): NormalizedTask<T>[] {
     const filterBranches = filterSlots
-        .map(filterSlot => parseNormalized(filterSlot, dayEquivalence))
+        .map(filterSlot => parseNormalized(filterSlot, fusionWeekday))
         .filter((branch): branch is Branch => branch !== undefined);
     return tasks.map(task => {
-        const alternatives = displayedAlternatives(task.slotExpr, dayEquivalence).map(pair => pair.normalized);
+        const alternatives = displayedAlternatives(task.slotExpr, fusionWeekday).map(pair => pair.normalized);
         return { task, alternatives: keepAlternativesOnFilter(alternatives, filterBranches) };
     });
 }

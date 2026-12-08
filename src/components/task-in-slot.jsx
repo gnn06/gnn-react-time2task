@@ -19,7 +19,7 @@ import { isTaskUnique, isTaskRepeat, taskHasRelatifParentDay, taskSlotsOutsideFi
 import { getActivityColor } from "./ui-helper";
 import { STATUS_LST } from "./task-status";
 import IconButtonLink from "./icon-button-link";
-import { useDayEquivalence } from "../hooks/useDayEquivalence";
+import { useFusionWeekday } from "../hooks/useFusionWeekday";
 
 /**
  * @param showSlotExpr affiche l'expression de créneau de la tâche (zone « Autres créneaux » de la vue ligne : on y
@@ -42,8 +42,8 @@ export default function TaskInSlot({task, isImprecise = false, showSlotExpr = fa
     const isRepeat = isTaskRepeat(effectiveTask)
     // Filtre créneau actif : une tâche multiple n'est affichée qu'au créneau filtré ; on signale ses autres créneaux.
     const filterSlots = useSelector(state => state.tasks.currentFilter.slots)
-    const dayEquivalence = useDayEquivalence()
-    const otherSlots = taskSlotsOutsideFilter(task, filterSlots, dayEquivalence)
+    const fusionWeekday = useFusionWeekday()
+    const otherSlots = taskSlotsOutsideFilter(task, filterSlots, fusionWeekday)
 
     const onSlotSelectionConfirm = (slotExpr) => {
         updateTask({id:task.id, slotExpr})

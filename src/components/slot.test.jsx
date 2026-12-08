@@ -60,7 +60,7 @@ describe('Slot — date du titre (dd/mm/yyyy)', () => {
     });
 });
 
-// today stocké = vendredi 2025-01-03 → table de fusion { today: 'vendredi' }
+// today stocké = vendredi 2025-01-03 → table de fusion 'vendredi'
 describe('Slot — fusion today (placement par la table)', () => {
     const TASKS = [
         { id: 1, title: 'tache-today', slotExpr: 'today', order: 1 },
@@ -75,7 +75,7 @@ describe('Slot — fusion today (placement par la table)', () => {
     });
 });
 
-// today stocké = vendredi 2025-01-03 → table de fusion { today: 'vendredi' } (fusion activée par défaut)
+// today stocké = vendredi 2025-01-03 → table de fusion 'vendredi' (fusion activée par défaut)
 describe('Slot — titre des cases jour fusionnées', () => {
     test('case today : titre « today/vendredi », date conservée en infobulle', () => {
         renderSlot({ id: 'today', path: 'today', inner: [] });

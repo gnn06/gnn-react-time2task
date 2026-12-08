@@ -264,10 +264,10 @@ describe('SlotViewList — weekDays (secondaire) : slots Past/Future masqués sa
 });
 
 describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () => {
-    const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ_WED = 'mercredi';
 
     test('sans tâche : ni case mercredi ni jeudi, ligne weekDays omise (plus de Present forcé)', () => {
-        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         const p = paths();
         expect(p).toContain('today');
         expect(p).toContain('tomorrow');
@@ -281,7 +281,7 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
             { id: 2, slotExpr: 'this_week mercredi matin' },
             { id: 3, slotExpr: 'this_week jeudi' },
         ];
-        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         const p = paths();
         expect(p).not.toContain('this_month this_week mercredi');
         expect(p).not.toContain('this_month this_week jeudi');
@@ -291,7 +291,7 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
     });
 
     test('tâche sur un jour restant (lundi) : ligne weekDays affichée avec lundi seul, en Past', () => {
-        render(<SlotViewList tasks={[{ id: 1, slotExpr: 'this_week lundi' }]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        render(<SlotViewList tasks={[{ id: 1, slotExpr: 'this_week lundi' }]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         expect(rowKeys()).toContain('weekdays-jour');
         expect(screen.getByTestId('lcell-weekdays-jour-past').textContent).toBe('this_month this_week lundi');
         expect(screen.getByTestId('lcell-weekdays-jour-present').textContent).toBe('');
@@ -299,7 +299,7 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
     });
 
     test('table vide (week-end) : affichage inchangé', () => {
-        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={{}} />);
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={{}} />);
         expect(paths()).toContain('this_month this_week mercredi');
         expect(rowKeys()).toContain('weekdays-jour');
     });

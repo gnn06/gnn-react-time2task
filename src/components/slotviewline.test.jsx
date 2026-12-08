@@ -62,7 +62,7 @@ describe('SlotViewLine', () => {
 
     test('fusion today : today remplace mercredi sur la ligne weekDays, pas de ligne rollingDays', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }}
-            snapDates={SNAP_WED} dayEquivalence={{ today: 'mercredi', tomorrow: 'jeudi' }} />);
+            snapDates={SNAP_WED} fusionWeekday={'mercredi'} />);
         expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
         expect(paths()).toEqual(['this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week today',
             'this_month this_week tomorrow', 'this_month this_week vendredi']);

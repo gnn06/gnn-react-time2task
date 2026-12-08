@@ -1,5 +1,5 @@
 import { isBranchEqualOrInclude } from "./slot-branch++";
-import { getSlotIdLevel, getSlotIdCurrent, weight, getSlotIdPrevious, getSlotIdFirstLevel, isSlotIdGeneric, getSlotIdDistance, getSlotIdFamily, SLOTIDS_BY_LEVEL, ANCHOR_IDS_BY_LEVEL } from "./slot-id";
+import { getSlotIdLevel, getSlotIdCurrent, weight, getSlotIdPrevious, getSlotIdFirstLevel, isSlotIdGeneric, getSlotIdDistance, getSlotIdFamily, SLOTIDS_BY_LEVEL, ANCHOR_IDS_BY_LEVEL, rollingDayWeekday } from "./slot-id";
 
 /**
  * Jour courant pour compléter un slot incomplet (branchComplete). getSlotIdCurrent(3) suit
@@ -246,25 +246,28 @@ export function branchGetRelatifParentDayId(branch) {
 }
 
 /**
- * Fusion today : remplace en mémoire, dans un arbre complété, les jours roulants (today, tomorrow) par leur
- * weekday selon la table `dayEquivalence` (cf. getDayEquivalence). Sert uniquement à comparer deux créneaux :
- * l'arbre renvoyé n'est jamais stocké. Les drapeaux et répétitions sont conservés ; un id décalé
- * (tomorrow + 1) n'est pas remplacé. Sans table (absente ou vide), renvoie la même branche.
+ * Fusion today : remplace chaque jour glissant (today, tomorrow) par le weekday où il tombe, pour comparer les
+ * créneaux sur le jour réel. Un jour glissant sans weekday (week-end) reste tel quel. Une tête décalée (today + 2)
+ * n'est pas fusionnée.
+ * @param fusionWeekday weekday de today (cf. getFusionWeekday) ; null = pas de fusion, branche inchangée
  */
-export function branchApplyDayEquivalence(branch, dayEquivalence) {
-    if (branch === undefined || !dayEquivalence || Object.keys(dayEquivalence).length === 0) return branch
+export function branchApplyDayEquivalence(branch, fusionWeekday) {
+    if (branch === undefined || !fusionWeekday) return branch
     if (branch.type === 'multi') {
-        return { ...branch, value: branch.value.map(item => branchApplyDayEquivalence(item, dayEquivalence)) }
+        return { ...branch, value: branch.value.map(item => branchApplyDayEquivalence(item, fusionWeekday)) }
     }
+    const fuse = (id) => ROLLING_DAY_IDS.includes(id) ? rollingDayWeekday(id, fusionWeekday) : null
     return {
         ...branch,
         value: branch.value.map((item, index) => {
-            if (typeof item === 'object') return branchApplyDayEquivalence(item, dayEquivalence)
+            if (typeof item === 'object') return branchApplyDayEquivalence(item, fusionWeekday)
             const isShifted = index === 0 && branch.shift > 0
-            return !isShifted && dayEquivalence[item] ? dayEquivalence[item] : item
+            return (!isShifted && fuse(item)) || item
         }),
     }
 }
+
+const ROLLING_DAY_IDS = ['today', 'tomorrow']
 
 /**
  * Éclate une branche multiple en ses alternatives : une branche sans multi par créneau.

@@ -7,7 +7,7 @@
 // TEMPORAIRE (étape 4 du plan) : premier créneau filtré seul ; filtre multiple à l'étape 5.
 import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
-import { DayEquivalence } from './view-tasks';
+import { FusionWeekday } from './view-tasks';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
 import { IDizer } from '../utils/stringUtil';
@@ -119,9 +119,9 @@ interface DayColumn { weekday: string | null, rolling: string | null }
  * ligne weekDays (une seule case par jour fusionné). Une seule famille cochée : rien ne change, le placement (étape C)
  * met les tâches du jour fusionné dans la case affichée.
  * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates)) ; null = aucun jour glissant situable
- * @param dayEquivalence table de fusion today (cf. useDayEquivalence) ; vide = pas de fusion
+ * @param fusionWeekday jour de fusion today (cf. useFusionWeekday) ; null = pas de fusion
  */
-export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, dayEquivalence: DayEquivalence = {}): LineCells {
+export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, fusionWeekday: FusionWeekday = null): LineCells {
     // Le filtre peut être enregistré sous forme courte (`today` : sélecteur avec la fusion today). Les cases et la
     // grille partent du chemin localisé : sans sa chaîne this_month → this_week, le placement créerait ces cases à la
     // racine et y rangerait aussi chaque tâche (zone « Autres créneaux » en double).
@@ -161,7 +161,7 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
         : [(day => ({ weekday: weekdayOf(day), rolling: isRollingDay(day) ? day : rollingAt(weekdayOf(day)) }))(tokens[dayIndex])];
     // Fusion : les weekdays couverts par la table cèdent leur case au jour glissant (famille rollingDays conservée).
     const fusedWeekdays = LINE_FAMILIES.every(family => families.includes(family))
-        ? daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays') : [];
+        ? daySlotIdsHiddenByFusion(fusionWeekday, 'rollingDays') : [];
     const days = columnDays.map(day => day.rolling && day.weekday && fusedWeekdays.includes(day.weekday)
         ? { weekday: day.rolling, rolling: null } : day);
     const hours: (string | null)[] = level < HOUR_LEVEL ? [null]

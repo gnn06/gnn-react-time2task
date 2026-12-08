@@ -17,10 +17,10 @@ const NO_TASKS = [];
  *   créneaux liés au filtre)
  * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système
  */
-export default function SlotViewList({ tasks, conf, snapDates, filterSlots, dayEquivalence }) {
+export default function SlotViewList({ tasks, conf, snapDates, filterSlots, fusionWeekday }) {
     const currentWeekday = getCurrentWeekdayId(snapDates);
-    const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const { grid, tasksByPath } = placeTasks(buildListGrid(conf, currentWeekday, dayEquivalence), normalized, dayEquivalence);
+    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots });
+    const { grid, tasksByPath } = placeTasks(buildListGrid(conf, currentWeekday, fusionWeekday), normalized, fusionWeekday);
     const { rows } = layoutList(grid, tasksByPath, currentWeekday);
 
     return (

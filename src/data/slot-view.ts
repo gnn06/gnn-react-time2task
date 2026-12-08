@@ -1,5 +1,5 @@
 import { appendWithSpace } from "../utils/stringUtil";
-import { getSlotIdCurrent, getSlotIdLevel, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
+import { getSlotIdCurrent, getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
 import { getCurrentPathExpr, SlotPath } from "./slot-path";
 
 export interface SlotViewConf {
@@ -171,23 +171,23 @@ export function injectRelativeDaysUnderThisWeek(slots: Slot[]): Slot[] {
  * augmentée des ancres relatifPresent today/tomorrow injectées sous this_week, afin de
  * pouvoir filtrer aussi bien sur les weekdays que sur today / today matin / today aprem / tomorrow.
  */
-export function slotViewPicker(conf: SlotViewConf, dayEquivalence?: DayEquivalence): Slot[] {
+export function slotViewPicker(conf: SlotViewConf, fusionWeekday?: string | null): Slot[] {
     // Fusion today : le picker propose le jour roulant (today/tomorrow) à la place de son weekday équivalent de la
     // semaine courante, pour que le filtre persisté soit toujours le jour roulant (il suit le jour courant).
-    return placeRollingDaysAtWeekday(injectRelativeDaysUnderThisWeek(slotViewFilter(conf)), dayEquivalence);
+    return placeRollingDaysAtWeekday(injectRelativeDaysUnderThisWeek(slotViewFilter(conf)), fusionWeekday);
 }
 
 /**
  * Sous la seule semaine courante, remplace chaque weekday couvert par la table par le jour roulant équivalent, à
  * sa place (ordre du calendrier : lundi, mardi, today, tomorrow, vendredi). Un jour roulant sans équivalent
- * (tomorrow un vendredi) va en fin de semaine. Table vide ou absente : arbre inchangé (today/tomorrow en tête).
+ * (tomorrow un vendredi) va en fin de semaine. Pas de fusion : arbre inchangé (today/tomorrow en tête).
  */
-function placeRollingDaysAtWeekday(slots: Slot[], dayEquivalence?: DayEquivalence): Slot[] {
-    if (daySlotIdsHiddenByFusion(dayEquivalence, 'rollingDays').length === 0) return slots;
-    const rollingByWeekday = Object.fromEntries(Object.entries(dayEquivalence ?? {}).map(([rolling, weekday]) => [weekday, rolling]));
+function placeRollingDaysAtWeekday(slots: Slot[], fusionWeekday?: string | null): Slot[] {
+    if (daySlotIdsHiddenByFusion(fusionWeekday, 'rollingDays').length === 0) return slots;
+    const rollingByWeekday = Object.fromEntries(fusedRollingDays(fusionWeekday, ['today', 'tomorrow']).map(([rolling, weekday]) => [weekday, rolling]));
     return slots.map(slot => {
         if (slot.path !== CURRENT_WEEK_PATH) {
-            return { ...slot, inner: placeRollingDaysAtWeekday(slot.inner ?? [], dayEquivalence) };
+            return { ...slot, inner: placeRollingDaysAtWeekday(slot.inner ?? [], fusionWeekday) };
         }
         const inner = slot.inner ?? [];
         const isRolling = (s: Slot) => s.id === 'today' || s.id === 'tomorrow';
@@ -274,26 +274,33 @@ export function weekdayTense(weekdayId: string, currentWeekday: string | null): 
     return dayIdx < idx ? 'past' : dayIdx > idx ? 'future' : 'present';
 }
 
-/** Table de fusion today (cf. getDayEquivalence) : jour roulant → weekday, ex. { today: 'mercredi', tomorrow: 'jeudi' }. */
-type DayEquivalence = Record<string, string>;
 
-/**
- * Ids des cases jour à retirer quand la fusion today est effective : la famille non conservée perd les jours
- * couverts par la table (weekdays équivalents si rollingDays est conservée, today/tomorrow si weekDays l'est).
- * Table vide ou absente (week-end, dates incohérentes, fusion désactivée) : rien.
- */
-export function daySlotIdsHiddenByFusion(dayEquivalence: DayEquivalence | undefined, keptFamily: 'rollingDays' | 'weekDays'): string[] {
-    const table = dayEquivalence ?? {};
-    return keptFamily === 'rollingDays' ? Object.values(table) : Object.keys(table);
+/** Jours glissants fusionnés et leur weekday : [jour glissant, weekday], pour ceux qui tombent lundi..vendredi. */
+function fusedRollingDays(fusionWeekday: string | null | undefined, rollingIds: string[]): [string, string][] {
+    if (!fusionWeekday) return [];
+    return rollingIds
+        .map(id => [id, rollingDayWeekday(id, fusionWeekday)] as [string, string | null])
+        .filter((pair): pair is [string, string] => pair[1] !== null);
 }
 
 /**
- * Titre d'une case jour fusionnée (« today/mercredi »), le même dans les deux vues quelle que soit la famille
- * conservée : case today/tomorrow (liste) ou weekday équivalent de la semaine courante (arbre). null pour toute
- * autre case (heure, autre semaine, jour non couvert) ou sans fusion (table vide).
+ * Ids des cases jour à retirer quand la fusion today est effective : la famille non conservée perd les jours
+ * fusionnés (weekdays équivalents si rollingDays est conservée, jours glissants si weekDays l'est). Pas de fusion
+ * (null : désactivée, week-end, dates incohérentes) : rien.
+ * @param rollingIds jours glissants qui ont une case dans la vue (today, tomorrow par défaut)
  */
-export function fusedDayLabel(slot: Pick<Slot, 'path'>, dayEquivalence: DayEquivalence | undefined): string | null {
-    for (const [rolling, weekday] of Object.entries(dayEquivalence ?? {})) {
+export function daySlotIdsHiddenByFusion(fusionWeekday: string | null | undefined, keptFamily: 'rollingDays' | 'weekDays',
+        rollingIds: string[] = ['today', 'tomorrow']): string[] {
+    return fusedRollingDays(fusionWeekday, rollingIds).map(([rolling, weekday]) => keptFamily === 'rollingDays' ? weekday : rolling);
+}
+
+/**
+ * Titre d'une case jour fusionnée (« today/mercredi »), le même dans toutes les vues quelle que soit la famille
+ * conservée : case today/tomorrow (liste, vue ligne) ou weekday équivalent de la semaine courante (arbre). null pour
+ * toute autre case (heure, autre semaine, jour non couvert) ou sans fusion.
+ */
+export function fusedDayLabel(slot: Pick<Slot, 'path'>, fusionWeekday: string | null | undefined): string | null {
+    for (const [rolling, weekday] of fusedRollingDays(fusionWeekday, ['today', 'tomorrow'])) {
         // case du jour roulant, sous sa forme courte (liste) ou au chemin localisé (vue ligne), ou du weekday (arbre)
         const paths = [rolling, `${CURRENT_WEEK_PATH} ${rolling}`, `${CURRENT_WEEK_PATH} ${weekday}`];
         if (paths.includes(slot.path)) return `${rolling}/${weekday}`;
