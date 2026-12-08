@@ -1703,6 +1703,11 @@ describe('fusedDayLabel — titre des cases jour fusionnées (étape 5 bis)', ()
         expect(fusedDayLabel({ id: 'today', path: 'today' }, EQ)).toBe('today/mercredi');
         expect(fusedDayLabel({ id: 'tomorrow', path: 'tomorrow' }, EQ)).toBe('tomorrow/jeudi');
     });
+    test('case de la vue ligne (today / tomorrow au chemin localisé)', () => {
+        expect(fusedDayLabel({ id: 'today', path: 'this_month this_week today' }, EQ)).toBe('today/mercredi');
+        expect(fusedDayLabel({ id: 'tomorrow', path: 'this_month this_week tomorrow' }, EQ)).toBe('tomorrow/jeudi');
+        expect(fusedDayLabel({ id: 'matin', path: 'this_month this_week today matin' }, EQ)).toBeNull();
+    });
     test('case de l\'arbre (weekday de la semaine courante)', () => {
         expect(fusedDayLabel({ id: 'mercredi', path: 'this_month this_week mercredi' }, EQ)).toBe('today/mercredi');
         expect(fusedDayLabel({ id: 'jeudi', path: 'this_month this_week jeudi' }, EQ)).toBe('tomorrow/jeudi');

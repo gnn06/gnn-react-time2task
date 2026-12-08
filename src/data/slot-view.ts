@@ -314,7 +314,9 @@ export function daySlotIdsHiddenByFusion(dayEquivalence: DayEquivalence | undefi
  */
 export function fusedDayLabel(slot: Pick<Slot, 'path'>, dayEquivalence: DayEquivalence | undefined): string | null {
     for (const [rolling, weekday] of Object.entries(dayEquivalence ?? {})) {
-        if (slot.path === rolling || slot.path === `${CURRENT_WEEK_PATH} ${weekday}`) return `${rolling}/${weekday}`;
+        // case du jour roulant, sous sa forme courte (liste) ou au chemin localisé (vue ligne), ou du weekday (arbre)
+        const paths = [rolling, `${CURRENT_WEEK_PATH} ${rolling}`, `${CURRENT_WEEK_PATH} ${weekday}`];
+        if (paths.includes(slot.path)) return `${rolling}/${weekday}`;
     }
     return null;
 }
