@@ -83,9 +83,10 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - **À étudier** : ce qui s'affiche au niveau Day avec la famille `rollingDays`, ce que devient la
   fusion, et le lien avec le fallback.
 
+# todo
+
+- propager le fallback aux deux autres vues
+
 # Historique
 
 - Fallback zone « Autres créneaux », le 07/12/2026, pour visualiser les taches imprécises de la semaine.
-
-
-# Hst
