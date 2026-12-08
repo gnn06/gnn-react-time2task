@@ -74,9 +74,9 @@ Afficher en vue ligne les ancres décalées au-delà des identifiants nommés : 
 `following_week + n` (semaines), `next_month + n` (mois). Décidé le 08/12/2026 : jours décalés affichés
 seulement s'ils portent une tâche ; forme des identifiants = celle de la navigation (`getSlotIdNextPrev`).
 
-- **Semaines** (`following_week + n`) : à discuter plus tard (nombre de semaines : jusqu'à la fin du mois,
-  nombre fixe ou seulement celles qui portent une tâche ; semaine à cheval sur deux mois ; libellé).
-  L'identifiant existe déjà et est daté (`slot-date.js`, this_week + 14 + 7·n jours).
+- **Semaines** (`following_week + n`) : spécifiées le 08/12/2026 (case si une tâche y est placée, rangée sous
+  son mois). **Question du modèle** : `following_week + n` est toujours rangée sous `this_month`, même quand sa
+  date tombe le mois suivant ; à revoir dans le modèle des créneaux.
 - **Mois** (`next_month + n`) : hors périmètre. Aucun niveau n'est au-dessus du mois, donc aucun créneau
   filtré ne peut le contenir ; il n'apparaîtra qu'avec l'étape 3 de la spec (aucun filtre).
 - **Table de fusion à repenser** : elle ne couvre que today et tomorrow. Les jours décalés (`tomorrow + n`)

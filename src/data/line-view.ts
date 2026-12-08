@@ -68,19 +68,25 @@ const join = (...tokens: (string | null)[]): string => tokens.filter(Boolean).jo
 export interface LineCellsConf {
     levelMaxIncluded: number | null,
     families?: LineFamily[],
-    /** Jours décalés (`tomorrow + n`) portés par les tâches (cf. lineShiftedDays) : seuls affichés. */
-    shiftedDays?: string[],
+    /** Créneaux décalés (`tomorrow + n`, `following_week + n`) portés par les tâches (cf. lineShiftedSlots) : seuls
+     *  ceux-là ont une case, contrairement aux créneaux nommés. */
+    shiftedSlots?: string[],
 }
 
+const parentOf = (path: string): string => tokensOf(path).slice(0, -1).join(' ');
+const shiftOf = (id: string): number => parseInt(id.split(' + ')[1] ?? '0');
+const SHIFTED_ID = /^\S+ \+ \d+$/;
+
 /**
- * Jours décalés (`tomorrow + n`, forme unique de _branchAlias) sur lesquels les tâches sont placées, sans doublon,
- * dans l'ordre des décalages. Seuls ceux-là ont une case en vue ligne (contrairement à today et tomorrow).
+ * Créneaux décalés (forme unique de _branchAlias : `tomorrow + n`, `following_week + n`) sur lesquels les tâches
+ * sont placées : chemin complet jusqu'au créneau décalé, sans doublon, par parent puis par décalage. Seuls
+ * ceux-là ont une case en vue ligne.
  */
-export function lineShiftedDays<T>(tasks: NormalizedTask<T>[]): string[] {
-    const ids = new Set(tasks.flatMap(({ alternatives }) => alternatives)
-        .flatMap(alternative => IDizer(getBranchHash(alternative) ?? '') ?? [])
-        .filter(id => /^tomorrow \+ \d+$/.test(id)));
-    return [...ids].sort((a, b) => parseInt(a.split(' + ')[1]) - parseInt(b.split(' + ')[1]));
+export function lineShiftedSlots<T>(tasks: NormalizedTask<T>[]): string[] {
+    const paths = new Set(tasks.flatMap(({ alternatives }) => alternatives)
+        .map(alternative => IDizer(getBranchHash(alternative) ?? '') ?? [])
+        .flatMap((tokens: string[]) => tokens.flatMap((id: string, i: number) => SHIFTED_ID.test(id) ? [tokens.slice(0, i + 1).join(' ')] : [])));
+    return [...paths].sort((a, b) => parentOf(a).localeCompare(parentOf(b)) || shiftOf(lastId(a)) - shiftOf(lastId(b)));
 }
 
 export interface LineCellsRow {
@@ -127,8 +133,14 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const filterLevel = getSlotIdLevel(lastId(filterPath));
     const level = lineDisplayedLevel(conf.levelMaxIncluded, filterLevel);
 
+    // Créneaux décalés portés par les tâches, directement sous un créneau donné, d'un niveau donné.
+    const shiftedUnder = (parentPath: string, slotLevel: number) => (conf.shiftedSlots ?? [])
+        .filter(path => parentOf(path) === parentPath && getSlotIdLevel(lastId(path)) === slotLevel);
+
     if (level < DAY_LEVEL) {
-        const paths = level > filterLevel ? childIds(filterLevel).map(id => join(filterPath, id)) : [filterPath];
+        const paths = level > filterLevel
+            ? [...childIds(filterLevel).map(id => join(filterPath, id)), ...shiftedUnder(filterPath, level)]
+            : [filterPath];
         return { columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }], filterSlotIds };
     }
 
@@ -136,7 +148,7 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const weekPath = dayIndex >= 0 ? tokens.slice(0, dayIndex).join(' ') : filterPath;
     const isCurrentWeek = weekPath === CURRENT_WEEK_PATH && currentWeekday !== null;
     // Jour glissant qui tombe un weekday donné (week-end exclu, cf. getRollingDayColumnId) ; seulement en semaine courante.
-    const rollingIds = [...ROLLING_IDS, ...(conf.shiftedDays ?? [])];
+    const rollingIds = [...ROLLING_IDS, ...shiftedUnder(weekPath, DAY_LEVEL).map(lastId).filter(isRollingDay)];
     const rollingAt = (weekday: string | null) => isCurrentWeek && weekday
         ? rollingIds.find(id => getRollingDayColumnId(id, currentWeekday as string) === weekday) ?? null
         : null;

@@ -4,7 +4,7 @@ import TaskInSlot from "./task-in-slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
-import { buildLineGrid, layoutLine, lineCells, lineShiftedDays } from "../data/line-view";
+import { buildLineGrid, layoutLine, lineCells, lineShiftedSlots } from "../data/line-view";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { rowLabel } from "./level-label";
 
@@ -20,7 +20,7 @@ const NO_TASKS = [];
  */
 export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], dayEquivalence }) {
     const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families, shiftedDays: lineShiftedDays(normalized) }, getCurrentWeekdayId(snapDates), dayEquivalence);
+    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families, shiftedSlots: lineShiftedSlots(normalized) }, getCurrentWeekdayId(snapDates), dayEquivalence);
     const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, dayEquivalence);
     const { columns, rows, others } = layoutLine(grid, cells, tasksByPath);
 

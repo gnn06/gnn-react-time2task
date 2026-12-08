@@ -110,6 +110,12 @@ describe('SlotViewLine', () => {
         expect(screen.getByTestId('line-rollingDays-4')).toHaveTextContent('this_month this_week tomorrow + 1');
     });
 
+    test('semaine décalée portant une tâche : colonne après following_week (filtre this_month, niveau Week)', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_week + 3' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month']} conf={{ levelMaxIncluded: 2 }} />);
+        expect(paths().at(-1)).toBe('this_month following_week + 1');
+    });
+
     test('sans filtre créneau : un message invite à en choisir un', () => {
         render(<SlotViewLine tasks={[]} filterSlots={[]} />);
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);

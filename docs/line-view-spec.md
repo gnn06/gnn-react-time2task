@@ -98,6 +98,18 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   les deux familles cochées, `tomorrow + n` reste sur la ligne `rollingDays`, sous son weekday, **sans le
   remplacer**. La table est à repenser (cf. `docs/line-view.todo.md`).
 
+### Semaines décalées (`following_week + n`)
+
+- Au-delà de `this_week`, `next_week`, `following_week`, le niveau semaine compte les semaines décalées
+  `following_week + 1`, `+ 2`… (forme unique de `_branchAlias` : `this_week + 3` = `following_week + 1`).
+- Une case `following_week + n` n'est affichée **que si au moins une tâche passée par le filtre y est placée**
+  (même règle que les jours décalés). Les trois semaines nommées restent affichées vides comprises.
+- Elle suit le chemin du modèle : `following_week + n` est rangée sous son mois (`this_month following_week + n`),
+  quelle que soit sa date. Une semaine qui déborde sur le mois suivant reste donc une colonne du mois filtré ;
+  sa date réelle, affichée dans son titre, montre le débordement.
+- Colonnes dans l'ordre chronologique, après `following_week`. Libellé : l'identifiant et sa date en clair, comme
+  les autres semaines.
+
 ### Autres créneaux (fallback)
 
 - **Toute tâche qui passe le filtre est visible dans la vue ligne.** Une tâche qui n'est placée dans aucune
@@ -178,6 +190,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 | `mercredi` | Hour | weekDays + rollingDays | non | `mercredi · matin`, `mercredi · aprem`, `today · matin`, `today · aprem` |
 | `mercredi` | Hour | weekDays + rollingDays | oui | `matin`, `aprem` |
 | `this_month` | Week | — | — | `this_week`, `next_week`, `following_week` (vides compris) |
+| `this_month` | Week | — | — | `this_week`, `next_week`, `following_week`, puis `following_week + 1` **si une tâche y est posée** (aussi écrite `this_week + 3`) |
 | `this_week` | Day | rollingDays | — | `today`, `tomorrow` ; plus `tomorrow + 1` (vendredi) **si une tâche y est posée** (aussi écrite `today + 2`) |
 | `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `vendredi` ; ligne rollingDays : `tomorrow + 1` sous vendredi si une tâche y est posée (limite temporaire) |
 
@@ -209,3 +222,5 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **08/12/2026** — jours décalés `tomorrow + n` : case affichée seulement si une tâche y est placée, dans la
   colonne de son jour réel ; forme unique `tomorrow + n` (`_branchAlias` étendue) ; fusion non étendue (limite
   temporaire). Semaines décalées (`following_week + n`) à discuter ; mois décalés hors périmètre.
+- **08/12/2026** — semaines décalées `following_week + n` : case affichée seulement si une tâche y est placée,
+  rangée sous son mois selon le modèle (débordement visible par la date), ordre chronologique.
