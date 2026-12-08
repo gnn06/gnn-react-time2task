@@ -1,8 +1,5 @@
 import { appendWithSpace } from "../utils/stringUtil";
-import { getSlotIdCurrent, getSlotIdLevel, SLOTIDS_BY_LEVEL } from "./slot-id";
-// Semaine calendaire complète (lundi→dimanche) pour aligner today/tomorrow sur une
-// colonne weekday. samedi/dimanche ne sont pas des slot-ids : ils marquent l'overflow.
-const WEEK_CALENDAR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+import { getSlotIdCurrent, getSlotIdLevel, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
 import { getCurrentPathExpr, SlotPath } from "./slot-path";
 
 export interface SlotViewConf {
@@ -258,23 +255,6 @@ export function slotViewFilterSelection(conf: SlotViewConf, paths: string[][]) {
   let slotView = slotViewFilter(conf)
   paths.forEach(path => {slotView = slotViewAdd(slotView, path)})
   return slotView
-}
-
-/**
- * Colonne weekday sur laquelle aligner un jour rolling dans la section rollingDays du tree.
- * today → jour courant ; tomorrow → lendemain calendaire. Renvoie un weekday id
- * (lundi..vendredi) ou null si hors plage (week-end) → colonne overflow.
- * @param dayId 'today' | 'tomorrow' | 'tomorrow + n'
- * @param currentWeekdayId nom du jour courant (getSlotIdCurrent(3)), ex. 'mercredi'
- */
-export function getRollingDayColumnId(dayId: string, currentWeekdayId: string): string | null {
-    // Jour décalé (tomorrow + n, forme unique de _branchAlias) : décalage du lendemain.
-    const [, base, shift] = dayId.match(/^(\S+)(?:\s+\+\s+(\d+))?$/) ?? [];
-    const offset = (base === 'tomorrow' ? 1 : 0) + (shift ? parseInt(shift) : 0);
-    const idx = WEEK_CALENDAR.indexOf(currentWeekdayId);
-    if (idx === -1) return null;
-    const targetId = WEEK_CALENDAR[idx + offset];
-    return SLOTIDS_BY_LEVEL['3'].includes(targetId) ? targetId : null;
 }
 
 // Chemin de la semaine courante (this_week sous le mois courant). SLOTIDS_BY_LEVEL['2']

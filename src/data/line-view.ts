@@ -5,8 +5,8 @@
 // Les cases affichées sont calculées une fois, en amont (lineCells) : la grille (B) et la mise en page (D) en dérivent.
 //
 // TEMPORAIRE (étape 4 du plan) : premier créneau filtré seul ; filtre multiple à l'étape 5.
-import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
-import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
+import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
+import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
 import { DayEquivalence } from './view-tasks';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
@@ -147,13 +147,13 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const dayIndex = tokens.findIndex(token => getSlotIdLevel(token) === DAY_LEVEL);
     const weekPath = dayIndex >= 0 ? tokens.slice(0, dayIndex).join(' ') : filterPath;
     const isCurrentWeek = weekPath === CURRENT_WEEK_PATH && currentWeekday !== null;
-    // Jour glissant qui tombe un weekday donné (week-end exclu, cf. getRollingDayColumnId) ; seulement en semaine courante.
+    // Jour glissant qui tombe un weekday donné (week-end exclu, cf. rollingDayWeekday) ; seulement en semaine courante.
     const rollingIds = [...ROLLING_IDS, ...shiftedUnder(weekPath, DAY_LEVEL).map(lastId).filter(isRollingDay)];
     const rollingAt = (weekday: string | null) => isCurrentWeek && weekday
-        ? rollingIds.find(id => getRollingDayColumnId(id, currentWeekday as string) === weekday) ?? null
+        ? rollingIds.find(id => rollingDayWeekday(id, currentWeekday as string) === weekday) ?? null
         : null;
     const weekdayOf = (day: string) => WEEKDAY_IDS.includes(day) ? day
-        : isCurrentWeek ? getRollingDayColumnId(day, currentWeekday as string) : null;
+        : isCurrentWeek ? rollingDayWeekday(day, currentWeekday as string) : null;
 
     const families = conf.families ?? LINE_FAMILIES;
     const columnDays: DayColumn[] = dayIndex < 0

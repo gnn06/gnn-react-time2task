@@ -1,7 +1,7 @@
 // Étapes B et D du pipeline de la vue tree (cf. docs/vue-refactor.md) : B construit les cases à partir de la conf
 // seule ; D les met en page. L'étape C (placement des tâches) est commune aux vues : cf. view-placement.ts.
-import { SLOTIDS_BY_LEVEL } from './slot-id';
-import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, relativePresentDayPickerSlots, slotViewFilter, Slot, SlotViewConf } from './slot-view';
+import { rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
+import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, relativePresentDayPickerSlots, slotViewFilter, Slot, SlotViewConf } from './slot-view';
 import { DayEquivalence } from './view-tasks';
 import { hasTasks } from './view-placement';
 
@@ -72,7 +72,7 @@ const columnTestId = (row: string, column: string) => `tcell-${row}-${column ===
 export function layoutTree(grid: Slot[], tasksByPath: Map<string, unknown[]>, currentWeekday: string | null): TreeLayout {
     const currentWeek = grid.flatMap(month => month.inner).find(week => week.path === CURRENT_WEEK_PATH);
     const rollingDays = (currentWeek?.inner ?? []).filter(day => ROLLING_IDS.includes(day.id) && hasTasks(day, tasksByPath));
-    const rollingColumn = (day: Slot) => getRollingDayColumnId(day.id, currentWeekday ?? '') ?? OVERFLOW_COLUMN;
+    const rollingColumn = (day: Slot) => rollingDayWeekday(day.id, currentWeekday ?? '') ?? OVERFLOW_COLUMN;
 
     const gridDayIds = new Set(grid.flatMap(month => month.inner).flatMap(week => week.inner).map(day => day.id));
     const forcedIds = new Set(rollingDays.map(rollingColumn));

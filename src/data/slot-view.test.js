@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewPicker, transPathToConf, slotHasImpreciseIcon, getRollingDayColumnId, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
+import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewPicker, transPathToConf, slotHasImpreciseIcon, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
 import { getSlotsForRow, getHourSlotsForRow } from "./slot-view";
 import { getSlotIdLevel } from "./slot-id";
 
@@ -1648,28 +1648,6 @@ describe('slotViewPicker — injecte les ancres relatifPresent sous this_week', 
     test('les weekdays conservent leurs paths absolus', () => {
         const thisWeek = findThisWeek(slotViewPicker(DEFAULT_CONF));
         expect(thisWeek.inner.find(s => s.id === 'lundi').path).toBe('this_month this_week lundi');
-    });
-});
-
-describe('getRollingDayColumnId — colonne weekday d\'alignement d\'un jour rolling', () => {
-    test('today → la colonne du jour courant', () => {
-        expect(getRollingDayColumnId('today', 'mercredi')).toBe('mercredi');
-        expect(getRollingDayColumnId('today', 'lundi')).toBe('lundi');
-        expect(getRollingDayColumnId('today', 'vendredi')).toBe('vendredi');
-    });
-    test('tomorrow → la colonne du lendemain calendaire', () => {
-        expect(getRollingDayColumnId('tomorrow', 'mercredi')).toBe('jeudi');
-        expect(getRollingDayColumnId('tomorrow', 'lundi')).toBe('mardi');
-    });
-    test('tomorrow un vendredi → samedi hors plage → overflow (null)', () => {
-        expect(getRollingDayColumnId('tomorrow', 'vendredi')).toBe(null);
-    });
-    test('today un week-end → hors plage → overflow (null)', () => {
-        expect(getRollingDayColumnId('today', 'samedi')).toBe(null);
-        expect(getRollingDayColumnId('today', 'dimanche')).toBe(null);
-    });
-    test('tomorrow un samedi → dimanche hors plage → overflow (null)', () => {
-        expect(getRollingDayColumnId('tomorrow', 'samedi')).toBe(null);
     });
 });
 
