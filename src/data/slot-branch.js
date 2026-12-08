@@ -246,9 +246,9 @@ export function branchGetRelatifParentDayId(branch) {
 }
 
 /**
- * Fusion today : remplace chaque jour glissant (today, tomorrow) par le weekday où il tombe, pour comparer les
- * créneaux sur le jour réel. Un jour glissant sans weekday (week-end) reste tel quel. Une tête décalée (today + 2)
- * n'est pas fusionnée.
+ * Fusion today : remplace chaque jour glissant (today, tomorrow, today + n, tomorrow + n) par le weekday où il tombe,
+ * pour comparer les créneaux sur le jour réel. Le décalage d'une tête décalée est consommé par le remplacement (le
+ * weekday n'en porte pas). Un jour glissant sans weekday (week-end) reste tel quel.
  * @param fusionWeekday weekday de today (cf. getFusionWeekday) ; null = pas de fusion, branche inchangée
  */
 export function branchApplyDayEquivalence(branch, fusionWeekday) {
@@ -257,14 +257,17 @@ export function branchApplyDayEquivalence(branch, fusionWeekday) {
         return { ...branch, value: branch.value.map(item => branchApplyDayEquivalence(item, fusionWeekday)) }
     }
     const fuse = (id) => ROLLING_DAY_IDS.includes(id) ? rollingDayWeekday(id, fusionWeekday) : null
-    return {
-        ...branch,
-        value: branch.value.map((item, index) => {
-            if (typeof item === 'object') return branchApplyDayEquivalence(item, fusionWeekday)
-            const isShifted = index === 0 && branch.shift > 0
-            return (!isShifted && fuse(item)) || item
-        }),
+    const applyItem = (item) => typeof item === 'object' ? branchApplyDayEquivalence(item, fusionWeekday) : (fuse(item) || item)
+
+    const [head, ...rest] = branch.value
+    if (branch.shift > 0) {
+        // tête décalée (today + 2, tomorrow + 1…) : weekday du jour décalé, décalage consommé
+        const headWeekday = typeof head === 'string' && fuse(head) && rollingDayWeekday(`${head} + ${branch.shift}`, fusionWeekday)
+        if (!headWeekday) return { ...branch, value: [head, ...rest.map(applyItem)] }
+        const { shift, ...withoutShift } = branch
+        return { ...withoutShift, value: [headWeekday, ...rest.map(applyItem)] }
     }
+    return { ...branch, value: branch.value.map(applyItem) }
 }
 
 const ROLLING_DAY_IDS = ['today', 'tomorrow']

@@ -7,7 +7,7 @@ import { placeTasks } from './view-placement';
 // affiché : les tests des étapes 1 et 2 portent sur la seule famille weekDays.
 
 const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)));
-const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, fusionWeekday = {} } = {}) => {
+const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, fusionWeekday = null } = {}) => {
     const normalized = normalizeTasks(tasks, { filterSlots, fusionWeekday });
     const cells = lineCells(filterSlots, { levelMaxIncluded, families, shiftedSlots: lineShiftedSlots(normalized) }, currentWeekday, fusionWeekday);
     const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, fusionWeekday);
@@ -242,8 +242,9 @@ describe('fusion today (étape 4), today stocké = mercredi', () => {
 
     test('deux familles : le jour glissant remplace son weekday, à sa place, sur une seule ligne', () => {
         const { layout } = run([W], [], 3, fused);
+        // vendredi cède aussi sa case à son jour glissant tomorrow + 1 (jours décalés fusionnés)
         expect(rowsOf(layout)).toEqual({
-            weekDays: [`${W} lundi`, `${W} mardi`, `${W} today`, `${W} tomorrow`, `${W} vendredi`],
+            weekDays: [`${W} lundi`, `${W} mardi`, `${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`],
         });
     });
 
@@ -252,9 +253,9 @@ describe('fusion today (étape 4), today stocké = mercredi', () => {
         expect(rowsOf(layout)).toEqual({ weekDays: [`${W} lundi`, `${W} mardi`, `${W} mercredi`, `${W} jeudi`, `${W} vendredi`] });
     });
 
-    test('famille rollingDays seule : today, tomorrow', () => {
+    test('famille rollingDays seule : jours glissants jusqu\'à vendredi', () => {
         const { layout } = run([W], [], 3, { ...fused, families: ['rollingDays'] });
-        expect(rowsOf(layout)).toEqual({ rollingDays: [`${W} today`, `${W} tomorrow`] });
+        expect(rowsOf(layout)).toEqual({ rollingDays: [`${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`] });
     });
 
     test('filtre mercredi, niveau Day : la seule case today', () => {
@@ -268,7 +269,7 @@ describe('fusion today (étape 4), today stocké = mercredi', () => {
     });
 
     test('table vide (fusion désactivée, week-end) : familles séparées', () => {
-        const { layout } = run([W], [], 3, { ...fused, fusionWeekday: {} });
+        const { layout } = run([W], [], 3, { ...fused, fusionWeekday: null });
         expect(Object.keys(rowsOf(layout))).toEqual(['weekDays', 'rollingDays']);
     });
 
@@ -422,12 +423,23 @@ describe('jours décalés (tomorrow + n), today stocké = mercredi', () => {
         expect(rowsOf(layout)).toEqual({ rollingDays: [`${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`] });
     });
 
-    test('fusion active, deux familles : tomorrow + 1 reste sur rollingDays sous vendredi (limite temporaire)', () => {
-        const { layout } = run([W], [task('a', 'tomorrow + 1')], 3, { ...wed, fusionWeekday: 'mercredi' });
+    test('fusion active, deux familles : tomorrow + 1 remplace vendredi, même sans tâche', () => {
+        const { layout } = run([W], [], 3, { ...wed, fusionWeekday: 'mercredi' });
         expect(rowsOf(layout)).toEqual({
-            weekDays: [`${W} lundi`, `${W} mardi`, `${W} today`, `${W} tomorrow`, `${W} vendredi`],
-            rollingDays: [null, null, null, null, `${W} tomorrow + 1`],
+            weekDays: [`${W} lundi`, `${W} mardi`, `${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`],
         });
+    });
+
+    test('fusion active : les tâches vendredi, tomorrow + 1 et today + 2 vont dans la case tomorrow + 1', () => {
+        const tasks = [task('v', `${W} vendredi`), task('a', 'tomorrow + 1'), task('b', 'today + 2')];
+        const { tasksByPath, layout } = run([W], tasks, 3, { ...wed, fusionWeekday: 'mercredi' });
+        expect(tasksByPath.get(`${W} tomorrow + 1`).map(t => t.id)).toEqual(['v', 'a', 'b']);
+        expect(layout.others.tasks).toEqual([]);
+    });
+
+    test('fusion active, famille rollingDays seule : jours glissants jusqu\'à vendredi, même sans tâche', () => {
+        const { layout } = run([W], [], 3, { ...wed, families: ['rollingDays'], fusionWeekday: 'mercredi' });
+        expect(rowsOf(layout)).toEqual({ rollingDays: [`${W} today`, `${W} tomorrow`, `${W} tomorrow + 1`] });
     });
 
     test('niveau heure, filtre vendredi : heures de tomorrow + 1', () => {

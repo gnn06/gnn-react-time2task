@@ -46,11 +46,11 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - L'équivalence ne vaut que dans la semaine courante (`today` ≡ le weekday de `this_week`, jamais celui de `next_week`).
 - Un jour roulant sans weekday équivalent n'est pas fusionné : `today` un samedi ou un dimanche, `tomorrow` un vendredi (samedi), ou un `today` stocké hors de la semaine courante.
 - Filtre créneau : filtrer `today` montre aussi les tâches de son weekday, et inversement. La barre de recherche n'applique pas la fusion.
-- Les ids décalés (`tomorrow + 1`) n'ont pas d'équivalent.
+- Les jours décalés (`tomorrow + 1`, aussi écrit `today + 2`) sont fusionnés avec le weekday où ils tombent, comme `today` et `tomorrow` (un mercredi : `tomorrow + 1` ≡ `vendredi`) ; un jour décalé qui tombe le week-end ou la semaine suivante n'a pas d'équivalent. Dans l'arbre et la liste, leurs tâches vont dans la case du weekday.
 - L'équivalence porte sur le jour : `today matin` ≡ `mercredi matin`.
 - Le sélecteur du filtre créneau fonctionne en deux modes, que la fusion soit active ou non. **Clic simple** : un seul créneau, il remplace le filtre ; rechoisir le créneau filtré (ou son équivalent sous fusion : `today` quand `mercredi` est filtré) retire le filtre, ou le laisse seul s'il y en avait deux. **Ctrl+clic** (Cmd+clic sur Mac) : ajoute un second créneau (review de planning en fin de journée : `today` + `tomorrow`), deux au plus ; un créneau déjà filtré (ou son équivalent) est retiré, un troisième choix remplace le plus ancien. Le popper rappelle le Ctrl+clic. L'icône cible d'une case reste à un seul créneau : elle remplace tout le filtre. **Limite connue** : l'application n'est pas responsive à ce stade ; sur mobile ou tablette, sans touche Ctrl/Cmd, on ne peut pas ajouter de second créneau. Une alternative tactile (interrupteur « Ajouter un créneau » dans le popper) est à prévoir avec le chantier responsive.
 - Affichage : un jour fusionné n'a qu'une case par vue. La liste garde la case `today`/`tomorrow` (`rollingDays`), l'arbre garde la case weekday (`weekDays`).
-- Une case jour fusionnée s'intitule « jour roulant/weekday » (`today/mercredi`, `tomorrow/jeudi`), dans les deux vues ; les cases heure gardent leur titre.
+- Une case jour fusionnée s'intitule « jour roulant/weekday » (`today/mercredi`, `tomorrow/jeudi`, `tomorrow + 1/vendredi`), dans les deux vues ; les cases heure gardent leur titre.
 - L'action « Todo » agit sur ce que voit l'utilisateur : elle applique la même équivalence.
 - L'affectation n'applique jamais la fusion : le sélecteur d'affectation propose et affiche les créneaux réels.
 - Le sélecteur du filtre créneau ne propose un jour fusionné qu'une fois, sous sa carte jour roulant intitulée `today/mercredi` et placée à la place du weekday équivalent de la semaine courante (ordre du calendrier : `lundi`, `mardi`, `today/mercredi`, `tomorrow/jeudi`, `vendredi`) ; un jour roulant sans équivalent (`tomorrow` un vendredi) va en fin de semaine. Le filtre enregistré est donc le jour roulant, qui suit le jour courant d'une session à l'autre.
@@ -123,6 +123,7 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 
 > Journal des décisions datées. Chaque règle en vigueur vit dans la Table de loi ; cette liste ne fait que tracer quand elle a été introduite.
 
+- **08/12/2026** — fusion today étendue aux jours décalés (`tomorrow + n` ≡ le weekday où il tombe) ; titre `tomorrow + 1/vendredi`.
 - **07/07/2026** — les tâches this_week/vendredi passent en case Future (fin du bubbling vers this_week).
 - **11/07/2026** — chaque weekday a sa case en vue liste (Past/Present/Future), plus aucun bubbling de weekday vers this_week ; comportement week-end défini.
 - **16/07/2026** — ligne hour restreinte au parent today ; ordre et entrelacement des lignes jour/heure fixés ; type principal toujours visible, type secondaire seulement si nécessaire.

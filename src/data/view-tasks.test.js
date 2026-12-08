@@ -57,7 +57,7 @@ describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses a
         });
 
         test('table vide : today/tomorrow conservés', () => {
-            expect(exprs(normalizeTasks([t(1, 'today')], { fusionWeekday: {} }))).toEqual([
+            expect(exprs(normalizeTasks([t(1, 'today')], { fusionWeekday: null }))).toEqual([
                 [1, ['this_month this_week today']],
             ]);
         });

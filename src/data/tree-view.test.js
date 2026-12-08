@@ -246,3 +246,11 @@ describe('layoutTree — étape D : colonnes et lignes de la vue tree', () => {
         expect(layout([t('a', 'today')], { conf }).columns).toContain('mercredi');
     });
 });
+
+describe('fusion today, jours décalés (today stocké = mercredi)', () => {
+    test('tâche tomorrow + 1 : dans la case vendredi', () => {
+        const task = { id: 'a', slotExpr: 'tomorrow + 1' };
+        const { tasksByPath } = placeTasks(buildTreeGrid(CONF, EQ_WED), normalizeTasks([task], { fusionWeekday: EQ_WED }), EQ_WED);
+        expect(tasksByPath.get('this_month this_week vendredi')).toEqual([task]);
+    });
+});

@@ -139,3 +139,11 @@ describe('layoutList — étape D de la vue list : lignes Past / Present / Futur
         expect(row.titleKey).toBe('rollingDays');
     });
 });
+
+describe('fusion today, jours décalés (today stocké = mercredi)', () => {
+    test('tâche tomorrow + 1 : dans la case vendredi (seuls today et tomorrow retirent leur weekday)', () => {
+        const task = { id: 'a', slotExpr: 'tomorrow + 1' };
+        const { tasksByPath } = placeTasks(buildListGrid(CONF, 'mercredi', EQ_WED), normalizeTasks([task], { fusionWeekday: EQ_WED }), EQ_WED);
+        expect(tasksByPath.get('this_month this_week vendredi')).toEqual([task]);
+    });
+});

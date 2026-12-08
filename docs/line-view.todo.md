@@ -79,9 +79,7 @@ seulement s'ils portent une tâche ; forme des identifiants = celle de la naviga
   date tombe le mois suivant ; à revoir dans le modèle des créneaux.
 - **Mois** (`next_month + n`) : hors périmètre. Aucun niveau n'est au-dessus du mois, donc aucun créneau
   filtré ne peut le contenir ; il n'apparaîtra qu'avec l'étape 3 de la spec (aucun filtre).
-- **Table de fusion à repenser** : elle ne couvre que today et tomorrow. Les jours décalés (`tomorrow + n`)
-  devraient pouvoir être fusionnés avec leur weekday ; la table est à repenser (elle sert aussi au filtre et
-  aux vues arbre et liste). À discuter plus tard.
+- **Table de fusion** : repensée le 08/12/2026 (jour de fusion à la place de la table) et étendue aux jours décalés.
 
 ## Week-end
 

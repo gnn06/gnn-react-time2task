@@ -174,14 +174,15 @@ describe('placeTasks — fusion today (table d\'équivalence)', () => {
         expect(placedIn(tasks, week([day('mercredi'), day('jeudi')]), { fusionWeekday: EQ })).toEqual([]);
     });
 
-    test('tâche décalée (tomorrow + 1) : sans équivalent, elle remonte dans la semaine', () => {
+    test('tâche décalée (tomorrow + 1) : fusionnée avec son weekday (vendredi), elle va dans sa case', () => {
         const weekFused = week(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map(d => day(d)));
-        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { fusionWeekday: EQ })).toEqual(['f']);
+        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { fusionWeekday: EQ })).toEqual([]);
+        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], day('vendredi'), { fusionWeekday: EQ })).toEqual(['f']);
     });
 
     test('sans table (absente ou vide) : familles séparées', () => {
         expect(placedIn(tasks, today)).toEqual(['a']);
-        expect(placedIn(tasks, today, { fusionWeekday: {} })).toEqual(['a']);
+        expect(placedIn(tasks, today, { fusionWeekday: null })).toEqual(['a']);
     });
 
     test('filtre mercredi sur une tâche multiple today|vendredi : today la garde avec la table, pas sans', () => {

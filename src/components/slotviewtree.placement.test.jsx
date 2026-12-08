@@ -11,7 +11,7 @@ import { DndContext } from '@dnd-kit/core';
  * quand le moteur de placement est remplacé.
  */
 
-const env = vi.hoisted(() => ({ snapDates: undefined, fusionWeekday: {} }));
+const env = vi.hoisted(() => ({ snapDates: undefined, fusionWeekday: null }));
 
 vi.mock('../features/apiSlice', async (importOriginal) => ({
     ...(await importOriginal()),
@@ -48,7 +48,7 @@ const t = (title, slotExpr) => ({ id: title, title, slotExpr, order: 0 });
  * `# libellé` pour un en-tête de ligne, `chemin [cellule] : t1,t2` pour une case (cellule = data-testid de la
  * colonne quand il existe).
  */
-function renderTree({ tasks, conf = CONF, snapDates = WED, fusionWeekday = {}, filterSlots = [] }) {
+function renderTree({ tasks, conf = CONF, snapDates = WED, fusionWeekday = null, filterSlots = [] }) {
     env.snapDates = snapDates;
     env.fusionWeekday = fusionWeekday;
     const initial = taskSlice(undefined, { type: '@@init' });

@@ -12,7 +12,7 @@ import { DndContext } from '@dnd-kit/core';
  * selon l'heure courante.
  */
 
-const env = vi.hoisted(() => ({ snapDates: undefined, fusionWeekday: {} }));
+const env = vi.hoisted(() => ({ snapDates: undefined, fusionWeekday: null }));
 
 vi.mock('../features/apiSlice', async (importOriginal) => ({
     ...(await importOriginal()),
@@ -51,7 +51,7 @@ const t = (title, slotExpr) => ({ id: title, title, slotExpr, order: 0 });
  * Rend la vue list et la sérialise dans l'ordre du DOM :
  * `# clé de ligne` pour un en-tête, `chemin [cellule] : t1,t2` pour une case.
  */
-function renderList({ tasks, conf = CONF, snapDates = WED, now = WED_MORNING, fusionWeekday = {}, filterSlots = [] }) {
+function renderList({ tasks, conf = CONF, snapDates = WED, now = WED_MORNING, fusionWeekday = null, filterSlots = [] }) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(now));
     env.snapDates = snapDates;

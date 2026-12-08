@@ -6,7 +6,7 @@
 //
 // TEMPORAIRE (étape 4 du plan) : premier créneau filtré seul ; filtre multiple à l'étape 5.
 import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
-import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot } from './slot-view';
+import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot, weekRollingDays } from './slot-view';
 import { FusionWeekday } from './view-tasks';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
@@ -147,8 +147,11 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const dayIndex = tokens.findIndex(token => getSlotIdLevel(token) === DAY_LEVEL);
     const weekPath = dayIndex >= 0 ? tokens.slice(0, dayIndex).join(' ') : filterPath;
     const isCurrentWeek = weekPath === CURRENT_WEEK_PATH && currentWeekday !== null;
+    // Jours glissants qui ont une case : today, tomorrow, les jours décalés portant une tâche et, sous fusion, tous ceux
+    // de la semaine jusqu'à vendredi (ils remplacent leur weekday, même vides).
+    const rollingIds = [...new Set([...ROLLING_IDS, ...shiftedUnder(weekPath, DAY_LEVEL).map(lastId).filter(isRollingDay),
+        ...(isCurrentWeek ? weekRollingDays(fusionWeekday) : [])])];
     // Jour glissant qui tombe un weekday donné (week-end exclu, cf. rollingDayWeekday) ; seulement en semaine courante.
-    const rollingIds = [...ROLLING_IDS, ...shiftedUnder(weekPath, DAY_LEVEL).map(lastId).filter(isRollingDay)];
     const rollingAt = (weekday: string | null) => isCurrentWeek && weekday
         ? rollingIds.find(id => rollingDayWeekday(id, currentWeekday as string) === weekday) ?? null
         : null;
@@ -159,9 +162,9 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     const columnDays: DayColumn[] = dayIndex < 0
         ? WEEKDAY_IDS.map(weekday => ({ weekday, rolling: rollingAt(weekday) }))
         : [(day => ({ weekday: weekdayOf(day), rolling: isRollingDay(day) ? day : rollingAt(weekdayOf(day)) }))(tokens[dayIndex])];
-    // Fusion : les weekdays couverts par la table cèdent leur case au jour glissant (famille rollingDays conservée).
+    // Fusion : les weekdays fusionnés cèdent leur case au jour glissant (famille rollingDays conservée).
     const fusedWeekdays = LINE_FAMILIES.every(family => families.includes(family))
-        ? daySlotIdsHiddenByFusion(fusionWeekday, 'rollingDays') : [];
+        ? daySlotIdsHiddenByFusion(fusionWeekday, 'rollingDays', rollingIds) : [];
     const days = columnDays.map(day => day.rolling && day.weekday && fusedWeekdays.includes(day.weekday)
         ? { weekday: day.rolling, rolling: null } : day);
     const hours: (string | null)[] = level < HOUR_LEVEL ? [null]

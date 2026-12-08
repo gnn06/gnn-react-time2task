@@ -1,5 +1,5 @@
 import { appendWithSpace } from "../utils/stringUtil";
-import { getSlotIdCurrent, getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
+import { getSlotIdCurrent, getSlotIdLevel, rollingDayAt, rollingDayWeekday, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
 import { getCurrentPathExpr, SlotPath } from "./slot-path";
 
 export interface SlotViewConf {
@@ -276,6 +276,12 @@ export function weekdayTense(weekdayId: string, currentWeekday: string | null): 
 
 
 /** Jours glissants fusionnés et leur weekday : [jour glissant, weekday], pour ceux qui tombent lundi..vendredi. */
+/** Jours glissants de la semaine sous fusion : de today à vendredi (today, tomorrow, tomorrow + n). */
+export function weekRollingDays(fusionWeekday: string | null | undefined): string[] {
+    if (!fusionWeekday) return [];
+    return SLOTIDS_BY_LEVEL['3'].map(weekday => rollingDayAt(weekday, fusionWeekday)).filter((id): id is string => id !== null);
+}
+
 function fusedRollingDays(fusionWeekday: string | null | undefined, rollingIds: string[]): [string, string][] {
     if (!fusionWeekday) return [];
     return rollingIds
@@ -295,12 +301,12 @@ export function daySlotIdsHiddenByFusion(fusionWeekday: string | null | undefine
 }
 
 /**
- * Titre d'une case jour fusionnée (« today/mercredi »), le même dans toutes les vues quelle que soit la famille
+ * Titre d'une case jour fusionnée (« today/mercredi », « tomorrow + 1/vendredi »), le même dans toutes les vues quelle que soit la famille
  * conservée : case today/tomorrow (liste, vue ligne) ou weekday équivalent de la semaine courante (arbre). null pour
  * toute autre case (heure, autre semaine, jour non couvert) ou sans fusion.
  */
 export function fusedDayLabel(slot: Pick<Slot, 'path'>, fusionWeekday: string | null | undefined): string | null {
-    for (const [rolling, weekday] of fusedRollingDays(fusionWeekday, ['today', 'tomorrow'])) {
+    for (const [rolling, weekday] of fusedRollingDays(fusionWeekday, weekRollingDays(fusionWeekday))) {
         // case du jour roulant, sous sa forme courte (liste) ou au chemin localisé (vue ligne), ou du weekday (arbre)
         const paths = [rolling, `${CURRENT_WEEK_PATH} ${rolling}`, `${CURRENT_WEEK_PATH} ${weekday}`];
         if (paths.includes(slot.path)) return `${rolling}/${weekday}`;

@@ -24,8 +24,22 @@ describe('branchApplyDayEquivalence — remplace today/tomorrow par leur weekday
         expect(normalized(expr)).toBe(expected)
     })
 
-    test('id décalé (tomorrow + 1) : pas d\'équivalence (D6)', () => {
-        expect(normalized('tomorrow + 1')).toBe('this_month this_week tomorrow + 1')
+    // Jours décalés : fusionnés avec le weekday où ils tombent (le décalage est consommé).
+    test.each([
+        ['tomorrow + 1',          'this_month this_week vendredi'],
+        ['today + 2',             'this_month this_week vendredi'],
+        ['tomorrow + 1 matin',    'this_month this_week vendredi matin'],
+        ['this_week today + 2',   'this_month this_week vendredi'],
+    ])('jour décalé %s → %s', (expr, expected) => {
+        expect(normalized(expr)).toBe(expected)
+    })
+
+    test('jour décalé hors lundi…vendredi (tomorrow + 2 un mercredi = samedi) : inchangé', () => {
+        expect(normalized('tomorrow + 2')).toBe('this_month this_week tomorrow + 2')
+    })
+
+    test('ancre décalée non glissante (following_week + 1) : inchangée', () => {
+        expect(normalized('following_week + 1')).toBe('this_month following_week + 1')
     })
 
     test('id sans entrée dans la table (week-end) : inchangé', () => {

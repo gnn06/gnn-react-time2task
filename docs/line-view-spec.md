@@ -73,8 +73,10 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   d'équivalence (`docs/fusion-today.md`).
 - Pas de fusion implicite : cocher la seule famille `rollingDays` ne fusionne rien. Seul l'interrupteur
   décide de la fusion.
-- Avec la fusion, les deux familles cochées : le jour glissant **remplace** son weekday équivalent, à sa
-  place (`lundi`, `mardi`, `today`, `tomorrow`, `vendredi`).
+- Avec la fusion, les deux familles cochées : chaque jour glissant de la semaine, de today à vendredi (today,
+  tomorrow, `tomorrow + n`), **remplace** son weekday équivalent, à sa place, même vide (un mercredi : `lundi`,
+  `mardi`, `today`, `tomorrow`, `tomorrow + 1`). Titre « jour glissant/weekday » (`tomorrow + 1/vendredi`).
+- Avec la fusion, famille `rollingDays` seule : les jours glissants de today à vendredi, même vides.
 - Avec la fusion, au niveau heure : les heures du jour fusionné ne sont affichées qu'une fois (`matin`,
   `aprem`).
 - Sans la fusion, les deux familles cochées : chaque famille a sa ligne, et un jour glissant est affiché
@@ -94,9 +96,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   tâche va dans la zone « Autres créneaux ».
 - Au niveau heure, mêmes règles pour les heures du jour décalé (`tomorrow + 1 · matin`), sur la ligne
   `rollingHours`.
-- **Limite temporaire (fusion)** : la table de fusion ne couvre que today et tomorrow. Avec la fusion active et
-  les deux familles cochées, `tomorrow + n` reste sur la ligne `rollingDays`, sous son weekday, **sans le
-  remplacer**. La table est à repenser (cf. `docs/line-view.todo.md`).
+- **Fusion** : un jour décalé est fusionné avec le weekday où il tombe, comme today et tomorrow (cf. section Fusion
+  today) ; sous fusion, la case `tomorrow + n` est affichée même sans tâche.
 
 ### Semaines décalées (`following_week + n`)
 
@@ -183,7 +184,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 | `this_week` | Week | — | — | `this_week` (une ligne `semaine`) |
 | `this_week` | Day | weekDays | non | `lundi` … `vendredi` |
 | `this_week` | Day | weekDays + rollingDays | non | ligne weekDays : `lundi` … `vendredi` ; ligne rollingDays : `today` (colonne mercredi), `tomorrow` (colonne jeudi) |
-| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `vendredi` |
+| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `tomorrow + 1` |
 | `this_week` | Day | rollingDays | — | `today`, `tomorrow` |
 | `mercredi` | Day | weekDays | — | `mercredi` |
 | `mercredi` | Day | weekDays + rollingDays | non | `mercredi`, `today` |
@@ -192,7 +193,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 | `this_month` | Week | — | — | `this_week`, `next_week`, `following_week` (vides compris) |
 | `this_month` | Week | — | — | `this_week`, `next_week`, `following_week`, puis `following_week + 1` **si une tâche y est posée** (aussi écrite `this_week + 3`) |
 | `this_week` | Day | rollingDays | — | `today`, `tomorrow` ; plus `tomorrow + 1` (vendredi) **si une tâche y est posée** (aussi écrite `today + 2`) |
-| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `vendredi` ; ligne rollingDays : `tomorrow + 1` sous vendredi si une tâche y est posée (limite temporaire) |
+| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `tomorrow + 1` (vendredi), une seule ligne |
 
 ---
 
@@ -224,3 +225,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   temporaire). Semaines décalées (`following_week + n`) à discuter ; mois décalés hors périmètre.
 - **08/12/2026** — semaines décalées `following_week + n` : case affichée seulement si une tâche y est placée,
   rangée sous son mois selon le modèle (débordement visible par la date), ordre chronologique.
+- **08/12/2026** — fusion des jours décalés : `tomorrow + n` fusionné avec le weekday où il tombe ; sous fusion,
+  tous les jours glissants de la semaine remplacent leur weekday, même vides (fin de la limite temporaire). La
+  table d'équivalence est remplacée par le jour de fusion (`docs/fusion-today.md`).

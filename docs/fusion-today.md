@@ -127,7 +127,7 @@ return useMemo(() => (mergeToday ? getFusionWeekday(snapDates) : null), [snapDat
 **Fichier** : `src/data/slot-branch.js`.
 
 Prend un arbre de créneau **complété** (`branchComplete(parser.parse(expr))`) et remplace en mémoire chaque jour
-glissant (`today`, `tomorrow`) par le weekday où il tombe (`rollingDayWeekday`) :
+glissant (`today`, `tomorrow`, `today + n`, `tomorrow + n`) par le weekday où il tombe (`rollingDayWeekday`) :
 
 - `today` → `mercredi`, `tomorrow` → `jeudi` ; les chemins complétés (`this_month this_week today`)
   deviennent donc `this_month this_week mercredi`, ce qui limite l'équivalence à la **semaine
@@ -135,7 +135,9 @@ glissant (`today`, `tomorrow`) par le weekday où il tombe (`rollingDayWeekday`)
 - un jour glissant sans weekday (`tomorrow` un vendredi) reste tel quel ;
 - parcourt récursivement les branches multiples (`today vendredi`) et les sous-niveaux
   (`today matin` → `mercredi matin`) ;
-- **ne remplace pas un id décalé** (`tomorrow + 1` : premier élément avec `shift > 0`) ;
+- remplace aussi une tête décalée (`tomorrow + 1`, `today + 2` : premier élément avec `shift > 0`) par le weekday du
+  jour décalé, en consommant le décalage (`rollingDayWeekday('tomorrow + 1', 'mercredi')` = `vendredi`) ; une ancre
+  décalée non glissante (`following_week + 1`) est inchangée ;
 - conserve drapeaux et répétitions ;
 - `fusionWeekday` absent ou `null` → renvoie la branche inchangée (non-régression par construction).
 
