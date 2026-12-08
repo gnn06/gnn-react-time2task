@@ -1,5 +1,5 @@
 import { isBranchEqualOrInclude } from "./slot-branch++";
-import { getSlotIdLevel, getSlotIdCurrent, weight, getSlotIdPrevious, getSlotIdFirstLevel, isSlotIdGeneric, getSlotIdDistance, getSlotIdFamily, SLOTIDS_BY_LEVEL } from "./slot-id";
+import { getSlotIdLevel, getSlotIdCurrent, weight, getSlotIdPrevious, getSlotIdFirstLevel, isSlotIdGeneric, getSlotIdDistance, getSlotIdFamily, SLOTIDS_BY_LEVEL, ANCHOR_IDS_BY_LEVEL } from "./slot-id";
 
 /**
  * Jour courant pour compléter un slot incomplet (branchComplete). getSlotIdCurrent(3) suit
@@ -346,33 +346,24 @@ export function getBranchHash(tree) {
 }
 
 /**
- * replace 'this_week + 1' into 'next_week'.
+ * Forme unique d'une ancre décalée : le décalage est porté par la dernière ancre nommée de son niveau
+ * (cf. ANCHOR_IDS_BY_LEVEL, dans l'ordre des décalages). 'this_week + 1' → 'next_week', 'this_week + 3' →
+ * 'following_week + 1', 'today + 2' → 'tomorrow + 1', 'this_month + 2' → 'next_month + 1'. C'est la forme que
+ * produit la navigation (getSlotIdNextPrev depuis le dernier nom) : un même créneau a ainsi un seul chemin.
  * Use before grouping and toExpr
  */
 export function _branchAlias(branch) {
-    
-    function transformBranch(node, aliasID) {
-        const { shift, ...tmp } = {...node, value: [aliasID, ...node.value.slice(1)]}
-        return tmp
-    }
-    
-    if (branch.value[0] === 'this_week' && branch.shift && branch.shift === 1) {
-        return transformBranch(branch, 'next_week')
-    }
-    
-    if (branch.value[0] === 'this_week' && branch.shift && branch.shift === 2) {
-        return transformBranch(branch, 'following_week')
-    }
-
-    if (branch.value[0] === 'next_week' && branch.shift && branch.shift === 1) {
-        return transformBranch(branch, 'following_week')
-    }
-
-    if (branch.value[0] === 'today' && branch.shift && branch.shift === 1) {
-        return transformBranch(branch, 'tomorrow')
-    }
-
-    return branch
+    const [anchorId, ...rest] = branch.value
+    if (!branch.shift || typeof anchorId !== 'string') return branch
+    const anchors = ANCHOR_IDS_BY_LEVEL[getSlotIdLevel(anchorId)] ?? []
+    const index = anchors.indexOf(anchorId)
+    if (index === -1) return branch
+    const target = index + branch.shift
+    const last = anchors.length - 1
+    const { shift, ...withoutShift } = branch
+    return target <= last
+        ? { ...withoutShift, value: [anchors[target], ...rest] }
+        : { ...withoutShift, value: [anchors[last], ...rest], shift: target - last }
 }
 
 export function _getBranchPreviousOrShift(branch) {

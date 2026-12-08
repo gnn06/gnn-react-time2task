@@ -520,7 +520,8 @@ describe('grouping', () => {
         const result2 = branchComplete(result1)
         const result3 = branchTruncate(result2, 2)
         const result4 = getBranchHash(result3)
-        expect(result4).toEqual('this_month + 1')
+        // alias : this_month + 1 = next_month (cf. _branchAlias)
+        expect(result4).toEqual('next_month')
     })
 });
 
