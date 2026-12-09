@@ -56,38 +56,49 @@ const tasksAt = (path) => TASKS.filter(t => t.slotExpr === path);
 const tasksUnder = (path) => TASKS.filter(t => t.slotExpr === path || t.slotExpr.startsWith(path + ' '));
 const plural = (n) => `${n} tâche${n > 1 ? 's' : ''}`;
 
-function CollapsedSibling({ day, onExpand }) {
-    const count = tasksUnder(dayPath(day)).length;
-    return <div className="rounded p-1 bg-blue-200 hover:bg-blue-100 h-full" data-slot-path={dayPath(day)}>
-        <div className="flex flex-row items-start">
-            <Typography variant="body2" fontWeight="bold" className="flex-1">{day.label}</Typography>
-            <Tooltip title="Déplier"><IconButton size="small" onClick={onExpand} aria-label={`expand-${day.id}`}><ChevronRightIcon fontSize="small" /></IconButton></Tooltip>
-        </div>
-        <Typography variant="caption" color="text.secondary" data-testid={`count-${day.id}`}>{plural(count)}</Typography>
+// Pastille compteur (repli) : discrète, alignée sur le titre.
+function Count({ id, n }) {
+    return <span data-testid={`count-${id}`} className="ml-1 px-1.5 rounded-full bg-gray-200 text-gray-600 text-xs">{n}</span>;
+}
+
+// Bouton déplier / replier commun aux parents et aux frères.
+function ToggleButton({ id, open, onClick }) {
+    return <Tooltip title={open ? 'Replier' : 'Déplier'}>
+        <IconButton size="small" onClick={onClick} aria-label={`${open ? 'collapse' : 'expand'}-${id}`} sx={{ p: 0.25 }}>
+            {open ? <ExpandLessIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+        </IconButton>
+    </Tooltip>;
+}
+
+// Fil d'Ariane des parents : une puce par parent (nom + compteur de ses tâches propres) ; le parent déplié
+// montre ses tâches sous le fil, sur toute la largeur.
+function ParentCrumb({ parent, open, onToggle }) {
+    return <span className={"inline-flex items-center rounded px-1.5 py-0.5 " + (open ? "bg-blue-200" : "bg-gray-100 hover:bg-gray-200")}
+                 data-slot-path={parent.path}>
+        <Typography variant="body2" fontStyle="italic">{parent.id}</Typography>
+        {!open && <Count id={parent.id} n={tasksAt(parent.path).length} />}
+        <ToggleButton id={parent.id} open={open} onClick={onToggle} />
+    </span>;
+}
+
+// En-tête de jour, identique pour tous les jours : le filtré est marqué par un liseré et l'icône cible,
+// les frères sont atténués et portent le compteur (replié) et le bouton de dépliage.
+function DayHeader({ day, open, onToggle }) {
+    return <div className={"flex flex-row items-center gap-1 px-1 h-full " + (day.filtered ? "border-t-4 border-blue-500" : "border-t-4 border-transparent")}>
+        {day.filtered && <TargetIcon fontSize="small" color="primary" />}
+        <Typography variant="body2" fontWeight={day.filtered ? 'bold' : 'normal'} color={day.filtered ? 'text.primary' : 'text.secondary'} noWrap>
+            {day.label}
+        </Typography>
+        {!day.filtered && !open && <Count id={day.id} n={tasksUnder(dayPath(day)).length} />}
+        <span className="flex-1" />
+        {!day.filtered && <ToggleButton id={day.id} open={open} onClick={onToggle} />}
     </div>;
 }
 
-// Parent replié : compteur des tâches posées directement sur le parent (pas celles des sous-créneaux, déjà visibles).
-function CollapsedParent({ id, path, onExpand }) {
-    return <div className="rounded p-1 bg-blue-200 hover:bg-blue-100 flex flex-row items-center gap-2" data-slot-path={path}>
-        <Typography variant="body2" fontWeight="bold" fontStyle="italic">{id}</Typography>
-        <Typography variant="caption" color="text.secondary" data-testid={`count-${id}`} className="flex-1">{plural(tasksAt(path).length)}</Typography>
-        <Tooltip title="Déplier"><IconButton size="small" onClick={onExpand} aria-label={`expand-${id}`}><ChevronRightIcon fontSize="small" /></IconButton></Tooltip>
-    </div>;
-}
-
-// Créneau déplié au niveau direct : une case avec un bouton de repli.
-function ExpandedSlot({ id, path, placedTasks, onCollapse }) {
-    return <div className="relative">
-        <Slot slot={{ id, path, inner: [] }} placedTasks={placedTasks} />
-        <Tooltip title="Replier"><IconButton size="small" onClick={onCollapse} aria-label={`collapse-${id}`} sx={{ position: 'absolute', top: 2, right: 2 }}><ExpandLessIcon fontSize="small" /></IconButton></Tooltip>
-    </div>;
-}
-
-function DayHeader({ day, onCollapse }) {
-    return <div className="flex flex-row items-center">
-        <Typography variant="body2" fontWeight="bold" className="flex-1">{day.label}{day.filtered && ' (filtré)'}</Typography>
-        {!day.filtered && <Tooltip title="Replier"><IconButton size="small" onClick={onCollapse} aria-label={`collapse-${day.id}`}><ExpandLessIcon fontSize="small" /></IconButton></Tooltip>}
+// Tâches d'un frère déplié au niveau jour (heures remontées) : conteneur plus clair que les cases du filtré.
+function SiblingTasks({ day }) {
+    return <div className="rounded p-1 bg-blue-50 h-full flex flex-col gap-1" data-slot-path={dayPath(day)}>
+        {tasksUnder(dayPath(day)).map(t => <TaskInSlot key={t.id} task={t} />)}
     </div>;
 }
 
@@ -105,7 +116,7 @@ export default function TestLineViewAround() {
     const isSplit = (day) => day.filtered;
     // Colonnes : replié = colonne étroite ; déplié au niveau jour = une colonne ; créneau filtré = une colonne par heure.
     const tracks = days.flatMap(day => isSplit(day) ? HOURS.map(() => 'minmax(180px, 1fr)')
-                                     : isExpanded(day) ? ['minmax(180px, 1fr)'] : ['120px']);
+                                     : isExpanded(day) ? ['minmax(200px, 1fr)'] : ['minmax(130px, max-content)']);
     const columns = tracks.length;
     // Tâches posées sur le créneau filtré sans heure : pas de case au niveau Hour → zone « Autres créneaux ».
     const others = days.filter(isSplit).flatMap(day => tasksAt(dayPath(day)));
@@ -148,34 +159,34 @@ export default function TestLineViewAround() {
 
                 {around && <>
                     <DashedRowHeader style={{ gridColumn: 1 }}>{levelLabel(0, 'Au-dessus')}</DashedRowHeader>
-                    {PARENTS.map((parent, i) => {
-                        const half = Math.ceil(columns / 2);
-                        const gridColumn = i === 0 ? `2 / span ${half}` : `${2 + half} / span ${columns - half}`;
-                        const open = expanded.includes(parent.id);
-                        return <DashedCell key={parent.id} style={{ gridColumn }}>
-                            {open ? <ExpandedSlot {...parent} placedTasks={tasksAt(parent.path)} onCollapse={() => toggle(parent)} />
-                                  : <CollapsedParent {...parent} onExpand={() => toggle(parent)} />}
-                        </DashedCell>;
-                    })}
+                    <DashedCell style={{ gridColumn: `2 / span ${columns}` }}>
+                        <div className="flex flex-row items-center gap-1">
+                            {PARENTS.map((parent, i) => <span key={parent.id} className="inline-flex items-center gap-1">
+                                {i > 0 && <ChevronRightIcon fontSize="small" color="disabled" />}
+                                <ParentCrumb parent={parent} open={expanded.includes(parent.id)} onToggle={() => toggle(parent)} />
+                            </span>)}
+                        </div>
+                        {PARENTS.filter(parent => expanded.includes(parent.id)).map(parent =>
+                            <div key={parent.id} className="mt-1">
+                                <Slot slot={{ id: parent.id, path: parent.path, inner: [] }} placedTasks={tasksAt(parent.path)} />
+                            </div>)}
+                    </DashedCell>
                 </>}
 
-                {/* Ligne jours : titre des jours dépliés ; un jour replié occupe les deux lignes (jour + heures). */}
+                {/* Ligne des en-têtes de jours, puis ligne du contenu (heures du filtré, tâches d'un frère déplié). */}
                 <DashedRowHeader style={{ gridColumn: 1, gridRow: 'span 2' }}>{rowLabel('weekDays')}</DashedRowHeader>
-                {dayCells.map(({ day, start, span }) => isSplit(day)
-                    ? <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}` }} className={day.filtered ? 'bg-blue-50' : ''}>
-                        <DayHeader day={day} onCollapse={() => toggle(day)} />
-                      </DashedCell>
-                    : isExpanded(day)
-                    ? <DashedCell key={day.id} style={{ gridColumn: start, gridRow: 'span 2' }}>
-                        <ExpandedSlot id={day.label} path={dayPath(day)} placedTasks={tasksUnder(dayPath(day))} onCollapse={() => toggle(day)} />
-                      </DashedCell>
-                    : <DashedCell key={day.id} style={{ gridColumn: start, gridRow: 'span 2' }}>
-                        <CollapsedSibling day={day} onExpand={() => toggle(day)} />
-                      </DashedCell>)}
-                {dayCells.filter(({ day }) => isSplit(day)).flatMap(({ day, start }) => HOURS.map((hour, i) =>
-                    <DashedCell key={`${day.id}-${hour}`} style={{ gridColumn: start + i }} className={day.filtered ? 'bg-blue-50' : ''}>
-                        <Slot slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }} placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />
-                    </DashedCell>))}
+                {dayCells.map(({ day, start, span }) =>
+                    <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}`, padding: 0 }} className={day.filtered ? '' : 'bg-gray-50'}>
+                        <DayHeader day={day} open={isExpanded(day)} onToggle={() => toggle(day)} />
+                    </DashedCell>)}
+                {dayCells.flatMap(({ day, start }) => isSplit(day)
+                    ? HOURS.map((hour, i) =>
+                        <DashedCell key={`${day.id}-${hour}`} style={{ gridColumn: start + i }}>
+                            <Slot slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }} placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />
+                        </DashedCell>)
+                    : [<DashedCell key={`${day.id}-content`} style={{ gridColumn: start }} className="bg-gray-50">
+                        {isExpanded(day) && <SiblingTasks day={day} />}
+                      </DashedCell>])}
 
                 <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('autres')}</DashedRowHeader>
                 <DashedCell style={{ gridColumn: `2 / span ${columns}` }}>
