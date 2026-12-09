@@ -75,3 +75,38 @@ export async function resetViewConf(): Promise<void> {
         throw new Error(`Reset de la conf de vue échoué : HTTP ${res.status}`);
     }
 }
+
+// Pose directement en base le filtre créneau persisté (filterconf), AVANT la navigation : plus sûr que le sélecteur de
+// créneaux pour un filtre précis. À compléter par resetFilterConf au test suivant (beforeEach).
+export async function setFilterSlots(slots: string[]): Promise<void> {
+    const { token, userId } = await authenticate();
+    const value = { filterConf: { expression: '', slots, genericFilters: {} } };
+    const res = await backendFetch(token, '/user_confs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ user_id: userId, conf: 'filterconf', value }),
+    });
+    if (!res.ok) {
+        throw new Error(`Écriture du filtre persisté échouée : HTTP ${res.status}`);
+    }
+}
+
+// Pose directement en base une conf de vue (complétée par la conf par défaut au chargement), AVANT la navigation.
+// À compléter par resetViewConf en afterEach.
+export async function setViewConf(conf: Record<string, unknown>): Promise<void> {
+    const { token, userId } = await authenticate();
+    const value = {
+        slotViewFilterConf: {
+            collapse: ['this_month next_week', 'this_month following_week', 'next_month'],
+            remove: [], levelMin: null, levelMaxIncluded: null, view: 'tree', ...conf,
+        },
+    };
+    const res = await backendFetch(token, '/user_confs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ user_id: userId, conf: 'slotviewconf', value }),
+    });
+    if (!res.ok) {
+        throw new Error(`Écriture de la conf de vue échouée : HTTP ${res.status}`);
+    }
+}

@@ -1,0 +1,105 @@
+import { test, expect, Page } from '@playwright/test';
+import { uniqueTitle, creerTache, getTaskRowIndex } from './helpers/tasks';
+import { mockSnapToday } from './helpers/snapdates';
+import { setTaskSlotExpr, deleteE2ETasks, resetViewConf, resetFilterConf, setFilterSlots, setViewConf } from './helpers/tasks-api';
+import { waitForApiIdle, waitForAppReady } from './helpers/api';
+
+// Vue ligne, « Voir autour » (docs/line-view-spec.md) : parents et frères voisins du créneau filtré, repliés par
+// défaut (puce + compteur), dépliés au niveau direct. Today stocké = mercredi, fusion today active : filtre today,
+// voisins mardi et tomorrow/jeudi. Filtre et conf de vue posés en base avant la navigation.
+// Hypothèse (comme 10-sections-jour) : le compte E2E ne porte pas de tâche non-E2E sur la semaine courante ; les
+// compteurs sont lus avant et après une action plutôt que comparés à une valeur absolue.
+
+const W = 'this_month this_week';
+const crumbCount = (page: Page, path: string) => page.getByTestId(`around-count-${path}`);
+
+async function ouvrir(page: Page): Promise<void> {
+    await mockSnapToday(page, 'mercredi');
+    await page.goto('');
+    await expect(page.getByRole('button', { name: 'login' })).not.toBeVisible();
+    await waitForAppReady(page);
+}
+
+/** Tâches créées par l'UI (filtre vide), créneaux posés par API, puis filtre et conf de vue posés en base. */
+async function preparer(page: Page, tasks: Array<[string, string]>): Promise<void> {
+    await ouvrir(page);
+    for (const [title, slotExpr] of tasks) {
+        await creerTache(page, title);
+        await setTaskSlotExpr(title, slotExpr);
+    }
+    await setFilterSlots([`${W} today`]);
+    await setViewConf({ view: 'line', levelMaxIncluded: 4, mergeToday: true, around: true });
+    await page.reload();
+    await waitForAppReady(page);
+}
+
+test.describe('Vue ligne — Voir autour', () => {
+
+    test.beforeEach(async () => {
+        await resetFilterConf();
+        await deleteE2ETasks();
+    });
+
+    test.afterEach(async () => {
+        await deleteE2ETasks();
+        await resetViewConf();
+    });
+
+    test('parents et voisins repliés ; dépliés au niveau direct ; la table garde le filtre strict', async ({ page }) => {
+        const tSemaine = uniqueTitle('autour-semaine');
+        const tMardi = uniqueTitle('autour-mardi-aprem');
+        const tToday = uniqueTitle('autour-today-matin');
+        await preparer(page, [[tSemaine, 'this_week'], [tMardi, 'mardi aprem'], [tToday, 'today matin']]);
+
+        // Puces : parents, voisins ; créneau filtré « today/mercredi » sans compteur.
+        await expect(page.getByTestId(`around-crumb-${W}`)).toBeVisible();
+        await expect(page.getByTestId(`around-crumb-${W} mardi`)).toBeVisible();
+        await expect(page.getByTestId(`around-crumb-${W} tomorrow`)).toContainText('tomorrow/jeudi');
+        await expect(page.getByTestId(`around-crumb-${W} today`)).toContainText('today/mercredi');
+        await expect(page.getByTestId(`around-count-${W} today`)).toHaveCount(0);
+
+        // Repliés : leurs tâches ne sont pas affichées ; la tâche du créneau filtré l'est.
+        const slots = page.getByTestId('around-filtered');
+        await expect(slots.getByText(tToday)).toBeVisible();
+        await expect(page.locator(`[data-slot-path="${W} mardi"]`)).toHaveCount(0);
+
+        // Déplier mardi : une case jour, qui reçoit la tâche de son après-midi.
+        await page.getByLabel(`expand-${W} mardi`, { exact: true }).click();
+        await expect(page.locator(`[data-slot-path="${W} mardi"]`).getByText(tMardi)).toBeVisible();
+
+        // Déplier this_week : sa case, avec la tâche posée dessus.
+        await page.getByLabel(`expand-${W}`, { exact: true }).click();
+        await expect(page.locator(`[data-slot-path="${W}"]`).getByText(tSemaine)).toBeVisible();
+
+        // Panneau table : filtre strict, seule la tâche du créneau filtré.
+        await expect(page.locator('input[placeholder="Titre"]').and(page.locator(`[value="${tToday}"]`))).toHaveCount(1);
+        await expect(page.locator(`input[placeholder="Titre"][value="${tSemaine}"]`)).toHaveCount(0);
+    });
+
+    test('déposer une tâche de la table sur la puce d\'un voisin replié', async ({ page }) => {
+        const tToday = uniqueTitle('autour-depot');
+        await preparer(page, [[tToday, 'today aprem']]);
+        const before = Number(await crumbCount(page, `${W} tomorrow`).textContent());
+
+        const row = page.locator('tr').filter({ has: page.locator('input[placeholder="Titre"]') }).nth(await getTaskRowIndex(page, tToday));
+        const handle = await row.locator('td').first().locator('svg').boundingBox();
+        const target = await page.getByTestId(`around-crumb-${W} tomorrow`).boundingBox();
+        expect(handle).not.toBeNull();
+        expect(target).not.toBeNull();
+        await page.mouse.move(handle!.x + handle!.width / 2, handle!.y + handle!.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(handle!.x + 5, handle!.y + 5, { steps: 3 });
+        await page.mouse.move(target!.x + target!.width / 2, target!.y + target!.height / 2, { steps: 10 });
+        await page.mouse.up();
+        await waitForApiIdle(page);
+
+        await expect(crumbCount(page, `${W} tomorrow`)).toHaveText(String(before + 1));
+    });
+
+    test('interrupteur grisé hors vue ligne', async ({ page }) => {
+        await setFilterSlots([`${W} today`]);
+        await setViewConf({ view: 'tree' });
+        await ouvrir(page);
+        await expect(page.getByLabel('around-switch')).toBeDisabled();
+    });
+});
