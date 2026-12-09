@@ -93,13 +93,6 @@ function DayHeader({ day, open, onToggle }) {
     </div>;
 }
 
-// Tâches d'un frère déplié au niveau jour (heures remontées) : conteneur plus clair que les cases du filtré.
-function SiblingTasks({ day }) {
-    return <div className="rounded p-1 bg-blue-50 h-full flex flex-col gap-1" data-slot-path={dayPath(day)}>
-        {tasksUnder(dayPath(day)).map(t => <TaskInSlot key={t.id} task={t} />)}
-    </div>;
-}
-
 export default function TestLineViewAround() {
     const [around, setAround] = useState(true);
     const [expanded, setExpanded] = useState([]);
@@ -181,7 +174,7 @@ export default function TestLineViewAround() {
                                 {HOURS.map(hour => <Slot key={hour} slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }}
                                                          placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />)}
                               </div>
-                            : isExpanded(day) && <SiblingTasks day={day} />}
+                            : isExpanded(day) && <Slot slot={{ id: day.id, path: dayPath(day), inner: [] }} placedTasks={tasksUnder(dayPath(day))} />}
                     </DashedCell>)}
 
                 <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('autres')}</DashedRowHeader>
