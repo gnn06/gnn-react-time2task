@@ -13,7 +13,7 @@ import { levelLabel, rowLabel } from "../level-label";
 
 // MOCK STATIQUE — vue ligne « Voir autour » (wireframe Whimsical « Voir autour — revue de journée »).
 // Filtre today/mercredi, niveau Hour, fusion active. Seuls les frères immédiats (précédent et suivant : mardi, jeudi)
-// sont affichés, repliés (compteur) ; ils se déplient en heures au clic ; le créneau filtré reste déplié. Les parents (this_week, this_month) sont au-dessus.
+// sont affichés, repliés (compteur) ; ils se déplient en heures au clic ; le créneau filtré reste déplié. Les parents (this_month, this_week) sont au-dessus, repliés par défaut (compteur de leurs tâches propres).
 // Données figées ; l'interrupteur « Voir autour » et les dépliages réagissent localement.
 // Choix temporaire : grille locale (colonnes repliées étroites) au lieu de DashedTable (colonnes égales).
 
@@ -45,6 +45,11 @@ const DAYS = [
     { id: 'tomorrow + 1', label: 'tomorrow + 1/vendredi' },
 ];
 const HOURS = ['matin', 'aprem'];
+// Parents du créneau filtré, repliés par défaut.
+const PARENTS = [
+    { id: 'this_month', path: 'this_month' },
+    { id: 'this_week',  path: WEEK },
+];
 
 const dayPath = (day) => `${WEEK} ${day.id}`;
 const tasksAt = (path) => TASKS.filter(t => t.slotExpr === path);
@@ -59,6 +64,22 @@ function CollapsedSibling({ day, onExpand }) {
             <Tooltip title="Déplier"><IconButton size="small" onClick={onExpand} aria-label={`expand-${day.id}`}><ChevronRightIcon fontSize="small" /></IconButton></Tooltip>
         </div>
         <Typography variant="caption" color="text.secondary" data-testid={`count-${day.id}`}>{plural(count)}</Typography>
+    </div>;
+}
+
+// Parent replié : compteur des tâches posées directement sur le parent (pas celles des sous-créneaux, déjà visibles).
+function CollapsedParent({ id, path, onExpand }) {
+    return <div className="rounded p-1 bg-blue-200 hover:bg-blue-100 flex flex-row items-center gap-2" data-slot-path={path}>
+        <Typography variant="body2" fontWeight="bold" fontStyle="italic">{id}</Typography>
+        <Typography variant="caption" color="text.secondary" data-testid={`count-${id}`} className="flex-1">{plural(tasksAt(path).length)}</Typography>
+        <Tooltip title="Déplier"><IconButton size="small" onClick={onExpand} aria-label={`expand-${id}`}><ChevronRightIcon fontSize="small" /></IconButton></Tooltip>
+    </div>;
+}
+
+function ExpandedParent({ id, path, onCollapse }) {
+    return <div className="relative">
+        <Slot slot={{ id, path, inner: [] }} placedTasks={tasksAt(path)} />
+        <Tooltip title="Replier"><IconButton size="small" onClick={onCollapse} aria-label={`collapse-${id}`} sx={{ position: 'absolute', top: 2, right: 2 }}><ExpandLessIcon fontSize="small" /></IconButton></Tooltip>
     </div>;
 }
 
@@ -122,12 +143,15 @@ export default function TestLineViewAround() {
 
                 {around && <>
                     <DashedRowHeader style={{ gridColumn: 1 }}>{levelLabel(0, 'Au-dessus')}</DashedRowHeader>
-                    <DashedCell style={{ gridColumn: `2 / span ${Math.ceil(columns / 2)}` }}>
-                        <Slot slot={{ id: 'this_month', path: 'this_month', inner: [] }} placedTasks={tasksAt('this_month')} />
-                    </DashedCell>
-                    <DashedCell style={{ gridColumn: `${2 + Math.ceil(columns / 2)} / span ${columns - Math.ceil(columns / 2)}` }}>
-                        <Slot slot={{ id: 'this_week', path: WEEK, inner: [] }} placedTasks={tasksAt(WEEK)} />
-                    </DashedCell>
+                    {PARENTS.map((parent, i) => {
+                        const half = Math.ceil(columns / 2);
+                        const gridColumn = i === 0 ? `2 / span ${half}` : `${2 + half} / span ${columns - half}`;
+                        const open = expanded.includes(parent.id);
+                        return <DashedCell key={parent.id} style={{ gridColumn }}>
+                            {open ? <ExpandedParent {...parent} onCollapse={() => toggle(parent)} />
+                                  : <CollapsedParent {...parent} onExpand={() => toggle(parent)} />}
+                        </DashedCell>;
+                    })}
                 </>}
 
                 {/* Ligne jours : titre des jours dépliés ; un jour replié occupe les deux lignes (jour + heures). */}
