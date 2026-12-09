@@ -13,7 +13,7 @@ import { levelLabel, rowLabel } from "../level-label";
 
 // MOCK STATIQUE — vue ligne « Voir autour » (wireframe Whimsical « Voir autour — revue de journée »).
 // Filtre today/mercredi, niveau Hour, fusion active. Seuls les frères immédiats (précédent et suivant : mardi, jeudi)
-// sont affichés, repliés (compteur) ; ils se déplient en heures au clic ; le créneau filtré reste déplié. Les parents (this_month, this_week) sont au-dessus, repliés par défaut (compteur de leurs tâches propres).
+// sont affichés, repliés (compteur) ; ils se déplient au niveau jour au clic (une case, tâches des heures remontées) ; le créneau filtré reste déplié. Les parents (this_month, this_week) sont au-dessus, repliés par défaut (compteur de leurs tâches propres).
 // Données figées ; l'interrupteur « Voir autour » et les dépliages réagissent localement.
 // Choix temporaire : grille locale (colonnes repliées étroites) au lieu de DashedTable (colonnes égales).
 
@@ -76,9 +76,10 @@ function CollapsedParent({ id, path, onExpand }) {
     </div>;
 }
 
-function ExpandedParent({ id, path, onCollapse }) {
+// Créneau déplié au niveau direct : une case avec un bouton de repli.
+function ExpandedSlot({ id, path, placedTasks, onCollapse }) {
     return <div className="relative">
-        <Slot slot={{ id, path, inner: [] }} placedTasks={tasksAt(path)} />
+        <Slot slot={{ id, path, inner: [] }} placedTasks={placedTasks} />
         <Tooltip title="Replier"><IconButton size="small" onClick={onCollapse} aria-label={`collapse-${id}`} sx={{ position: 'absolute', top: 2, right: 2 }}><ExpandLessIcon fontSize="small" /></IconButton></Tooltip>
     </div>;
 }
@@ -99,16 +100,20 @@ export default function TestLineViewAround() {
     // Voisinage : le créneau filtré et ses frères immédiats (précédent, suivant) ; les autres frères sont masqués.
     const filteredIndex = DAYS.findIndex(d => d.filtered);
     const days = around ? DAYS.slice(Math.max(0, filteredIndex - 1), filteredIndex + 2) : [DAYS[filteredIndex]];
-    // Colonnes : un jour replié = une colonne étroite ; un jour déplié = une colonne par heure.
-    const tracks = days.flatMap(day => isExpanded(day) ? HOURS.map(() => 'minmax(180px, 1fr)') : ['120px']);
+    // Seul le créneau filtré descend au niveau Hour ; un frère déplié s'ouvre au niveau direct (jour) : une seule case
+    // qui reçoit toutes ses tâches, heures comprises (remontée, comme une case fermée de l'arbre).
+    const isSplit = (day) => day.filtered;
+    // Colonnes : replié = colonne étroite ; déplié au niveau jour = une colonne ; créneau filtré = une colonne par heure.
+    const tracks = days.flatMap(day => isSplit(day) ? HOURS.map(() => 'minmax(180px, 1fr)')
+                                     : isExpanded(day) ? ['minmax(180px, 1fr)'] : ['120px']);
     const columns = tracks.length;
-    // Tâches posées sur un jour déplié sans heure : pas de case au niveau Hour → zone « Autres créneaux ».
-    const others = days.filter(isExpanded).flatMap(day => tasksAt(dayPath(day)));
+    // Tâches posées sur le créneau filtré sans heure : pas de case au niveau Hour → zone « Autres créneaux ».
+    const others = days.filter(isSplit).flatMap(day => tasksAt(dayPath(day)));
 
     let col = 2;
     const dayCells = days.map(day => {
         const start = col;
-        const span = isExpanded(day) ? HOURS.length : 1;
+        const span = isSplit(day) ? HOURS.length : 1;
         col += span;
         return { day, start, span };
     });
@@ -148,7 +153,7 @@ export default function TestLineViewAround() {
                         const gridColumn = i === 0 ? `2 / span ${half}` : `${2 + half} / span ${columns - half}`;
                         const open = expanded.includes(parent.id);
                         return <DashedCell key={parent.id} style={{ gridColumn }}>
-                            {open ? <ExpandedParent {...parent} onCollapse={() => toggle(parent)} />
+                            {open ? <ExpandedSlot {...parent} placedTasks={tasksAt(parent.path)} onCollapse={() => toggle(parent)} />
                                   : <CollapsedParent {...parent} onExpand={() => toggle(parent)} />}
                         </DashedCell>;
                     })}
@@ -156,14 +161,18 @@ export default function TestLineViewAround() {
 
                 {/* Ligne jours : titre des jours dépliés ; un jour replié occupe les deux lignes (jour + heures). */}
                 <DashedRowHeader style={{ gridColumn: 1, gridRow: 'span 2' }}>{rowLabel('weekDays')}</DashedRowHeader>
-                {dayCells.map(({ day, start, span }) => isExpanded(day)
+                {dayCells.map(({ day, start, span }) => isSplit(day)
                     ? <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}` }} className={day.filtered ? 'bg-blue-50' : ''}>
                         <DayHeader day={day} onCollapse={() => toggle(day)} />
+                      </DashedCell>
+                    : isExpanded(day)
+                    ? <DashedCell key={day.id} style={{ gridColumn: start, gridRow: 'span 2' }}>
+                        <ExpandedSlot id={day.label} path={dayPath(day)} placedTasks={tasksUnder(dayPath(day))} onCollapse={() => toggle(day)} />
                       </DashedCell>
                     : <DashedCell key={day.id} style={{ gridColumn: start, gridRow: 'span 2' }}>
                         <CollapsedSibling day={day} onExpand={() => toggle(day)} />
                       </DashedCell>)}
-                {dayCells.filter(({ day }) => isExpanded(day)).flatMap(({ day, start }) => HOURS.map((hour, i) =>
+                {dayCells.filter(({ day }) => isSplit(day)).flatMap(({ day, start }) => HOURS.map((hour, i) =>
                     <DashedCell key={`${day.id}-${hour}`} style={{ gridColumn: start + i }} className={day.filtered ? 'bg-blue-50' : ''}>
                         <Slot slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }} placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />
                     </DashedCell>))}
