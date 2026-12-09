@@ -199,6 +199,55 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     };
 }
 
+/** « Voir autour » : parents et frères voisins du créneau filtré (cf. docs/line-view-spec.md). Chemins complets. */
+export interface LineAround {
+    /** Ancêtres du créneau filtré, du plus large au plus proche. */
+    parents: string[],
+    /** Frère qui précède le créneau filtré ; null en début de série. */
+    before: string | null,
+    /** Frère qui suit le créneau filtré ; null en fin de série. */
+    after: string | null,
+}
+
+/** Plus proche case non vide avant (step -1) ou après (step 1) l'index donné. */
+const nearestPath = (paths: (string | null)[], index: number, step: 1 | -1): string | null => {
+    for (let i = index + step; i >= 0 && i < paths.length; i += step) if (paths[i]) return paths[i];
+    return null;
+};
+
+/**
+ * « Voir autour » (cf. docs/line-view-spec.md) : les parents du créneau filtré et ses frères voisins. Les frères sont
+ * pris parmi les cases que la vue afficherait pour le parent au niveau du filtre (lineCells : mêmes familles, même
+ * fusion, mêmes créneaux décalés), sur la ligne du créneau filtré ; en bout de série, un seul voisin.
+ * @return null sans filtre ou avec un filtre à plusieurs créneaux (cf. lineAroundDisabledReason)
+ */
+export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, fusionWeekday: FusionWeekday = null): LineAround | null {
+    if (filterSlots.length !== 1) return null;
+    const filterPath = slotPathComplete(filterSlots[0]) ?? filterSlots[0];
+    const tokens = tokensOf(filterPath);
+    const parents = tokens.slice(0, -1).map((_, i) => tokens.slice(0, i + 1).join(' '));
+    const filterLevel = getSlotIdLevel(lastId(filterPath));
+    const parentPath = parentOf(filterPath);
+
+    let row: (string | null)[];
+    let index: number;
+    if (!parentPath) {
+        // Mois : pas de parent, les mois dans l'ordre (mois décalés hors périmètre, cf. line-view.todo.md).
+        row = SLOTIDS_BY_LEVEL[filterLevel] ?? [];
+        index = row.indexOf(filterPath);
+    } else {
+        const levelConf = { ...conf, levelMaxIncluded: filterLevel };
+        // Case(s) du créneau filtré telles que la vue les affiche (fusion : mercredi → today).
+        const displayed = lineCells([filterPath], levelConf, currentWeekday, fusionWeekday).rows.flatMap(r => r.paths);
+        const rows = lineCells([parentPath], levelConf, currentWeekday, fusionWeekday).rows.map(r => r.paths);
+        row = rows.find(paths => paths.includes(filterPath))
+            ?? rows.find(paths => paths.some(path => path !== null && displayed.includes(path))) ?? [];
+        index = row.includes(filterPath) ? row.indexOf(filterPath) : row.findIndex(path => path !== null && displayed.includes(path));
+    }
+    if (index < 0) return { parents, before: null, after: null };
+    return { parents, before: nearestPath(row, index, -1), after: nearestPath(row, index, 1) };
+}
+
 /** Ajoute la chaîne de cases d'un chemin ; la case finale (affichée) est fermée. */
 function addPath(slots: Slot[], tokens: string[], parentPath = ''): Slot[] {
     const [id, ...rest] = tokens;

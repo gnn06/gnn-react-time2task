@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, layoutLine, lineAroundDisabledReason, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
+import { buildLineGrid, layoutLine, lineAround, lineAroundDisabledReason, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
@@ -517,5 +517,75 @@ describe('« Voir autour » : interrupteur grisé hors vue ligne, sans filtre ou
 
     test('vue ligne, un seul créneau filtré : actif', () => {
         expect(lineAroundDisabledReason('line', ['this_month this_week today'])).toBeNull();
+    });
+});
+
+describe('« Voir autour » : parents et frères voisins du créneau filtré (lineAround)', () => {
+    const BOTH = ['weekDays', 'rollingDays'];
+    const W = 'this_month this_week';
+    const around = (filter, { families = BOTH, currentWeekday = 'mercredi', fusionWeekday = null, shiftedSlots = [] } = {}) =>
+        lineAround([filter], { levelMaxIncluded: null, families, shiftedSlots }, currentWeekday, fusionWeekday);
+
+    test('parents : tous les ancêtres, du plus large au plus proche', () => {
+        expect(around(`${W} mardi`).parents).toEqual(['this_month', W]);
+        expect(around(W).parents).toEqual(['this_month']);
+        expect(around('this_month').parents).toEqual([]);
+        expect(around(`${W} mardi matin`).parents).toEqual(['this_month', W, `${W} mardi`]);
+    });
+
+    test('filtre sous forme courte : chemin complété', () => {
+        expect(around('mardi')).toEqual({ parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` });
+    });
+
+    test('jour, sans fusion : jours voisins de la même famille', () => {
+        expect(around(`${W} mardi`)).toMatchObject({ before: `${W} lundi`, after: `${W} mercredi` });
+    });
+
+    test('today sans fusion : famille rollingDays, tomorrow seul', () => {
+        expect(around(`${W} today`)).toMatchObject({ before: null, after: `${W} tomorrow` });
+    });
+
+    test('today avec fusion (mercredi) : mardi et tomorrow', () => {
+        expect(around(`${W} today`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} mardi`, after: `${W} tomorrow` });
+    });
+
+    test('filtre weekday fusionné (mercredi = today) : mêmes voisins que today', () => {
+        expect(around(`${W} mercredi`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} mardi`, after: `${W} tomorrow` });
+    });
+
+    test('voisin décalé avec fusion : tomorrow → tomorrow + 1 (vendredi)', () => {
+        expect(around(`${W} tomorrow`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} today`, after: `${W} tomorrow + 1` });
+    });
+
+    test('bout de série : un seul voisin (lundi, vendredi)', () => {
+        expect(around(`${W} lundi`)).toMatchObject({ before: null, after: `${W} mardi` });
+        expect(around(`${W} vendredi`)).toMatchObject({ before: `${W} jeudi`, after: null });
+    });
+
+    test('today = lundi, avec fusion : pas de voisin avant', () => {
+        expect(around(`${W} today`, { currentWeekday: 'lundi', fusionWeekday: 'lundi' })).toMatchObject({ before: null, after: `${W} tomorrow` });
+    });
+
+    test('heure : heures voisines du même jour', () => {
+        expect(around(`${W} mardi matin`)).toMatchObject({ before: null, after: `${W} mardi aprem` });
+        expect(around(`${W} today aprem`)).toMatchObject({ before: `${W} today matin`, after: null });
+    });
+
+    test('semaine : semaines voisines du mois, semaine décalée comprise si une tâche y est', () => {
+        expect(around(W)).toMatchObject({ before: null, after: 'this_month next_week' });
+        expect(around('this_month next_week')).toMatchObject({ before: W, after: 'this_month following_week' });
+        expect(around('this_month following_week')).toMatchObject({ after: null });
+        expect(around('this_month following_week', { shiftedSlots: ['this_month following_week + 1'] }))
+            .toMatchObject({ after: 'this_month following_week + 1' });
+    });
+
+    test('mois : mois voisins', () => {
+        expect(around('this_month')).toEqual({ parents: [], before: null, after: 'next_month' });
+        expect(around('next_month')).toEqual({ parents: [], before: 'this_month', after: null });
+    });
+
+    test('sans filtre ou filtre multiple : pas de voisinage', () => {
+        expect(lineAround([], { levelMaxIncluded: null }, 'mercredi')).toBeNull();
+        expect(lineAround([`${W} mardi`, `${W} jeudi`], { levelMaxIncluded: null }, 'mercredi')).toBeNull();
     });
 });
