@@ -226,8 +226,6 @@ const nearestPath = (paths: (string | null)[], index: number, step: 1 | -1): str
 export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWeekday: string | null, fusionWeekday: FusionWeekday = null): LineAround | null {
     if (filterSlots.length !== 1) return null;
     const filterPath = slotPathComplete(filterSlots[0]) ?? filterSlots[0];
-    const tokens = tokensOf(filterPath);
-    const parents = tokens.slice(0, -1).map((_, i) => tokens.slice(0, i + 1).join(' '));
     const filterLevel = getSlotIdLevel(lastId(filterPath));
     const parentPath = parentOf(filterPath);
 
@@ -246,6 +244,10 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
             ?? rows.find(paths => paths.some(path => path !== null && displayed.includes(path))) ?? [];
         index = row.includes(filterPath) ? row.indexOf(filterPath) : row.findIndex(path => path !== null && displayed.includes(path));
     }
+    // Parents du créneau tel qu'il est affiché (fusion : `mercredi matin` → parent `today`), pour qu'ils soient des cases
+    // de la grille.
+    const tokens = tokensOf(index >= 0 ? row[index] as string : filterPath);
+    const parents = tokens.slice(0, -1).map((_, i) => tokens.slice(0, i + 1).join(' '));
     if (index < 0) return { parents, before: null, after: null };
     return { parents, before: nearestPath(row, index, -1), after: nearestPath(row, index, 1) };
 }
@@ -281,15 +283,18 @@ export function filterLineAround<T extends { slotExpr: string }>(tasks: T[], fil
         || (passesOtherCriteria(task) && displayedAlternatives(task.slotExpr, fusionWeekday).some(({ normalized }) => inScope(normalized))));
 }
 
-/** Ajoute la chaîne de cases d'un chemin ; la case finale (affichée) est fermée. */
-function addPath(slots: Slot[], tokens: string[], parentPath = ''): Slot[] {
+/**
+ * Ajoute la chaîne de cases d'un chemin ; la case finale (affichée) est fermée, sauf pour un parent de « Voir autour »
+ * (close = false) : un parent est une case de la chaîne, qui garde ses sous-cases.
+ */
+function addPath(slots: Slot[], tokens: string[], parentPath = '', close = true): Slot[] {
     const [id, ...rest] = tokens;
     const path = join(parentPath, id);
     const found = slots.find(slot => slot.id === id);
     const node: Slot = found ?? { id, path, inner: [] };
-    const updated: Slot = rest.length === 0
-        ? { ...node, inner: [], closed: true }
-        : { ...node, inner: addPath(node.inner, rest, path) };
+    const updated: Slot = rest.length > 0 ? { ...node, inner: addPath(node.inner, rest, path, close) }
+        : close ? { ...node, inner: [], closed: true }
+        : node;
     return found ? slots.map(slot => slot === found ? updated : slot) : [...slots, updated];
 }
 
@@ -298,11 +303,13 @@ function addPath(slots: Slot[], tokens: string[], parentPath = ''): Slot[] {
  * affichées sont fermées (closed) : le placement n'y crée pas de case enfant, les tâches plus précises y remontent.
  * La chaîne est nécessaire au placement (étape C) : une tâche y descend case par case.
  */
-export function buildLineGrid(cells: LineCells): Slot[] {
-    return cells.rows
-        .flatMap(row => row.paths)
+export function buildLineGrid(cells: LineCells, around: LineAround | null = null): Slot[] {
+    const displayed = [...cells.rows.flatMap(row => row.paths), around?.before ?? null, around?.after ?? null]
         .filter((path): path is string => path !== null)
         .reduce((slots, path) => addPath(slots, tokensOf(path)), [] as Slot[]);
+    // « Voir autour » : un frère voisin est une case affichée fermée (ses sous-créneaux y remontent) ; un parent est une
+    // case de la chaîne, qui ne reçoit que les tâches posées directement sur lui.
+    return (around?.parents ?? []).reduce((slots, path) => addPath(slots, tokensOf(path), '', false), displayed);
 }
 
 export interface LineCell {
@@ -328,11 +335,26 @@ export interface LineOthers<T> {
     cells: T[][],
 }
 
+/** « Voir autour » : une case de parent ou de frère voisin, sans sous-case, avec son compteur de tâches. */
+export interface LineAroundSlot {
+    slot: Slot,
+    /** Parent : tâches posées directement sur lui ; frère : ses tâches et celles de ses sous-créneaux (remontées). */
+    count: number,
+}
+
+export interface LineAroundLayout {
+    parents: LineAroundSlot[],
+    before: LineAroundSlot | null,
+    after: LineAroundSlot | null,
+}
+
 export interface LineLayout<T = unknown> {
     columns: number,
     rows: LineRow[],
     /** null sans filtre créneau ; sinon toujours présente, même vide. */
     others: LineOthers<T> | null,
+    /** « Voir autour » ; null quand l'option est sans objet. */
+    around: LineAroundLayout | null,
 }
 
 function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string, Slot> {
@@ -345,9 +367,15 @@ function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string
  * « Autres créneaux ». Le placement n'est pas modifié : les tâches qu'il a rangées dans une case non affichée
  * (case de la chaîne vers le créneau filtré, où remontent les tâches sans case) vont dans la zone, une seule fois.
  */
-export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<string, T[]>): LineLayout<T> {
+export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<string, T[]>, around: LineAround | null = null): LineLayout<T> {
     const byPath = indexSlots(grid);
-    const displayed = new Set(cells.rows.flatMap(row => row.paths).filter((path): path is string => path !== null));
+    const aroundPaths = around ? [...around.parents, around.before, around.after] : [];
+    // Les cases de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone « Autres créneaux ».
+    const displayed = new Set([...cells.rows.flatMap(row => row.paths), ...aroundPaths].filter((path): path is string => path !== null));
+    const aroundSlot = (path: string | null): LineAroundSlot | null => {
+        const slot = path ? byPath.get(path) : undefined;
+        return slot && path ? { slot: { ...slot, inner: [] }, count: tasksByPath.get(path)?.length ?? 0 } : null;
+    };
     const otherTasks = [...new Set([...tasksByPath.entries()]
         .filter(([path]) => !displayed.has(path))
         .flatMap(([, tasks]) => tasks))].sort(taskCompareOrder);
@@ -368,6 +396,11 @@ export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<s
             filterSlotId: cells.filterSlotIds.length === 1 ? cells.filterSlotIds[0] : null,
             tasks: otherTasks,
             cells: otherCells,
+        },
+        around: around && {
+            parents: around.parents.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
+            before: aroundSlot(around.before),
+            after: aroundSlot(around.after),
         },
     };
 }

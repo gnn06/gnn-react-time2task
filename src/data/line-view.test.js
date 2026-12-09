@@ -631,3 +631,54 @@ describe('« Voir autour » : tâches du voisinage (filtre élargi de la vue lig
         expect(alternatives('this_week | jeudi')).toBe(1);
     });
 });
+
+describe('« Voir autour » : mise en page des parents et des frères voisins', () => {
+    const W = 'this_month this_week';
+    const t = (id, slotExpr, order = 1) => ({ id, slotExpr, order });
+    const runAround = (filterSlots, tasks, levelMaxIncluded, { families = ['weekDays', 'rollingDays'], currentWeekday = 'mercredi', fusionWeekday = null } = {}) => {
+        const conf = { levelMaxIncluded, families, shiftedSlots: lineShiftedSlots(normalizeTasks(tasks, { fusionWeekday })) };
+        const around = lineAround(filterSlots, conf, currentWeekday, fusionWeekday);
+        const visible = filterLineAround(tasks, { slots: filterSlots, expression: null }, around, fusionWeekday);
+        const normalized = normalizeTasks(visible, { fusionWeekday, filterSlots, scope: lineAroundScope(around, fusionWeekday) });
+        const cells = lineCells(filterSlots, { ...conf, shiftedSlots: lineShiftedSlots(normalized) }, currentWeekday, fusionWeekday);
+        const { grid, tasksByPath } = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
+        return { layout: layoutLine(grid, cells, tasksByPath, around), tasksByPath };
+    };
+    const idsAt = (tasksByPath, path) => (tasksByPath.get(path) ?? []).map(task => task.id).sort();
+    const TASKS = [t('m', 'this_month'), t('w', 'this_week'), t('ma', 'mardi'), t('maa', 'mardi aprem'), t('tm', 'today matin'),
+        t('td', 'today'), t('j', 'jeudi matin'), t('tw', 'tomorrow'), t('v', 'vendredi'), t('nw', 'next_week')];
+
+    test('today au niveau Hour avec fusion : parents, voisins repliés avec compteur, Autres créneaux du seul filtré', () => {
+        const { layout, tasksByPath } = runAround([`${W} today`], TASKS, 4, { fusionWeekday: 'mercredi' });
+        expect(layout.around.parents.map(({ slot, count }) => [slot.path, count])).toEqual([['this_month', 1], [W, 1]]);
+        expect([layout.around.before.slot.path, layout.around.before.count]).toEqual([`${W} mardi`, 2]);
+        expect([layout.around.after.slot.path, layout.around.after.count]).toEqual([`${W} tomorrow`, 2]);
+        expect(idsAt(tasksByPath, `${W} mardi`)).toEqual(['ma', 'maa']);
+        expect(idsAt(tasksByPath, `${W} tomorrow`)).toEqual(['j', 'tw']);
+        expect(idsAt(tasksByPath, `${W} today matin`)).toEqual(['tm']);
+        expect(layout.others.tasks.map(task => task.id)).toEqual(['td']);
+    });
+
+    test('une case de voisin est fermée et sans sous-case : les tâches de ses heures y remontent', () => {
+        const { layout } = runAround([`${W} today`], TASKS, 4, { fusionWeekday: 'mercredi' });
+        expect(layout.around.before.slot).toMatchObject({ closed: true, inner: [] });
+        expect(layout.around.parents.every(({ slot }) => slot.inner.length === 0)).toBe(true);
+    });
+
+    test('option désactivée : pas de voisinage dans la mise en page', () => {
+        const { layout } = run([`${W} today`], [], 4, { currentWeekday: 'mercredi', fusionWeekday: 'mercredi' });
+        expect(layout.around).toBeNull();
+    });
+
+    test('filtre weekday fusionné au niveau heure (mercredi matin = today matin) : le parent est le jour affiché', () => {
+        const around = lineAround([`${W} mercredi matin`], { levelMaxIncluded: 4, families: ['weekDays', 'rollingDays'] }, 'mercredi', 'mercredi');
+        expect(around).toEqual({ parents: ['this_month', W, `${W} today`], before: null, after: `${W} today aprem` });
+    });
+
+    test('tâche sur le parent jour d\'un filtre heure : dans le parent, pas dans Autres créneaux', () => {
+        const { layout } = runAround([`${W} mardi matin`], [t('d', 'mardi'), t('a', 'mardi aprem'), t('mm', 'mardi matin')], 4);
+        expect(layout.around.parents.map(({ slot, count }) => [slot.path, count])).toEqual([['this_month', 0], [W, 0], [`${W} mardi`, 1]]);
+        expect(layout.around.after.count).toBe(1);
+        expect(layout.others.tasks).toEqual([]);
+    });
+});
