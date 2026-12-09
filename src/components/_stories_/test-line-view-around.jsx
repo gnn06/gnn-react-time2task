@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DndContext } from "@dnd-kit/core";
-import { FormControlLabel, IconButton, MenuItem, Paper, Select, Stack, Switch, Tooltip } from "@mui/material";
+import { Collapse, FormControlLabel, IconButton, MenuItem, Paper, Select, Stack, Switch, Tooltip } from "@mui/material";
 import Typography from '@mui/material/Typography';
 import TargetIcon from '@mui/icons-material/AdsClick';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -45,6 +45,8 @@ const DAYS = [
     { id: 'tomorrow + 1', label: 'tomorrow + 1/vendredi' },
 ];
 const HOURS = ['matin', 'aprem'];
+// Durée des animations de dépliage (élargissement de la colonne, déroulé du contenu).
+const EXPAND_MS = 300;
 // Parents du créneau filtré, repliés par défaut.
 const PARENTS = [
     { id: 'this_month', path: 'this_month' },
@@ -108,8 +110,12 @@ export default function TestLineViewAround() {
     // qui reçoit toutes ses tâches, heures comprises (remontée, comme une case fermée de l'arbre).
     const isSplit = (day) => day.filtered;
     // Colonnes : replié = colonne étroite ; déplié au niveau jour = une colonne ; créneau filtré = une colonne par heure.
+    // Pistes toutes de la forme minmax(px, fr) : le navigateur sait alors interpoler grid-template-columns et la
+    // colonne s'élargit progressivement au dépliage. Replié : 0fr, la colonne garde la largeur de sa puce (estimée
+    // d'après le libellé, choix temporaire du mock : max-content ne s'interpole pas).
+    const crumbWidth = (day) => day.label.length * 8 + 70;
     const tracks = days.flatMap(day => isSplit(day) ? HOURS.map(() => 'minmax(180px, 1fr)')
-                                     : isExpanded(day) ? ['minmax(200px, 1fr)'] : ['minmax(130px, max-content)']);
+                                     : isExpanded(day) ? [`minmax(${Math.max(200, crumbWidth(day))}px, 1fr)`] : [`minmax(${crumbWidth(day)}px, 0fr)`]);
     const columns = tracks.length;
     // Tâches posées sur le créneau filtré sans heure : pas de case au niveau Hour → zone « Autres créneaux ».
     const others = days.filter(isSplit).flatMap(day => tasksAt(dayPath(day)));
@@ -146,7 +152,7 @@ export default function TestLineViewAround() {
             </Paper>
 
             <div className="inline-grid border-none divide-dashed border-gray-400 divide-gray-400 divide-x divide-y border-e-2 border-b-2 p-0 bg-white"
-                 style={{ gridTemplateColumns: `auto ${tracks.join(' ')}` }}>
+                 style={{ gridTemplateColumns: `auto ${tracks.join(' ')}`, transition: `grid-template-columns ${EXPAND_MS}ms ease-in-out` }}>
                 <div></div>
                 <DashedColumnHeader style={{ gridColumn: `span ${columns}` }}>Créneau</DashedColumnHeader>
 
@@ -159,10 +165,12 @@ export default function TestLineViewAround() {
                                 <ParentCrumb parent={parent} open={expanded.includes(parent.id)} onToggle={() => toggle(parent)} />
                             </span>)}
                         </div>
-                        {PARENTS.filter(parent => expanded.includes(parent.id)).map(parent =>
-                            <div key={parent.id} className="mt-1">
-                                <Slot slot={{ id: parent.id, path: parent.path, inner: [] }} placedTasks={tasksAt(parent.path)} />
-                            </div>)}
+                        {PARENTS.map(parent =>
+                            <Collapse key={parent.id} in={expanded.includes(parent.id)} timeout={EXPAND_MS} unmountOnExit>
+                                <div className="mt-1">
+                                    <Slot slot={{ id: parent.id, path: parent.path, inner: [] }} placedTasks={tasksAt(parent.path)} />
+                                </div>
+                            </Collapse>)}
                     </DashedCell>
                 </>}
 
@@ -176,7 +184,9 @@ export default function TestLineViewAround() {
                                 {HOURS.map(hour => <Slot key={hour} slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }}
                                                          placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />)}
                               </div>
-                            : isExpanded(day) && <Slot slot={{ id: day.id, path: dayPath(day), inner: [] }} placedTasks={tasksUnder(dayPath(day))} />}
+                            : <Collapse in={isExpanded(day)} timeout={EXPAND_MS} unmountOnExit>
+                                <Slot slot={{ id: day.id, path: dayPath(day), inner: [] }} placedTasks={tasksUnder(dayPath(day))} />
+                              </Collapse>}
                     </DashedCell>)}
 
                 <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('autres')}</DashedRowHeader>
