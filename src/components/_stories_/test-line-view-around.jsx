@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { FormControlLabel, IconButton, MenuItem, Paper, Select, Stack, Switch, Tooltip } from "@mui/material";
 import Typography from '@mui/material/Typography';
@@ -158,33 +158,34 @@ export default function TestLineViewAround() {
                 {around && <>
                     <DashedRowHeader style={{ gridColumn: 1 }}>{levelLabel(0, 'Au-dessus')}</DashedRowHeader>
                     <DashedCell style={{ gridColumn: `2 / span ${columns}` }}>
-                        <div className="flex flex-row items-center gap-1">
-                            {PARENTS.map((parent, i) => <span key={parent.id} className="inline-flex items-center gap-1">
-                                {i > 0 && <ChevronRightIcon fontSize="small" color="disabled" />}
-                                <ParentCrumb parent={parent} open={expanded.includes(parent.id)} onToggle={() => toggle(parent)} />
-                            </span>)}
+                        {/* Chaque parent : sa puce, et en dessous ses tâches quand il est déplié. */}
+                        <div className="flex flex-row items-start gap-1">
+                            {PARENTS.map((parent, i) => {
+                                const open = expanded.includes(parent.id);
+                                return <React.Fragment key={parent.id}>
+                                    {i > 0 && <span className="pt-1"><ChevronRightIcon fontSize="small" color="disabled" /></span>}
+                                    <div className={"flex flex-col gap-1 " + (open ? "flex-1 min-w-0" : "")}>
+                                        <span><ParentCrumb parent={parent} open={open} onToggle={() => toggle(parent)} /></span>
+                                        {open && <Slot slot={{ id: parent.id, path: parent.path, inner: [] }} placedTasks={tasksAt(parent.path)} />}
+                                    </div>
+                                </React.Fragment>;
+                            })}
                         </div>
-                        {PARENTS.filter(parent => expanded.includes(parent.id)).map(parent =>
-                            <div key={parent.id} className="mt-1">
-                                <Slot slot={{ id: parent.id, path: parent.path, inner: [] }} placedTasks={tasksAt(parent.path)} />
-                            </div>)}
                     </DashedCell>
                 </>}
 
-                {/* Ligne des en-têtes de jours, puis ligne du contenu (heures du filtré, tâches d'un frère déplié). */}
-                <DashedRowHeader style={{ gridColumn: 1, gridRow: 'span 2' }}>{rowLabel('weekDays')}</DashedRowHeader>
+                {/* Ligne des jours : une cellule par jour, puce puis contenu (heures du filtré, tâches d'un frère déplié). */}
+                <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('weekDays')}</DashedRowHeader>
                 {dayCells.map(({ day, start, span }) =>
                     <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}` }} className={day.filtered ? '' : 'bg-gray-50'}>
                         <DayHeader day={day} open={isExpanded(day)} onToggle={() => toggle(day)} />
+                        {isSplit(day)
+                            ? <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${HOURS.length}, minmax(0, 1fr))` }}>
+                                {HOURS.map(hour => <Slot key={hour} slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }}
+                                                         placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />)}
+                              </div>
+                            : isExpanded(day) && <SiblingTasks day={day} />}
                     </DashedCell>)}
-                {dayCells.flatMap(({ day, start }) => isSplit(day)
-                    ? HOURS.map((hour, i) =>
-                        <DashedCell key={`${day.id}-${hour}`} style={{ gridColumn: start + i }}>
-                            <Slot slot={{ id: hour, path: `${dayPath(day)} ${hour}`, inner: [] }} placedTasks={tasksAt(`${dayPath(day)} ${hour}`)} />
-                        </DashedCell>)
-                    : [<DashedCell key={`${day.id}-content`} style={{ gridColumn: start }} className="bg-gray-50">
-                        {isExpanded(day) && <SiblingTasks day={day} />}
-                      </DashedCell>])}
 
                 <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('autres')}</DashedRowHeader>
                 <DashedCell style={{ gridColumn: `2 / span ${columns}` }}>
