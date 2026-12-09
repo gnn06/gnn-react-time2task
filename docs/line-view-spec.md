@@ -217,16 +217,27 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
 - Ligne du niveau du filtre : frère précédent, créneau filtré, frère suivant, chacun dans sa colonne. Chaque
   créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, ses cases
-  du niveau affiché, côte à côte).
+  du niveau affiché, côte à côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
+  empilées dans sa cellule, chacune avec son titre. Les frères sont ceux de la famille du créneau filtré.
+- Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
 - Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
   avec l'icône cible, sans compteur ni bouton.
 - Colonne d'un frère replié : la largeur de sa puce ; déplié : une part de la largeur, comme les cases du filtré.
+  ÉCART : la largeur d'une puce est estimée d'après son libellé (une largeur ajustée au contenu ne s'anime pas).
 
 **Glisser-déposer**
 
 - Les cases dépliées (parents, frères) sont des cibles de dépôt comme les autres cases.
-- La puce d'un créneau replié (frère ou parent) est aussi une cible : on y dépose une tâche pour la décaler sans
-  déplier le créneau.
+- La puce d'un créneau replié (frère ou parent) est aussi une cible : on y dépose une tâche sans déplier le créneau.
+  Le dépôt a le même effet que sur une case : il **ajoute** le créneau à la tâche (comme depuis la table vers une case).
+
+**Calcul** (`src/data/line-view.ts`)
+
+- `lineAround` : parents et frères voisins, à partir des cases que `lineCells` afficherait pour le parent.
+- `lineAroundScope` : règle unique du voisinage (posé sur un parent, ou dans ou sous un frère), pour le filtre élargi
+  (`filterLineAround`, panneau des créneaux seul) et pour les créneaux gardés d'une tâche multiple (`normalizeTasks`).
+- La grille reçoit les frères comme cases fermées et les parents comme cases de la chaîne ; `layoutLine` renvoie les
+  puces et leurs compteurs, et exclut leurs tâches de la zone « Autres créneaux ».
 
 ### Écart connu
 
@@ -294,3 +305,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   d'Ariane (tâches posées directement) et frères voisins (un seul en bout de série), repliés par défaut avec
   compteur, dépliés au niveau direct ; créneau filtré toujours déplié ; état déplié non enregistré ; puce d'un
   créneau replié cible de dépôt. Écart voulu avec l'arbre : compteur au lieu des tâches.
+- **09/12/2026** — implémentation de « Voir autour » : dépôt sur une puce = ajout du créneau (comme sur une case) ;
+  zone « Autres créneaux » sous le créneau filtré ; sans fusion, familles empilées dans la cellule du filtré ; largeur
+  des puces repliées estimée (écart).
