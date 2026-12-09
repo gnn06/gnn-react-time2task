@@ -70,28 +70,26 @@ function ToggleButton({ id, open, onClick }) {
     </Tooltip>;
 }
 
-// Fil d'Ariane des parents : une puce par parent (nom + compteur de ses tâches propres) ; le parent déplié
-// montre ses tâches sous le fil, sur toute la largeur.
-function ParentCrumb({ parent, open, onToggle }) {
-    return <span className={"inline-flex items-center rounded px-1.5 py-0.5 " + (open ? "bg-blue-200" : "bg-gray-100 hover:bg-gray-200")}
-                 data-slot-path={parent.path}>
-        <Typography variant="body2" fontStyle="italic">{parent.id}</Typography>
-        {!open && <Count id={parent.id} n={tasksAt(parent.path).length} />}
-        <ToggleButton id={parent.id} open={open} onClick={onToggle} />
+// Puce de créneau (fil d'Ariane des parents, en-têtes de jours) : nom, compteur quand replié, bouton déplier/replier.
+// Le créneau filtré est mis en avant (icône cible, gras) et n'a pas de bouton : il reste toujours déplié.
+function SlotCrumb({ id, label, path, count, open, filtered = false, onToggle }) {
+    const color = filtered ? "bg-blue-200" : open ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200";
+    return <span className={"inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 " + color} data-slot-path={path}>
+        {filtered && <TargetIcon fontSize="small" color="primary" />}
+        <Typography variant="body2" fontStyle="italic" fontWeight={filtered ? 'bold' : 'normal'} noWrap>{label}</Typography>
+        {!open && <Count id={id} n={count} />}
+        {!filtered && <ToggleButton id={id} open={open} onClick={onToggle} />}
     </span>;
 }
 
-// En-tête de jour, identique pour tous les jours : le filtré est marqué par un liseré et l'icône cible,
-// les frères sont atténués et portent le compteur (replié) et le bouton de dépliage.
+function ParentCrumb({ parent, open, onToggle }) {
+    return <SlotCrumb id={parent.id} label={parent.id} path={parent.path} count={tasksAt(parent.path).length} open={open} onToggle={onToggle} />;
+}
+
 function DayHeader({ day, open, onToggle }) {
-    return <div className={"flex flex-row items-center gap-1 px-1 h-full " + (day.filtered ? "border-t-4 border-blue-500" : "border-t-4 border-transparent")}>
-        {day.filtered && <TargetIcon fontSize="small" color="primary" />}
-        <Typography variant="body2" fontWeight={day.filtered ? 'bold' : 'normal'} color={day.filtered ? 'text.primary' : 'text.secondary'} noWrap>
-            {day.label}
-        </Typography>
-        {!day.filtered && !open && <Count id={day.id} n={tasksUnder(dayPath(day)).length} />}
-        <span className="flex-1" />
-        {!day.filtered && <ToggleButton id={day.id} open={open} onClick={onToggle} />}
+    return <div className="px-1 py-1">
+        <SlotCrumb id={day.id} label={day.label} path={dayPath(day)} count={tasksUnder(dayPath(day)).length}
+                   open={open} filtered={day.filtered} onToggle={onToggle} />
     </div>;
 }
 
@@ -176,7 +174,7 @@ export default function TestLineViewAround() {
                 {/* Ligne des en-têtes de jours, puis ligne du contenu (heures du filtré, tâches d'un frère déplié). */}
                 <DashedRowHeader style={{ gridColumn: 1, gridRow: 'span 2' }}>{rowLabel('weekDays')}</DashedRowHeader>
                 {dayCells.map(({ day, start, span }) =>
-                    <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}`, padding: 0 }} className={day.filtered ? '' : 'bg-gray-50'}>
+                    <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}` }} className={day.filtered ? '' : 'bg-gray-50'}>
                         <DayHeader day={day} open={isExpanded(day)} onToggle={() => toggle(day)} />
                     </DashedCell>)}
                 {dayCells.flatMap(({ day, start }) => isSplit(day)
