@@ -122,3 +122,56 @@ describe('SlotViewLine', () => {
         expect(screen.getByText(/Choisir un créneau/)).toBeInTheDocument();
     });
 });
+
+describe('SlotViewLine — « Voir autour »', () => {
+    const W = 'this_month this_week';
+    const AROUND = { filtered: `${W} mardi`, parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` };
+    const TASKS = [{ id: 'w', slotExpr: 'this_week' }, { id: 'l1', slotExpr: 'lundi' }, { id: 'l2', slotExpr: 'lundi matin' },
+        { id: 'ma', slotExpr: 'mardi' }];
+    const renderAround = (props = {}) => render(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]}
+        conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={AROUND} {...props} />);
+
+    test('parents et frères repliés : puces avec compteur, pas de case', () => {
+        renderAround();
+        expect(screen.getByTestId(`around-count-this_month`)).toHaveTextContent('0');
+        expect(screen.getByTestId(`around-count-${W}`)).toHaveTextContent('1');
+        expect(screen.getByTestId(`around-count-${W} lundi`)).toHaveTextContent('2');
+        expect(screen.getByTestId(`around-count-${W} mercredi`)).toHaveTextContent('0');
+        expect(paths()).toEqual([`${W} mardi`]);
+    });
+
+    test('créneau filtré : puce sans compteur ni bouton', () => {
+        renderAround();
+        expect(screen.getByTestId(`around-crumb-${W} mardi`)).toHaveTextContent('mardi');
+        expect(screen.queryByTestId(`around-count-${W} mardi`)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(`expand-${W} mardi`)).not.toBeInTheDocument();
+    });
+
+    test('déplier un frère : sa case au niveau direct, avec ses tâches et celles de ses sous-créneaux', async () => {
+        renderAround();
+        await userEvent.click(screen.getByLabelText(`expand-${W} lundi`));
+        expect(tasksOf(`${W} lundi`)).toBe('l1,l2');
+        expect(screen.queryByTestId(`around-count-${W} lundi`)).not.toBeInTheDocument();
+    });
+
+    test('déplier un parent : sa case avec ses seules tâches posées directement', async () => {
+        renderAround();
+        await userEvent.click(screen.getByLabelText(`expand-${W}`));
+        expect(tasksOf(W)).toBe('w');
+    });
+
+    test('changement de filtre : les dépliages sont remis à zéro', async () => {
+        const { rerender } = renderAround();
+        await userEvent.click(screen.getByLabelText(`expand-${W} lundi`));
+        const around = { filtered: `${W} jeudi`, parents: ['this_month', W], before: `${W} mercredi`, after: `${W} vendredi` };
+        rerender(<SlotViewLine tasks={TASKS} filterSlots={[`${W} jeudi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={around} />);
+        await userEvent.click(screen.getByLabelText(`expand-${W} mercredi`));
+        rerender(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={AROUND} />);
+        expect(screen.getByLabelText(`expand-${W} lundi`)).toBeInTheDocument();
+    });
+
+    test('sans voisinage : rendu habituel, sans puce', () => {
+        render(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        expect(screen.queryByTestId(`around-crumb-${W} mardi`)).not.toBeInTheDocument();
+    });
+});

@@ -534,7 +534,7 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
     });
 
     test('filtre sous forme courte : chemin complété', () => {
-        expect(around('mardi')).toEqual({ parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` });
+        expect(around('mardi')).toEqual({ filtered: `${W} mardi`, parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` });
     });
 
     test('jour, sans fusion : jours voisins de la même famille', () => {
@@ -549,8 +549,8 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
         expect(around(`${W} today`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} mardi`, after: `${W} tomorrow` });
     });
 
-    test('filtre weekday fusionné (mercredi = today) : mêmes voisins que today', () => {
-        expect(around(`${W} mercredi`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} mardi`, after: `${W} tomorrow` });
+    test('filtre weekday fusionné (mercredi = today) : affiché today, mêmes voisins que today', () => {
+        expect(around(`${W} mercredi`, { fusionWeekday: 'mercredi' })).toMatchObject({ filtered: `${W} today`, before: `${W} mardi`, after: `${W} tomorrow` });
     });
 
     test('voisin décalé avec fusion : tomorrow → tomorrow + 1 (vendredi)', () => {
@@ -580,8 +580,8 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
     });
 
     test('mois : mois voisins', () => {
-        expect(around('this_month')).toEqual({ parents: [], before: null, after: 'next_month' });
-        expect(around('next_month')).toEqual({ parents: [], before: 'this_month', after: null });
+        expect(around('this_month')).toEqual({ filtered: 'this_month', parents: [], before: null, after: 'next_month' });
+        expect(around('next_month')).toEqual({ filtered: 'next_month', parents: [], before: 'this_month', after: null });
     });
 
     test('sans filtre ou filtre multiple : pas de voisinage', () => {
@@ -593,7 +593,7 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
 describe('« Voir autour » : tâches du voisinage (filtre élargi de la vue ligne)', () => {
     const W = 'this_month this_week';
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const AROUND_MARDI = { parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` };
+    const AROUND_MARDI = { filtered: `${W} mardi`, parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` };
     const filter = (slots) => ({ slots, expression: null });
     const ids = (tasks) => tasks.map(task => task.id).sort();
 
@@ -618,7 +618,7 @@ describe('« Voir autour » : tâches du voisinage (filtre élargi de la vue lig
     });
 
     test('fusion today (mercredi) : une tâche jeudi est dans le voisin tomorrow', () => {
-        const around = { parents: ['this_month', W], before: `${W} mardi`, after: `${W} tomorrow` };
+        const around = { filtered: `${W} today`, parents: ['this_month', W], before: `${W} mardi`, after: `${W} tomorrow` };
         const tasks = [t('j', 'jeudi aprem'), t('tm', 'tomorrow'), t('v', 'vendredi')];
         expect(ids(filterLineAround(tasks, filter([`${W} today`]), around, 'mercredi'))).toEqual(['j', 'tm']);
     });
@@ -672,7 +672,7 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
 
     test('filtre weekday fusionné au niveau heure (mercredi matin = today matin) : le parent est le jour affiché', () => {
         const around = lineAround([`${W} mercredi matin`], { levelMaxIncluded: 4, families: ['weekDays', 'rollingDays'] }, 'mercredi', 'mercredi');
-        expect(around).toEqual({ parents: ['this_month', W, `${W} today`], before: null, after: `${W} today aprem` });
+        expect(around).toEqual({ filtered: `${W} today matin`, parents: ['this_month', W, `${W} today`], before: null, after: `${W} today aprem` });
     });
 
     test('tâche sur le parent jour d\'un filtre heure : dans le parent, pas dans Autres créneaux', () => {

@@ -203,6 +203,8 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
 
 /** « Voir autour » : parents et frères voisins du créneau filtré (cf. docs/line-view-spec.md). Chemins complets. */
 export interface LineAround {
+    /** Créneau filtré tel que la vue l'affiche (fusion : `mercredi` → `today`). */
+    filtered: string,
     /** Ancêtres du créneau filtré, du plus large au plus proche. */
     parents: string[],
     /** Frère qui précède le créneau filtré ; null en début de série. */
@@ -246,10 +248,11 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
     }
     // Parents du créneau tel qu'il est affiché (fusion : `mercredi matin` → parent `today`), pour qu'ils soient des cases
     // de la grille.
-    const tokens = tokensOf(index >= 0 ? row[index] as string : filterPath);
+    const filtered = index >= 0 ? row[index] as string : filterPath;
+    const tokens = tokensOf(filtered);
     const parents = tokens.slice(0, -1).map((_, i) => tokens.slice(0, i + 1).join(' '));
-    if (index < 0) return { parents, before: null, after: null };
-    return { parents, before: nearestPath(row, index, -1), after: nearestPath(row, index, 1) };
+    if (index < 0) return { filtered, parents, before: null, after: null };
+    return { filtered, parents, before: nearestPath(row, index, -1), after: nearestPath(row, index, 1) };
 }
 
 /**
@@ -343,6 +346,8 @@ export interface LineAroundSlot {
 }
 
 export interface LineAroundLayout {
+    /** Chemin du créneau filtré tel qu'il est affiché (libellé de sa puce). */
+    filtered: string,
     parents: LineAroundSlot[],
     before: LineAroundSlot | null,
     after: LineAroundSlot | null,
@@ -398,6 +403,7 @@ export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<s
             cells: otherCells,
         },
         around: around && {
+            filtered: around.filtered,
             parents: around.parents.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
             before: aroundSlot(around.before),
             after: aroundSlot(around.after),

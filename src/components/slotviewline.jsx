@@ -4,7 +4,8 @@ import TaskInSlot from "./task-in-slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
-import { buildLineGrid, layoutLine, lineCells, lineShiftedSlots } from "../data/line-view";
+import { buildLineGrid, layoutLine, lineAroundScope, lineCells, lineShiftedSlots } from "../data/line-view";
+import LineAround from "./line-around";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { rowLabel } from "./level-label";
 
@@ -17,15 +18,21 @@ const NO_TASKS = [];
  * @param {conf} conf issue du store (levelMaxIncluded : niveau enregistré, ramené dans les niveaux proposés ; families)
  * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système
  * @param {string[]} filterSlots chemins du filtre créneau actif : la vue n'affiche que des créneaux qu'il contient
+ * @param around « Voir autour » (cf. useLineAround) : parents et frères voisins du créneau filtré ; null sans l'option
  */
-export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], fusionWeekday }) {
-    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots });
+export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], fusionWeekday, around = null }) {
+    const scope = around ? lineAroundScope(around, fusionWeekday) : undefined;
+    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots, scope });
     const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families, shiftedSlots: lineShiftedSlots(normalized) }, getCurrentWeekdayId(snapDates), fusionWeekday);
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, fusionWeekday);
-    const { columns, rows, others } = layoutLine(grid, cells, tasksByPath);
+    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
+    const layout = layoutLine(grid, cells, tasksByPath, around);
+    const { columns, rows, others } = layout;
 
     // Aucun filtre (étape 3 de la spec) hors périmètre : la vue ligne suit le filtre créneau.
     if (!others) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
+    const othersHint = others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée';
+    // « Voir autour » : l'état déplié est remis à zéro à chaque changement de filtre (key).
+    if (layout.around) return <LineAround key={filterSlots.join('|')} layout={layout} tasksByPath={tasksByPath} fusionWeekday={fusionWeekday} othersHint={othersHint} />;
     // Sans case pour les familles cochées, le tableau est réduit à la zone « Autres créneaux » (une colonne).
     const span = { gridColumn: `span ${Math.max(columns, 1)}` };
 
@@ -39,7 +46,7 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                         {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />)}
                     </DashedCell>),
             ])}
-            <Tooltip title={others.filterSlotId ? `Tâches de ${others.filterSlotId} sans case affichée` : 'Tâches sans case affichée'} placement="right">
+            <Tooltip title={othersHint} placement="right">
                 <DashedRowHeader>{rowLabel('autres')}</DashedRowHeader>
             </Tooltip>
             {/* Une cellule par colonne, comme les lignes des familles. Pas de réordonnancement : les tâches viennent de
