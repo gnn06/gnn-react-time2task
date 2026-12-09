@@ -144,7 +144,7 @@ export function getTaskMovePatches(tasks, activeId, overId) {
 /**
  * filter a task list on a filter expression
  * @param {string} filterExpr expression. (mono incomplet slotPath) with OR
- * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative, pour le filtre créneau
+ * @param {string | null | undefined} [fusionWeekday] jour de fusion today (cf. getFusionWeekday), facultative, pour le filtre créneau
  * public, used by slot.jsx and tasklist.jsx
  */
 export function filterSlotExpr(tasks, filter, fusionWeekday = undefined) {

@@ -11,6 +11,8 @@ import { filterSlotExpr, getTaskMovePatches } from '../data/task.js';
 import { slotExprAdd } from "../data/slot-expr.js";
 import { Box } from "@mui/material";
 import { useFusionWeekday } from "../hooks/useFusionWeekday";
+import { useLineAround } from "../hooks/useLineAround";
+import { filterLineAround } from "../data/line-view";
 
 export default function TaskContainer() {
     // eslint-disable-next-line
@@ -19,6 +21,7 @@ export default function TaskContainer() {
     const { data:tasksRedux } = useGetTasksQuery({userId, activity})
     const currentFilter = useSelector(state => state.tasks.currentFilter);
     const fusionWeekday = useFusionWeekday();
+    const around = useLineAround(tasksRedux);
     const [ updateTask ] = useUpdateTaskMutation()
     const [ deleteTask ] = useDeleteTaskMutation()
     const taskToEdit  = useSelector(state => state.tasks.editTask);
@@ -67,7 +70,10 @@ export default function TaskContainer() {
         // Vérité unique : le filtre courant décide QUELLES tâches ; les deux panneaux
         // reçoivent le même ensemble, chacun le disposant à sa façon.
         const tasksFiltered = filterSlotExpr(tasksFetched, currentFilter, fusionWeekday);
-        const panel1 = <SlotPanel tasks={tasksFiltered}/>
+        // ÉCART voulu : « Voir autour » (option de la vue ligne) élargit le seul panneau des créneaux aux tâches des
+        // parents et des frères voisins ; le panneau table garde le filtre strict (cf. docs/line-view-spec.md).
+        const slotTasks = around ? filterLineAround(tasksFetched, currentFilter, around, fusionWeekday) : tasksFiltered;
+        const panel1 = <SlotPanel tasks={slotTasks} around={around}/>
         const panel2 = <TaskPanel tasks={tasksFiltered}/>
         return (
           <DndContext onDragEnd={onDnd} onDragStart={onDndStart} >            

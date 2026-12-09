@@ -25,6 +25,8 @@ interface NormalizeOptions {
     fusionWeekday?: FusionWeekday,
     /** Chemins du filtre créneau actif. Vide ou absent : pas de restriction. */
     filterSlots?: string[],
+    /** Créneaux gardés en plus de ceux liés au filtre (vue ligne, « Voir autour » : cf. lineAroundScope). */
+    scope?: (branch: Branch) => boolean,
 }
 
 const parser = new Parser();
@@ -76,21 +78,21 @@ const isNested = (a: Branch, b: Branch) => isBranchEqualOrInclude(a, b, false) |
  * n'apparaît qu'aux créneaux liés au filtre. Une tâche mono garde son créneau : le filtre de la liste a déjà
  * décidé de sa visibilité.
  */
-function keepAlternativesOnFilter(alternatives: Branch[], filterBranches: Branch[]): Branch[] {
+function keepAlternativesOnFilter(alternatives: Branch[], filterBranches: Branch[], scope?: (branch: Branch) => boolean): Branch[] {
     if (filterBranches.length === 0 || alternatives.length < 2) return alternatives;
-    return alternatives.filter(alternative => filterBranches.some(filter => isNested(alternative, filter)));
+    return alternatives.filter(alternative => filterBranches.some(filter => isNested(alternative, filter)) || scope?.(alternative) === true);
 }
 
 /**
  * Normalise les tâches pour l'affichage : parsing, complétion, fusion today, créneaux désactivés et
  * filtre créneau, appliqués une fois. Une tâche au créneau illisible n'a aucune alternative (elle ne s'affiche dans aucune case).
  */
-export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { fusionWeekday, filterSlots = [] }: NormalizeOptions = {}): NormalizedTask<T>[] {
+export function normalizeTasks<T extends { slotExpr: string }>(tasks: T[], { fusionWeekday, filterSlots = [], scope }: NormalizeOptions = {}): NormalizedTask<T>[] {
     const filterBranches = filterSlots
         .map(filterSlot => parseNormalized(filterSlot, fusionWeekday))
         .filter((branch): branch is Branch => branch !== undefined);
     return tasks.map(task => {
         const alternatives = displayedAlternatives(task.slotExpr, fusionWeekday).map(pair => pair.normalized);
-        return { task, alternatives: keepAlternativesOnFilter(alternatives, filterBranches) };
+        return { task, alternatives: keepAlternativesOnFilter(alternatives, filterBranches, scope) };
     });
 }

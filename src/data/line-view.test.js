@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, layoutLine, lineAround, lineAroundDisabledReason, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
+import { buildLineGrid, filterLineAround, layoutLine, lineAround, lineAroundDisabledReason, lineAroundScope, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
@@ -587,5 +587,47 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
     test('sans filtre ou filtre multiple : pas de voisinage', () => {
         expect(lineAround([], { levelMaxIncluded: null }, 'mercredi')).toBeNull();
         expect(lineAround([`${W} mardi`, `${W} jeudi`], { levelMaxIncluded: null }, 'mercredi')).toBeNull();
+    });
+});
+
+describe('« Voir autour » : tâches du voisinage (filtre élargi de la vue ligne)', () => {
+    const W = 'this_month this_week';
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const AROUND_MARDI = { parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` };
+    const filter = (slots) => ({ slots, expression: null });
+    const ids = (tasks) => tasks.map(task => task.id).sort();
+
+    test('créneau filtré + tâches posées sur un parent + tâches dans ou sous un frère voisin', () => {
+        const tasks = [t('m', 'this_month'), t('w', 'this_week'), t('nw', 'next_week'), t('nwl', 'next_week lundi'),
+            t('l', 'lundi matin'), t('ma', 'mardi'), t('me', 'mercredi'), t('j', 'jeudi')];
+        expect(ids(filterLineAround(tasks, filter([`${W} mardi`]), AROUND_MARDI))).toEqual(['l', 'm', 'ma', 'me', 'w']);
+    });
+
+    test('tâche multiple : retenue si l\'un de ses créneaux est sur un parent', () => {
+        expect(ids(filterLineAround([t('x', 'this_week | next_week mardi')], filter([`${W} mardi`]), AROUND_MARDI))).toEqual(['x']);
+    });
+
+    test('sans voisinage (option désactivée) : filtre strict', () => {
+        const tasks = [t('w', 'this_week'), t('ma', 'mardi'), t('l', 'lundi')];
+        expect(ids(filterLineAround(tasks, filter([`${W} mardi`]), null))).toEqual(['ma']);
+    });
+
+    test('filtre par expression : le voisinage ne s\'applique pas', () => {
+        const tasks = [t('w', 'this_week'), t('l', 'lundi')];
+        expect(ids(filterLineAround(tasks, { slots: [`${W} mardi`], expression: 'lundi' }, AROUND_MARDI))).toEqual(['l']);
+    });
+
+    test('fusion today (mercredi) : une tâche jeudi est dans le voisin tomorrow', () => {
+        const around = { parents: ['this_month', W], before: `${W} mardi`, after: `${W} tomorrow` };
+        const tasks = [t('j', 'jeudi aprem'), t('tm', 'tomorrow'), t('v', 'vendredi')];
+        expect(ids(filterLineAround(tasks, filter([`${W} today`]), around, 'mercredi'))).toEqual(['j', 'tm']);
+    });
+
+    test('tâche multiple : seuls ses créneaux du filtre ou du voisinage restent (normalizeTasks)', () => {
+        const scope = lineAroundScope(AROUND_MARDI);
+        const alternatives = (slotExpr) => normalizeTasks([t('x', slotExpr)], { filterSlots: [`${W} mardi`], scope })[0].alternatives.length;
+        expect(alternatives('lundi | mardi')).toBe(2);
+        expect(alternatives('jeudi | mardi')).toBe(1);
+        expect(alternatives('this_week | jeudi')).toBe(1);
     });
 });

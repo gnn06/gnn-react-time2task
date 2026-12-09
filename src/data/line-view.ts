@@ -11,8 +11,10 @@ import { FusionWeekday } from './view-tasks';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
 import { IDizer } from '../utils/stringUtil';
-import { NormalizedTask } from './view-tasks';
-import { taskCompareOrder } from './task';
+import { Branch, displayedAlternatives, NormalizedTask, parseNormalized } from './view-tasks';
+import { filterSlotExpr, taskCompareOrder } from './task';
+import { makeFilterCombine } from './filter-engine';
+import { isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++';
 
 export { LINE_FAMILIES };
 export type { LineFamily };
@@ -246,6 +248,37 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
     }
     if (index < 0) return { parents, before: null, after: null };
     return { parents, before: nearestPath(row, index, -1), after: nearestPath(row, index, 1) };
+}
+
+/**
+ * « Voir autour » : un créneau (branche normalisée) fait partie du voisinage s'il est posé sur un parent du créneau
+ * filtré, ou dans ou sous un frère voisin (cf. docs/line-view-spec.md). Point d'application unique de cette règle, pour
+ * le filtre élargi (filterLineAround) et pour les créneaux gardés d'une tâche multiple (normalizeTasks, scope).
+ */
+export function lineAroundScope(around: LineAround, fusionWeekday: FusionWeekday = null): (branch: Branch) => boolean {
+    const branches = (paths: (string | null)[]) => paths
+        .map(path => path ? parseNormalized(path, fusionWeekday) : undefined)
+        .filter((branch): branch is Branch => branch !== undefined);
+    const parents = branches(around.parents);
+    const neighbors = branches([around.before, around.after]);
+    return branch => parents.some(parent => isBranchEqualDeep(branch, parent))
+        || neighbors.some(neighbor => isBranchEqualOrInclude(branch, neighbor, false));
+}
+
+/**
+ * Tâches de la vue ligne avec « Voir autour » : celles du filtre courant, plus celles du voisinage (lineAroundScope)
+ * qui passent les autres critères du filtre (statut, filtres génériques…). Le panneau table garde le filtre strict.
+ * Filtre par expression : le filtre créneau ne s'applique pas, le voisinage non plus.
+ * @param around null : option désactivée ou sans objet, filtre strict
+ */
+export function filterLineAround<T extends { slotExpr: string }>(tasks: T[], filter: { slots?: string[], expression?: string | null }, around: LineAround | null, fusionWeekday: FusionWeekday = null): T[] {
+    const strict: T[] = filterSlotExpr(tasks, filter, fusionWeekday ?? undefined);
+    if (!around || filter.expression) return strict;
+    const inScope = lineAroundScope(around, fusionWeekday);
+    const passesOtherCriteria = makeFilterCombine({ ...filter, slots: [] }, fusionWeekday ?? undefined).func;
+    const strictTasks = new Set(strict);
+    return tasks.filter(task => strictTasks.has(task)
+        || (passesOtherCriteria(task) && displayedAlternatives(task.slotExpr, fusionWeekday).some(({ normalized }) => inScope(normalized))));
 }
 
 /** Ajoute la chaîne de cases d'un chemin ; la case finale (affichée) est fermée. */

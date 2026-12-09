@@ -7,7 +7,7 @@ import SlotViewLine from './slotviewline';
 import { useGetSnapDatesQuery } from '../features/apiSlice';
 import { useFusionWeekday } from '../hooks/useFusionWeekday';
 
-export default function SlotView({ className, tasks, conf }) {
+export default function SlotView({ className, tasks, conf, around = null }) {
 
   const { data: snapDates } = useGetSnapDatesQuery();
   const filterSlots = useSelector(state => state.tasks.currentFilter.slots);
@@ -27,7 +27,7 @@ export default function SlotView({ className, tasks, conf }) {
     <div className={"overflow-y-scroll "} >
       {conf.view === "tree" && <SlotViewTree tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} fusionWeekday={fusionWeekday} />}
       {conf.view === "list" && <SlotViewList tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} fusionWeekday={fusionWeekday} />}
-      {conf.view === "line" && <SlotViewLine tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} fusionWeekday={fusionWeekday} />}
+      {conf.view === "line" && <SlotViewLine tasks={tasks} conf={conf} snapDates={snapDates} filterSlots={filterSlots} fusionWeekday={fusionWeekday} around={around} />}
     </div>
   )
 

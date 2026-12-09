@@ -25,7 +25,7 @@ export const makeErrorFilterFunc = (task) => taskPredicateError(task)
 
 /**
  * Used from taskContainer.jsx to filter tasks by all current filters
- * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative : appliquée au seul filtre
+ * @param {string | null | undefined} [fusionWeekday] jour de fusion today (cf. getFusionWeekday), facultative : appliquée au seul filtre
  *   créneau (filter.slots), pas à l'expression de la barre de recherche
  * return { func: (task) => boolean, error: string}
  */

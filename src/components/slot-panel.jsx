@@ -19,7 +19,7 @@ const DAY_LEVEL = 3;
 const MERGE_TODAY_HINT = "Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)";
 const AROUND_HINT = "Afficher les parents et les frères voisins du créneau filtré";
 
-export default function SlotPanel({tasks})  {
+export default function SlotPanel({tasks, around = null})  {
     const dispatch = useDispatch();
     const [confVisible, setConfVisible] = useState(false);
     const conf   = useSelector(state => state.tasks.slotViewFilterConf);
@@ -125,6 +125,6 @@ export default function SlotPanel({tasks})  {
                 </Tooltip>
             </Stack>
         </Paper>    
-        <SlotView className=" overflow-y-scroll " tasks={tasks} conf={conf} />
+        <SlotView className=" overflow-y-scroll " tasks={tasks} conf={conf} around={around} />
     </Stack>)
     }
