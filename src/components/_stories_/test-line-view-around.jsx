@@ -74,7 +74,8 @@ function ToggleButton({ id, open, onClick }) {
 // Le créneau filtré est mis en avant (icône cible, gras) et n'a pas de bouton : il reste toujours déplié.
 function SlotCrumb({ id, label, path, count, open, filtered = false, onToggle }) {
     const color = filtered ? "bg-blue-200" : open ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200";
-    return <span className={"inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 " + color} data-slot-path={path}>
+    // Hauteur fixe : avec ou sans bouton (créneau filtré), toutes les puces ont la même hauteur.
+    return <span className={"inline-flex items-center gap-0.5 rounded px-1.5 h-7 " + color} data-slot-path={path}>
         {filtered && <TargetIcon fontSize="small" color="primary" />}
         <Typography variant="body2" fontStyle="italic" fontWeight={filtered ? 'bold' : 'normal'} noWrap>{label}</Typography>
         {!open && <Count id={id} n={count} />}
@@ -87,7 +88,8 @@ function ParentCrumb({ parent, open, onToggle }) {
 }
 
 function DayHeader({ day, open, onToggle }) {
-    return <div className="px-1 py-1">
+    // Pas de marge horizontale : la puce s'aligne sur le bord gauche du slot en dessous.
+    return <div className="mb-1">
         <SlotCrumb id={day.id} label={day.label} path={dayPath(day)} count={tasksUnder(dayPath(day)).length}
                    open={open} filtered={day.filtered} onToggle={onToggle} />
     </div>;
