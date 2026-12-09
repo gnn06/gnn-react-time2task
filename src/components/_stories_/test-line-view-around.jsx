@@ -12,8 +12,8 @@ import { DashedColumnHeader, DashedRowHeader, DashedCell } from "../dashed-table
 import { levelLabel, rowLabel } from "../level-label";
 
 // MOCK STATIQUE — vue ligne « Voir autour » (wireframe Whimsical « Voir autour — revue de journée »).
-// Filtre today/mercredi, niveau Hour, fusion active. Les frères du créneau filtré sont repliés (compteur) et se
-// déplient en heures au clic ; le créneau filtré reste déplié. Les parents (this_week, this_month) sont au-dessus.
+// Filtre today/mercredi, niveau Hour, fusion active. Seuls les frères immédiats (précédent et suivant : mardi, jeudi)
+// sont affichés, repliés (compteur) ; ils se déplient en heures au clic ; le créneau filtré reste déplié. Les parents (this_week, this_month) sont au-dessus.
 // Données figées ; l'interrupteur « Voir autour » et les dépliages réagissent localement.
 // Choix temporaire : grille locale (colonnes repliées étroites) au lieu de DashedTable (colonnes égales).
 
@@ -75,7 +75,9 @@ export default function TestLineViewAround() {
     const isExpanded = (day) => day.filtered || expanded.includes(day.id);
     const toggle = (day) => setExpanded(prev => prev.includes(day.id) ? prev.filter(id => id !== day.id) : [...prev, day.id]);
 
-    const days = around ? DAYS : DAYS.filter(d => d.filtered);
+    // Voisinage : le créneau filtré et ses frères immédiats (précédent, suivant) ; les autres frères sont masqués.
+    const filteredIndex = DAYS.findIndex(d => d.filtered);
+    const days = around ? DAYS.slice(Math.max(0, filteredIndex - 1), filteredIndex + 2) : [DAYS[filteredIndex]];
     // Colonnes : un jour replié = une colonne étroite ; un jour déplié = une colonne par heure.
     const tracks = days.flatMap(day => isExpanded(day) ? HOURS.map(() => 'minmax(180px, 1fr)') : ['120px']);
     const columns = tracks.length;
@@ -105,7 +107,7 @@ export default function TestLineViewAround() {
                         <MenuItem value="all">Familles : Toutes</MenuItem>
                     </Select>
                     <FormControlLabel sx={{ mr: 0 }} control={<Switch size="small" checked readOnly />} label={<Typography variant="body2">Fusion today</Typography>} />
-                    <Tooltip title="Afficher les parents et les frères du créneau filtré" placement="top">
+                    <Tooltip title="Afficher les parents et les frères voisins du créneau filtré" placement="top">
                         <FormControlLabel sx={{ mr: 0 }}
                             control={<Switch size="small" checked={around} onChange={e => setAround(e.target.checked)} slotProps={{ input: { "aria-label": "around-switch" } }} />}
                             label={<Typography variant="body2">Voir autour</Typography>} />
