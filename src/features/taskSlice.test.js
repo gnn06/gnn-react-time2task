@@ -1,4 +1,4 @@
-import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, toggleFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
+import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, toggleFilterSlot, setSlotViewFilterConfMergeToday, setSlotViewFilterConfAround } from './taskSlice';
 
 describe('userConfLoaded', () => {
     test('faux à l’initialisation', () => {
@@ -104,5 +104,13 @@ describe('setSlotViewFilterConfMergeToday— réglage de la fusion today', () =>
         const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
         const after = reducer(undefined, setSlotViewFilterConfMergeToday({ mergeToday: false })).slotViewFilterConf;
         expect(after).toEqual({ ...before, mergeToday: false });
+    });
+});
+
+describe('setSlotViewFilterConfAround — option « Voir autour » de la vue ligne', () => {
+    test('met à jour le seul champ around de la conf de vue', () => {
+        const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
+        const after = reducer(undefined, setSlotViewFilterConfAround({ around: true })).slotViewFilterConf;
+        expect(after).toEqual({ ...before, around: true });
     });
 });

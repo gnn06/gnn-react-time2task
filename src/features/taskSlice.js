@@ -146,6 +146,9 @@ export const taskSlice = createSlice({
         setSlotViewFilterConfMergeToday: (state, action) => {
             state.slotViewFilterConf = { ...state.slotViewFilterConf, mergeToday: action.payload.mergeToday };
         },
+        setSlotViewFilterConfAround: (state, action) => {
+            state.slotViewFilterConf = { ...state.slotViewFilterConf, around: action.payload.around };
+        },
         setSlotViewFilterConf: (state, action) => {
             state.slotViewFilterConf = action.payload.conf;
         },
@@ -165,7 +168,7 @@ export const taskSlice = createSlice({
 })
 
 export const { selectTask, selectSlot, associateSelected, setTaskFilter, setFilterIsMulti, setFilterIsDisable, setFilterIsStatusARepo, login, logout, accessToken, setActivity,
-    setSlotViewFilterConfLevel, setSlotViewFilterConf, setSlotViewFilterConfView, setSlotViewFilterConfFamilies, setSlotViewFilterConfMergeToday,
+    setSlotViewFilterConfLevel, setSlotViewFilterConf, setSlotViewFilterConfView, setSlotViewFilterConfFamilies, setSlotViewFilterConfMergeToday, setSlotViewFilterConfAround,
     confBranch, setFilterSlot, toggleFilterSlot, setFilterTaskId, setFilterGeneric, setFilterConf, setUserConfLoaded,
     editTask, dragging
 } = taskSlice.actions

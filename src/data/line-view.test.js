@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, layoutLine, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
+import { buildLineGrid, layoutLine, lineAroundDisabledReason, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
@@ -502,5 +502,20 @@ describe('semaines décalées (following_week + n)', () => {
     test('filtre following_week + 1, niveau Day : ses jours', () => {
         const { layout } = run(['following_week + 1'], [], 3, { families: ['weekDays'] });
         expect(rowsOf(layout).weekDays[0]).toBe(`${M} following_week + 1 lundi`);
+    });
+});
+
+describe('« Voir autour » : interrupteur grisé hors vue ligne, sans filtre ou avec un filtre multiple', () => {
+    test.each([
+        ['tree', ['this_month this_week'], 'Voir autour : vue ligne seulement'],
+        ['list', ['this_month this_week'], 'Voir autour : vue ligne seulement'],
+        ['line', [], 'Voir autour : sans effet sans filtre créneau'],
+        ['line', ['this_month this_week mardi', 'this_month this_week jeudi'], 'Voir autour : sans effet avec un filtre à plusieurs créneaux'],
+    ])('vue %s, filtre %j : grisé', (view, filterSlots, reason) => {
+        expect(lineAroundDisabledReason(view, filterSlots)).toBe(reason);
+    });
+
+    test('vue ligne, un seul créneau filtré : actif', () => {
+        expect(lineAroundDisabledReason('line', ['this_month this_week today'])).toBeNull();
     });
 });

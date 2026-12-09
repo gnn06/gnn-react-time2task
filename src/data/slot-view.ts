@@ -10,7 +10,9 @@ export interface SlotViewConf {
     view: "tree" | "list" | "line",
     mergeToday?: boolean,
     /** Vue ligne : familles du niveau jour affichées (cf. docs/line-view-spec.md). */
-    families?: LineFamily[]
+    families?: LineFamily[],
+    /** Vue ligne : « Voir autour », parents et frères voisins du créneau filtré (cf. docs/line-view-spec.md). */
+    around?: boolean
 }
 
 export type LineFamily = 'weekDays' | 'rollingDays';
@@ -29,7 +31,8 @@ export const DEFAULT_CONF:SlotViewConf = {
     view: "tree",
     // Fusion today (étape 5) : today/tomorrow fusionnés avec leur weekday, au filtre créneau et à l'affichage.
     mergeToday: true,
-    families: LINE_FAMILIES
+    families: LINE_FAMILIES,
+    around: false
 }
 
 export interface Slot {

@@ -37,6 +37,7 @@ export const restoreViewConfThunk = (value) => async (dispatch) => {
   // un mergeToday non booléen est traité comme absent.
   const conf = { ...DEFAULT_CONF, ...saved };
   if (typeof conf.mergeToday !== 'boolean') conf.mergeToday = DEFAULT_CONF.mergeToday;
+  if (typeof conf.around !== 'boolean') conf.around = DEFAULT_CONF.around;
   // Vue ligne : des familles absentes, vides ou inconnues sont traitées comme absentes (toutes cochées).
   const families = Array.isArray(conf.families) ? conf.families.filter(family => LINE_FAMILIES.includes(family)) : [];
   conf.families = families.length > 0 ? families : DEFAULT_CONF.families;

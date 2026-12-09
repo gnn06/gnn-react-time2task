@@ -60,6 +60,18 @@ describe('restoreViewConfThunk', () => {
         expect(store.getState().tasks.slotViewFilterConf.mergeToday).toBe(false);
     });
 
+    it('conf ancienne sans around : « Voir autour » désactivé', async () => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { view: 'line' } }));
+        expect(store.getState().tasks.slotViewFilterConf.around).toBe(false);
+    });
+
+    it.each([['true', true, true], ['false', false, false], ['chaîne', 'oui', false], ['null', null, false]])('around %s : restauré à %s si booléen, sinon désactivé', async (_, value, expected) => {
+        const store = makeStore();
+        await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { ...DEFAULT_CONF, around: value } }));
+        expect(store.getState().tasks.slotViewFilterConf.around).toBe(expected);
+    });
+
     it.each([['chaîne', 'non'], ['nombre', 0], ['null', null]])('mergeToday invalide (%s) : traité comme absent, fusion activée', async (_, value) => {
         const store = makeStore();
         await store.dispatch(restoreViewConfThunk({ slotViewFilterConf: { ...DEFAULT_CONF, mergeToday: value } }));

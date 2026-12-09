@@ -56,6 +56,17 @@ export function lineDisplayedLevel(levelMaxIncluded: number | null, filterLevel:
 }
 
 /** Clé du titre de ligne (cf. ROW_TITLES de level-label) par niveau et par famille. */
+/**
+ * « Voir autour » (cf. docs/line-view-spec.md) : raison pour laquelle l'interrupteur est grisé, ou null s'il est actif.
+ * Option propre à la vue ligne, qui demande un seul créneau filtré (filtre multiple : à décider, cf. line-view.todo.md).
+ */
+export function lineAroundDisabledReason(view: string, filterSlots: string[]): string | null {
+    if (view !== 'line') return 'Voir autour : vue ligne seulement';
+    if (filterSlots.length === 0) return 'Voir autour : sans effet sans filtre créneau';
+    if (filterSlots.length > 1) return 'Voir autour : sans effet avec un filtre à plusieurs créneaux';
+    return null;
+}
+
 const ROW_TITLE: Record<number, Record<LineFamily, string>> = {
     1: { weekDays: 'mois', rollingDays: 'mois' },
     2: { weekDays: 'semaine', rollingDays: 'semaine' },

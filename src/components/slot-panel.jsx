@@ -5,11 +5,11 @@ import Typography from '@mui/material/Typography';
 import TargetIcon from '@mui/icons-material/AdsClick';
 
 import SlotView from "./slotview";
-import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday, setSlotViewFilterConfFamilies } from "../features/taskSlice";
+import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday, setSlotViewFilterConfFamilies, setSlotViewFilterConfAround } from "../features/taskSlice";
 import FamiliesSelect from "./families-select";
 import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
 import { DEFAULT_CONF } from "../data/slot-view";
-import { lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
+import { lineAroundDisabledReason, lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
 import { saveUserConfThunk } from "../features/userConfThunk";
 import { useMenuHint } from "../hooks/useMenuHint";
 
@@ -17,6 +17,7 @@ const LEVEL_LABELS = { 1: "Month", 2: "Week", 3: "Day", 4: "Hour" };
 const ALL_LEVELS = [1, 2, 3, 4];
 const DAY_LEVEL = 3;
 const MERGE_TODAY_HINT = "Fusionner today et tomorrow avec leur jour de la semaine (filtre et affichage)";
+const AROUND_HINT = "Afficher les parents et les frères voisins du créneau filtré";
 
 export default function SlotPanel({tasks})  {
     const dispatch = useDispatch();
@@ -43,6 +44,7 @@ export default function SlotPanel({tasks})  {
         : "Familles de créneaux affichées";
     const mergeTodayDisabled = filterLevel !== null && !lineShowsDays;
     const mergeTodayHint = mergeTodayDisabled ? "Fusion today : sans effet au niveau semaine ou mois" : MERGE_TODAY_HINT;
+    const aroundDisabledReason = lineAroundDisabledReason(conf.view, filterPaths ?? []);
     const levelHint = useMenuHint();
     const familiesMenuHint = useMenuHint();
 
@@ -65,6 +67,11 @@ export default function SlotPanel({tasks})  {
 
     const onMergeTodayChange = (event) => {
         dispatch(setSlotViewFilterConfMergeToday({ mergeToday: event.target.checked }));
+        dispatch(saveUserConfThunk());
+    }
+
+    const onAroundChange = (event) => {
+        dispatch(setSlotViewFilterConfAround({ around: event.target.checked }));
         dispatch(saveUserConfThunk());
     }
 
@@ -107,6 +114,13 @@ export default function SlotPanel({tasks})  {
                         <FormControlLabel sx={{ mr: 0 }} disabled={mergeTodayDisabled}
                             control={<Switch size="small" checked={conf.mergeToday === true} onChange={onMergeTodayChange} slotProps={{ input: { "aria-label": "merge-today-switch" } }} />}
                             label={<Typography variant="body2" sx={mergeTodayDisabled ? { color: 'text.disabled' } : undefined}>Fusion today</Typography>} />
+                    </span>
+                </Tooltip>
+                <Tooltip title={aroundDisabledReason ?? AROUND_HINT} placement="top">
+                    <span>
+                        <FormControlLabel sx={{ mr: 0 }} disabled={aroundDisabledReason !== null}
+                            control={<Switch size="small" checked={conf.around === true} onChange={onAroundChange} slotProps={{ input: { "aria-label": "around-switch" } }} />}
+                            label={<Typography variant="body2" sx={aroundDisabledReason ? { color: 'text.disabled' } : undefined}>Voir autour</Typography>} />
                     </span>
                 </Tooltip>
             </Stack>
