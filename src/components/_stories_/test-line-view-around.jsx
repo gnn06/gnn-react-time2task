@@ -174,7 +174,7 @@ export default function TestLineViewAround() {
                 {/* Ligne des jours : une cellule par jour, puce puis contenu (heures du filtré, tâches d'un frère déplié). */}
                 <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('weekDays')}</DashedRowHeader>
                 {dayCells.map(({ day, start, span }) =>
-                    <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}` }} className={day.filtered ? '' : 'bg-gray-50'}>
+                    <DashedCell key={day.id} style={{ gridColumn: `${start} / span ${span}` }}>
                         <DayHeader day={day} open={isExpanded(day)} onToggle={() => toggle(day)} />
                         {isSplit(day)
                             ? <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${HOURS.length}, minmax(0, 1fr))` }}>
