@@ -32,12 +32,9 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 
 ## Étapes suivantes de la spec
 
-- **Étape 2 — voir au-dessus** : afficher les tâches posées sur un créneau parent du filtre voir celles des sibling.
-  le fallback actuel affiche les tâches imprécises. Voir les tâches du dessus n'est pas la même chose.
-  Ca oblige à aller explécitiquement récupérer des taches en plus. (par exemple 
-  une tâche posée sur `this_week` quand le filtre est `mercredi`). Le filtre créneau les exclut en amont :
-  il faut l'élargir (ce n'est pas un cas de fallback). Une fois arrivées dans la vue, la zone « Autres
-  créneaux » les recevra sans changement.
+- **Étape 2 — voir autour** : spécifiée (`docs/line-view-spec.md`, section « Voir autour »).
+- **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
+  (désactiver l'option, ou prendre parents et voisins de chaque créneau). En attendant, l'interrupteur est grisé.
 - **Étape 3 — aucun filtre créneau** : définir ce que montre la vue ligne sans filtre. Aujourd'hui elle
   affiche « Choisir un créneau à filtrer pour afficher la vue ligne. »
 

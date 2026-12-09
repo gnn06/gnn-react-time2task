@@ -1,4 +1,4 @@
-# Spécifications fonctionnelles — Vue ligne (étape 1 : filtrage)
+# Spécifications fonctionnelles — Vue ligne (étape 1 : filtrage, étape 2 : voir autour)
 
 La **vue ligne** est une troisième disposition des tâches, à côté du mode arbre et du mode liste
 (`docs/slot-view-spec.md`). Elle **suit le filtre créneau** : elle n'affiche que les créneaux contenus
@@ -137,8 +137,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Dans la zone, chaque tâche affiche son créneau (`this_week`, `lundi`, `today`), pour qu'on comprenne pourquoi
   elle y est. Les cartes des autres cases ne changent pas.
 - Les tâches posées **au-dessus** du créneau filtré (`this_week` quand le filtre est `mercredi`) n'arrivent
-  pas dans la vue : le filtre créneau les exclut en amont. Ce n'est pas un cas de fallback mais l'étape 2 de
-  la spec (« voir au-dessus »). Si le filtre est élargi un jour, la zone les recevra sans changement.
+  pas dans la zone : le filtre créneau les exclut, et avec « Voir autour » elles s'affichent dans leur parent
+  (section « Voir autour »).
 
 ### Disposition
 
@@ -165,6 +165,67 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
     familles (semaine, mois) ;
   - Fusion today : grisé si le niveau affiché est semaine ou mois.
 - Une info-bulle est masquée tant que le menu de son contrôle est ouvert (sinon elle recouvre les options).
+
+### Voir autour (étape 2)
+
+Pour une revue de début ou de fin de journée : voir, autour du créneau filtré, les tâches de ses parents et de ses
+frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical « Voir autour — revue de journée »,
+mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/lineviewaround`).
+
+**Option**
+
+- Un interrupteur **Voir autour** dans la barre de contrôles, après Fusion today. Il est **désactivé par défaut**.
+- C'est une **option propre à la vue ligne**, enregistrée dans la conf utilisateur comme les autres options de vue
+  (`slotViewFilterConf`). Elle n'élargit que la vue ligne : le panneau table garde le filtre strict.
+- Grisé, avec une info-bulle, hors vue ligne et sans filtre créneau. Filtre à plusieurs créneaux : grisé en
+  attendant de traiter le filtre multiple (cf. `docs/line-view.todo.md`).
+- Désactivé, la vue est exactement celle des sections précédentes.
+
+**Créneaux montrés en plus**
+
+- **Parents** : tous les ancêtres du créneau filtré (filtre `mercredi` → `this_month`, `this_week` ; filtre
+  `this_week` → `this_month` ; filtre `this_month` → aucun). Un parent ne montre que les tâches **posées
+  directement sur lui**, pas celles de ses autres sous-créneaux (une tâche `lundi` n'apparaît pas dans `this_week`).
+- **Frères voisins** : le frère qui précède et celui qui suit le créneau filtré, au même niveau et sous le même
+  parent, parmi les créneaux que la vue afficherait pour ce parent (mêmes familles, même fusion, mêmes règles des
+  créneaux décalés). Filtre `today` avec fusion (today = mercredi) → `mardi` et `tomorrow/jeudi`. Filtre `today`
+  sans fusion → `tomorrow` seul (famille `rollingDays`). Filtre `this_week` → `next_week` seul.
+- **En bout de série, un seul voisin** : pas de frère pris chez le parent voisin (today = lundi → `tomorrow`
+  seul ; today = vendredi → `jeudi` seul).
+- Même règle quel que soit le niveau du filtre (jour, semaine, mois).
+- Un frère reçoit toutes les tâches posées sur lui **ou sous lui** (heures comprises), comme une case fermée de
+  la vue arbre.
+- Les tâches des parents et des frères ne vont jamais dans « Autres créneaux » : la zone reste celle du créneau
+  filtré.
+
+**Repli**
+
+- Parents et frères sont **repliés par défaut**. Le créneau filtré est **toujours déplié**, sans bouton de repli.
+- Replié, un créneau est une **puce** : nom, compteur de tâches, chevron ▸. Compteur d'un parent : ses tâches
+  posées directement ; compteur d'un frère : ses tâches et celles de ses sous-créneaux.
+- Déplié, un parent s'affiche sous le fil d'Ariane, sur toute la largeur ; un frère s'affiche sous sa puce, dans
+  sa colonne. Dans les deux cas, c'est une case (`Slot`) au **niveau direct** du créneau : on ne descend pas plus
+  bas (pas de déplier mardi en heures ; pour le détail, on filtre sur mardi).
+- L'état déplié **n'est pas enregistré** et est remis à zéro à chaque changement de filtre.
+- Le dépliage et le repli sont **animés** (la colonne s'élargit, le contenu se déroule).
+- **Écart voulu avec la vue arbre** : un créneau replié y garde ses tâches ; ici il montre un compteur, pour
+  garder l'attention sur le créneau filtré.
+
+**Disposition**
+
+- Ligne **Au-dessus**, en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
+  proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
+- Ligne du niveau du filtre : frère précédent, créneau filtré, frère suivant, chacun dans sa colonne. Chaque
+  créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, ses cases
+  du niveau affiché, côte à côte).
+- Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
+  avec l'icône cible, sans compteur ni bouton.
+- Colonne d'un frère replié : la largeur de sa puce ; déplié : une part de la largeur, comme les cases du filtré.
+
+**Glisser-déposer**
+
+- Les cases dépliées (parents, frères) sont des cibles de dépôt comme les autres cases.
+- La puce d'un frère replié est aussi une cible : on y dépose une tâche pour la décaler sans déplier le frère.
 
 ### Écart connu
 
@@ -199,7 +260,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 ## Hors périmètre (étape 1)
 
-- **Étape 2** : « voir au-dessus » (les tâches posées sur un créneau parent du filtre).
+- **Voir autour avec un filtre à plusieurs créneaux** : cf. `docs/line-view.todo.md`.
 - **Étape 3** : aucun filtre créneau actif.
 - **Largeur de la grille**, **week-end**, **filtre à créneaux de niveaux différents**, **semaines au-delà de
   `following_week`** : cf. `docs/line-view.todo.md`.
@@ -228,3 +289,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **08/12/2026** — fusion des jours décalés : `tomorrow + n` fusionné avec le weekday où il tombe ; sous fusion,
   tous les jours glissants de la semaine remplacent leur weekday, même vides (fin de la limite temporaire). La
   table d'équivalence est remplacée par le jour de fusion (`docs/fusion-today.md`).
+- **09/12/2026** — étape 2 « Voir autour » : option propre à la vue ligne (désactivée par défaut) ; parents en fil
+  d'Ariane (tâches posées directement) et frères voisins (un seul en bout de série), repliés par défaut avec
+  compteur, dépliés au niveau direct ; créneau filtré toujours déplié ; état déplié non enregistré ; puce d'un
+  frère replié cible de dépôt. Écart voulu avec l'arbre : compteur au lieu des tâches.
