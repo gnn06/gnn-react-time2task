@@ -225,7 +225,8 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 **Glisser-déposer**
 
 - Les cases dépliées (parents, frères) sont des cibles de dépôt comme les autres cases.
-- La puce d'un frère replié est aussi une cible : on y dépose une tâche pour la décaler sans déplier le frère.
+- La puce d'un créneau replié (frère ou parent) est aussi une cible : on y dépose une tâche pour la décaler sans
+  déplier le créneau.
 
 ### Écart connu
 
@@ -292,4 +293,4 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **09/12/2026** — étape 2 « Voir autour » : option propre à la vue ligne (désactivée par défaut) ; parents en fil
   d'Ariane (tâches posées directement) et frères voisins (un seul en bout de série), repliés par défaut avec
   compteur, dépliés au niveau direct ; créneau filtré toujours déplié ; état déplié non enregistré ; puce d'un
-  frère replié cible de dépôt. Écart voulu avec l'arbre : compteur au lieu des tâches.
+  créneau replié cible de dépôt. Écart voulu avec l'arbre : compteur au lieu des tâches.
