@@ -336,5 +336,3 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **10/12/2026** — relecture d'ensemble : filtre multiple signalé comme non implémenté ; niveau semaine et jours
   décalés sans fusion alignés sur les sections des créneaux décalés ; colonnes vides retirées ; exemples dédoublonnés
   (fusion précisée pour `rollingDays` seule) ; hors périmètre mis à jour.
-
-fake
