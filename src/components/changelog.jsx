@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '09/12/2026';
+export const RELEASE = '10/12/2026';
 
 const text = `
+10/12/2026
+==========
+- vue ligne : les tâches posées sur le créneau filtré sans être plus précises (une tâche « today » sans heure avec le niveau Hour, une tâche « this_week » sans jour avec le niveau Day) sont dans une case « Sans heure » / « Sans jour » au-dessus des cases, et non plus dans la zone « Autres créneaux » : du plus large en haut au plus fin en bas. La case est affichée même vide ; on ne peut pas y déposer de tâche
+
 09/12/2026
 ==========
 - vue ligne : interrupteur « Voir autour » (revue de début ou de fin de journée), conservé d'une session à l'autre. Avec un filtre sur un seul créneau, la vue montre aussi ses parents (fil d'Ariane « this_month › this_week ») et ses frères voisins (le jour d'avant et celui d'après), repliés : une puce avec le nombre de tâches. Un clic sur ▸ déplie le créneau (un frère s'ouvre en une case jour, avec les tâches de ses heures) ; le créneau filtré reste toujours déplié. On peut déposer une tâche de la table sur la puce d'un créneau replié. Seul le panneau des créneaux est élargi : la table garde le filtre. Interrupteur grisé hors vue ligne, sans filtre ou avec un filtre à plusieurs créneaux

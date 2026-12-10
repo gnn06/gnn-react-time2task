@@ -193,3 +193,25 @@ describe('placeTasks — fusion today (table d\'équivalence)', () => {
         expect(placedIn(multi, { id: 'today', path: 'today' }, { filterSlots })).toEqual([]);
     });
 });
+
+describe('placeTasks — tâches posées exactement sur une case (postedByPath)', () => {
+    const postedIn = (tasks, slot, fusionWeekday) =>
+        (placeTasks(rooted(slot), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday).postedByPath.get(slot.path) ?? [])
+            .map(t => t.id).sort();
+
+    test('tâche égale à la case : posée ; tâche remontée d\'une sous-case absente : pas posée', () => {
+        const tasks = [{ id: 'w', slotExpr: 'this_week' }, { id: 'up', slotExpr: 'this_week today' }];
+        expect(placedIn(tasks, week([day('lundi')]))).toEqual(['up', 'w']);
+        expect(postedIn(tasks, week([day('lundi')]))).toEqual(['w']);
+    });
+
+    test('fusion today : la tâche du weekday fusionné est posée sur la case today', () => {
+        const tasks = [{ id: 'mer', slotExpr: 'this_week mercredi' }, { id: 'tod', slotExpr: 'today' }, { id: 'h', slotExpr: 'today matin' }];
+        expect(postedIn(tasks, day('today', hours('this_month this_week today')), 'mercredi')).toEqual(['mer', 'tod']);
+    });
+
+    test('tâche placée dans une sous-case : posée sur la sous-case, pas sur la case', () => {
+        const tasks = [{ id: 'h', slotExpr: 'this_week mardi matin' }];
+        expect(postedIn(tasks, day('mardi', hours('this_month this_week mardi')))).toEqual([]);
+    });
+});

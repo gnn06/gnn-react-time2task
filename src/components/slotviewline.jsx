@@ -6,6 +6,8 @@ import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
 import { buildLineGrid, layoutLine, lineAroundScope, lineCells, lineShiftedSlots } from "../data/line-view";
 import LineAround from "./line-around";
+import LineFilteredSlot from "./line-filtered-slot";
+import { fusedDayLabel } from "../data/slot-view";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { rowLabel } from "./level-label";
 
@@ -24,9 +26,10 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
     const scope = around ? lineAroundScope(around, fusionWeekday) : undefined;
     const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots, scope });
     const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families, shiftedSlots: lineShiftedSlots(normalized) }, getCurrentWeekdayId(snapDates), fusionWeekday);
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
-    const layout = layoutLine(grid, cells, tasksByPath, around);
-    const { columns, rows, others } = layout;
+    const placement = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
+    const { tasksByPath } = placement;
+    const layout = layoutLine(placement, cells, around);
+    const { columns, rows, others, filtered } = layout;
 
     // Aucun filtre (étape 3 de la spec) hors périmètre : la vue ligne suit le filtre créneau.
     if (!others) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
@@ -39,6 +42,11 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
     return (
         <DashedTable columns={Math.max(columns, 1)}>
             <DashedColumnHeader style={span}>Créneau</DashedColumnHeader>
+            {/* Case du créneau filtré, au-dessus des cases du niveau affiché, sur toute la largeur. */}
+            {filtered && <>
+                <DashedRowHeader>{fusedDayLabel(filtered.slot, fusionWeekday) ?? filtered.slot.id}</DashedRowHeader>
+                <DashedCell style={span}><LineFilteredSlot filtered={filtered} /></DashedCell>
+            </>}
             {rows.flatMap(row => [
                 <DashedRowHeader key={row.key + "-h"}>{rowLabel(row.titleKey)}</DashedRowHeader>,
                 ...row.cells.map(cell =>

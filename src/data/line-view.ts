@@ -8,6 +8,7 @@
 import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot, weekRollingDays } from './slot-view';
 import { FusionWeekday } from './view-tasks';
+import { ViewPlacement } from './view-placement';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
 import { IDizer } from '../utils/stringUtil';
@@ -355,9 +356,11 @@ export interface LineOthers<T> {
 }
 
 /** Case du créneau filtré : ses tâches posées directement, au-dessus des cases du niveau affiché. */
-export interface LineFilteredSlot {
-    /** Case sans sous-case : ses tâches sont celles de son chemin dans tasksByPath. */
+export interface LineFilteredSlot<T> {
+    /** Case sans sous-case. */
     slot: Slot,
+    /** Tâches posées exactement sur le créneau filtré ; les tâches remontées vont dans « Autres créneaux ». */
+    tasks: T[],
     /** « Sans heure », « Sans jour », « Sans semaine » (niveau affiché). */
     title: string,
 }
@@ -385,7 +388,7 @@ export interface LineLayout<T = unknown> {
     /** null sans filtre créneau ; sinon toujours présente, même vide. */
     others: LineOthers<T> | null,
     /** Case du créneau filtré ; null quand le niveau affiché est celui du filtre, ou sans case. */
-    filtered: LineFilteredSlot | null,
+    filtered: LineFilteredSlot<T> | null,
     /** « Voir autour » ; null quand l'option est sans objet. */
     around: LineAroundLayout | null,
 }
@@ -396,23 +399,25 @@ function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string
 }
 
 /**
- * Étape D : les lignes des cases affichées, avec leurs cases de la grille placée (cf. placeTasks), et la zone
- * « Autres créneaux ». Le placement n'est pas modifié : les tâches qu'il a rangées dans une case non affichée
- * (case de la chaîne vers le créneau filtré, où remontent les tâches sans case) vont dans la zone, une seule fois.
+ * Étape D : les lignes des cases affichées, avec leurs cases de la grille placée (cf. placeTasks), la case du créneau
+ * filtré et la zone « Autres créneaux ». Le placement n'est pas modifié : les tâches qu'il a rangées dans une case non
+ * affichée vont dans la zone, une seule fois ; dans la case du créneau filtré (case de la chaîne, où remontent les
+ * tâches sans case), seules les tâches posées exactement sur elle restent, les tâches remontées vont dans la zone.
  */
-export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<string, T[]>, around: LineAround | null = null): LineLayout<T> {
+export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement<T>, cells: LineCells, around: LineAround | null = null): LineLayout<T> {
     const byPath = indexSlots(grid);
     const aroundPaths = around ? [...around.parents, around.before, around.after] : [];
-    // La case du créneau filtré et celles de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone.
-    const displayed = new Set([...cells.rows.flatMap(row => row.paths), cells.filtered, ...aroundPaths].filter((path): path is string => path !== null));
+    // Les cases de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone « Autres créneaux ».
+    const displayed = new Set([...cells.rows.flatMap(row => row.paths), ...aroundPaths].filter((path): path is string => path !== null));
     const filteredSlot = cells.filtered ? byPath.get(cells.filtered) : undefined;
+    const filteredTasks = (filteredSlot && postedByPath.get(filteredSlot.path)) || [];
     const aroundSlot = (path: string | null): LineAroundSlot | null => {
         const slot = path ? byPath.get(path) : undefined;
         return slot && path ? { slot: { ...slot, inner: [] }, count: tasksByPath.get(path)?.length ?? 0 } : null;
     };
     const otherTasks = [...new Set([...tasksByPath.entries()]
-        .filter(([path]) => !displayed.has(path))
-        .flatMap(([, tasks]) => tasks))].sort(taskCompareOrder);
+        .flatMap(([path, tasks]) => path === filteredSlot?.path ? tasks.filter(task => !filteredTasks.includes(task))
+            : displayed.has(path) ? [] : tasks))].sort(taskCompareOrder);
     const otherColumns = Math.max(cells.columns, 1);
     const otherCells: T[][] = Array.from({ length: otherColumns }, (_, column) =>
         otherTasks.filter((_task, i) => i % otherColumns === column));
@@ -432,7 +437,7 @@ export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<s
             cells: otherCells,
         },
         filtered: filteredSlot && cells.level !== null
-            ? { slot: { ...filteredSlot, inner: [] }, title: FILTERED_TITLE[cells.level] } : null,
+            ? { slot: { ...filteredSlot, inner: [] }, title: FILTERED_TITLE[cells.level], tasks: filteredTasks } : null,
         around: around && {
             filtered: around.filtered,
             parents: around.parents.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),

@@ -10,8 +10,8 @@ const cellPaths = (layout) => layout.rows.flatMap(row => row.cells.flatMap(cell 
 const run = (filterSlots, tasks = [], levelMaxIncluded = null, { families = ['weekDays', 'rollingDays'], currentWeekday = null, fusionWeekday = null } = {}) => {
     const normalized = normalizeTasks(tasks, { filterSlots, fusionWeekday });
     const cells = lineCells(filterSlots, { levelMaxIncluded, families, shiftedSlots: lineShiftedSlots(normalized) }, currentWeekday, fusionWeekday);
-    const { grid, tasksByPath } = placeTasks(buildLineGrid(cells), normalized, fusionWeekday);
-    return { layout: layoutLine(grid, cells, tasksByPath), tasksByPath };
+    const placement = placeTasks(buildLineGrid(cells), normalized, fusionWeekday);
+    return { layout: layoutLine(placement, cells), tasksByPath: placement.tasksByPath };
 };
 /** Lignes : { titre de ligne: [chemins par colonne, null pour une colonne vide] }. */
 const rowsOf = (layout) => Object.fromEntries(layout.rows.map(row =>
@@ -367,6 +367,12 @@ describe('case du créneau filtré : tâches posées sur le créneau filtré, au
         expect(layout.filtered.title).toBe('Sans semaine');
     });
 
+    test('tâche remontée (famille non cochée) : pas dans la case, dans la zone', () => {
+        const { layout } = run([W], [task('t', W), task('up', `${W} today`)], 3, { ...wed, families: ['weekDays'] });
+        expect(ids(layout.filtered.tasks)).toEqual(['t']);
+        expect(ids(layout.others.tasks)).toEqual(['up']);
+    });
+
     test('case présente même vide', () => {
         const { layout } = run([W], [], 3, wed);
         expect(layout.filtered.slot.path).toBe(W);
@@ -427,11 +433,12 @@ describe('filtre sous forme courte (sélecteur avec fusion : « today »)', () =
 
 describe('zone « Autres créneaux » : répartition des tâches sur les colonnes', () => {
     const wed = { currentWeekday: 'mercredi' };
-    const tasks = [3, 1, 7, 2, 6, 4, 5].map(order => ({ id: `t${order}`, slotExpr: W, order }));
+    // Tâches today, famille rollingDays non cochée : elles n'ont pas de case.
+    const tasks = [3, 1, 7, 2, 6, 4, 5].map(order => ({ id: `t${order}`, slotExpr: `${W} today`, order }));
     const ids = (cells) => cells.map(cell => cell.map(t => t.id));
 
     test('dans l\'ordre des tâches, en boucle sur les 5 colonnes', () => {
-        const { layout } = run([W], tasks, 3, wed);
+        const { layout } = run([W], tasks, 3, { ...wed, families: ['weekDays'] });
         expect(ids(layout.others.cells)).toEqual([['t1', 't6'], ['t2', 't7'], ['t3'], ['t4'], ['t5']]);
     });
 
@@ -704,14 +711,14 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
         const visible = filterLineAround(tasks, { slots: filterSlots, expression: null }, around, fusionWeekday);
         const normalized = normalizeTasks(visible, { fusionWeekday, filterSlots, scope: lineAroundScope(around, fusionWeekday) });
         const cells = lineCells(filterSlots, { ...conf, shiftedSlots: lineShiftedSlots(normalized) }, currentWeekday, fusionWeekday);
-        const { grid, tasksByPath } = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
-        return { layout: layoutLine(grid, cells, tasksByPath, around), tasksByPath };
+        const placement = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
+        return { layout: layoutLine(placement, cells, around), tasksByPath: placement.tasksByPath };
     };
     const idsAt = (tasksByPath, path) => (tasksByPath.get(path) ?? []).map(task => task.id).sort();
     const TASKS = [t('m', 'this_month'), t('w', 'this_week'), t('ma', 'mardi'), t('maa', 'mardi aprem'), t('tm', 'today matin'),
         t('td', 'today'), t('j', 'jeudi matin'), t('tw', 'tomorrow'), t('v', 'vendredi'), t('nw', 'next_week')];
 
-    test('today au niveau Hour avec fusion : parents, voisins repliés avec compteur, Autres créneaux du seul filtré', () => {
+    test('today au niveau Hour avec fusion : parents, voisins repliés avec compteur, case du créneau filtré', () => {
         const { layout, tasksByPath } = runAround([`${W} today`], TASKS, 4, { fusionWeekday: 'mercredi' });
         expect(layout.around.parents.map(({ slot, count }) => [slot.path, count])).toEqual([['this_month', 1], [W, 1]]);
         expect([layout.around.before.slot.path, layout.around.before.count]).toEqual([`${W} mardi`, 2]);
@@ -719,7 +726,8 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
         expect(idsAt(tasksByPath, `${W} mardi`)).toEqual(['ma', 'maa']);
         expect(idsAt(tasksByPath, `${W} tomorrow`)).toEqual(['j', 'tw']);
         expect(idsAt(tasksByPath, `${W} today matin`)).toEqual(['tm']);
-        expect(layout.others.tasks.map(task => task.id)).toEqual(['td']);
+        expect(layout.filtered.tasks.map(task => task.id)).toEqual(['td']);
+        expect(layout.others.tasks).toEqual([]);
     });
 
     test('une case de voisin est fermée et sans sous-case : les tâches de ses heures y remontent', () => {

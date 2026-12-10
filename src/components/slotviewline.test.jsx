@@ -14,6 +14,12 @@ vi.mock('./task-in-slot', () => ({
     default: ({ task, showSlotExpr }) => <span data-testid="other-task" data-show-slot-expr={String(!!showSlotExpr)}>{task.id}</span>
 }));
 
+vi.mock('./line-filtered-slot', () => ({
+    default: ({ filtered }) => (
+        <span data-testid="line-filtered" data-path={filtered.slot.path} data-tasks={filtered.tasks.map(t => t.id).join(',')}>{filtered.title}</span>
+    )
+}));
+
 import SlotViewLine from './slotviewline';
 
 const paths = () => screen.getAllByTestId('slot').map(el => el.getAttribute('data-path'));
@@ -83,15 +89,33 @@ describe('SlotViewLine', () => {
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Tâches de this_week sans case affichée');
     });
 
-    test('zone « Autres créneaux » : reçoit la tâche posée sur le créneau filtré, avec son créneau', () => {
-        const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }];
-        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
+    test('zone « Autres créneaux » : reçoit la tâche remontée (famille non cochée), avec son créneau', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week today' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
         expect(screen.getByTestId('line-others-0')).toHaveTextContent('t1');
         expect(screen.getByTestId('other-task')).toHaveAttribute('data-show-slot-expr', 'true');
     });
 
+    test('case du créneau filtré : « Sans jour », au-dessus des cases, avec la tâche posée sur le créneau filtré', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        const filtered = screen.getByTestId('line-filtered');
+        expect(filtered).toHaveTextContent('Sans jour');
+        expect(filtered).toHaveAttribute('data-tasks', 't1');
+        expect(filtered.compareDocumentPosition(screen.getAllByTestId('slot')[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.queryByTestId('other-task')).not.toBeInTheDocument();
+    });
+
+    test('case du créneau filtré : présente même vide ; absente au niveau du filtre', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        expect(screen.getByTestId('line-filtered')).toHaveAttribute('data-tasks', '');
+        cleanup();
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 2 }} />);
+        expect(screen.queryByTestId('line-filtered')).not.toBeInTheDocument();
+    });
+
     test('zone « Autres créneaux » : tâches réparties sur les colonnes, dans l\'ordre', () => {
-        const tasks = [1, 2, 3, 4, 5, 6].map(order => ({ id: `t${order}`, slotExpr: 'this_month this_week', order }));
+        const tasks = [1, 2, 3, 4, 5, 6].map(order => ({ id: `t${order}`, slotExpr: 'this_month this_week today', order }));
         render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
         expect(zoneCells().map(cell => cell.textContent)).toEqual(['t1t6', 't2', 't3', 't4', 't5']);
     });
@@ -168,6 +192,18 @@ describe('SlotViewLine — « Voir autour »', () => {
         await userEvent.click(screen.getByLabelText(`expand-${W} mercredi`));
         rerender(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={AROUND} />);
         expect(screen.getByLabelText(`expand-${W} lundi`)).toBeInTheDocument();
+    });
+
+    test('niveau Hour : case « Sans heure » dans la cellule du créneau filtré, entre sa puce et ses cases', () => {
+        renderAround({ conf: { levelMaxIncluded: 4, families: ['weekDays'] } });
+        const cell = screen.getByTestId('around-filtered');
+        const filtered = screen.getByTestId('line-filtered');
+        expect(cell).toContainElement(filtered);
+        expect(filtered).toHaveTextContent('Sans heure');
+        expect(filtered).toHaveAttribute('data-tasks', 'ma');
+        const crumb = screen.getByTestId(`around-crumb-${W} mardi`);
+        expect(crumb.compareDocumentPosition(filtered) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(filtered.compareDocumentPosition(screen.getAllByTestId('slot')[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('sans voisinage : rendu habituel, sans puce', () => {

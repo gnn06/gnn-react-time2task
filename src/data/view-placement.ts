@@ -2,7 +2,7 @@
 // alternative de tâche dans la case la plus profonde qui la contient (bubbling), en créant au besoin la case d'un
 // créneau absent de la vue par défaut.
 import { getSlotIdLevel } from './slot-id';
-import { isBranchEqualOrInclude } from './slot-branch++';
+import { isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++';
 import { getBranchHash } from './slot-branch';
 import { appendWithSpace, IDizer } from '../utils/stringUtil';
 import { Slot } from './slot-view';
@@ -43,6 +43,11 @@ export interface ViewPlacement<T> {
     grid: Slot[],
     /** Tâches de chaque case, par chemin ; une case sans tâche est absente. */
     tasksByPath: Map<string, T[]>,
+    /**
+     * Parmi elles, les tâches posées exactement sur la case (une alternative égale à la case, fusion appliquée), par
+     * opposition aux tâches remontées d'une sous-case absente ou fermée.
+     */
+    postedByPath: Map<string, T[]>,
 }
 
 /**
@@ -63,11 +68,18 @@ export function placeTasks<T>(grid: Slot[], tasks: NormalizedTask<T>[], fusionWe
     };
 
     const tasksByPath = new Map<string, T[]>();
+    const postedByPath = new Map<string, T[]>();
+    const add = (byPath: Map<string, T[]>, path: string, task: T) => byPath.set(path, [...(byPath.get(path) ?? []), task]);
+    const byPathCache = new Map<string, Slot>();
+    const index = (slots: Slot[]) => slots.forEach(slot => { byPathCache.set(slot.path, slot); index(slot.inner); });
+    index(withCells);
     for (const { task, alternatives } of tasks) {
-        const cells = new Set(alternatives.flatMap(alternative => deepestCells(withCells, alternative, cellBranch)));
-        cells.forEach(path => tasksByPath.set(path, [...(tasksByPath.get(path) ?? []), task]));
+        const placed = alternatives.flatMap(alternative => deepestCells(withCells, alternative, cellBranch)
+            .map(path => ({ path, posted: isBranchEqualDeep(alternative, cellBranch(byPathCache.get(path) as Slot)) })));
+        new Set(placed.map(({ path }) => path)).forEach(path => add(tasksByPath, path, task));
+        new Set(placed.filter(({ posted }) => posted).map(({ path }) => path)).forEach(path => add(postedByPath, path, task));
     }
-    return { grid: withCells, tasksByPath };
+    return { grid: withCells, tasksByPath, postedByPath };
 }
 
 /** Une case ou l'une de ses sous-cases porte une tâche. */

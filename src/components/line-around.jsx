@@ -7,6 +7,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 
 import Slot from "./slot";
 import TaskInSlot from "./task-in-slot";
+import LineFilteredSlot from "./line-filtered-slot";
 import { DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { levelLabel, rowLabel } from "./level-label";
 import { fusedDayLabel } from "../data/slot-view";
@@ -71,7 +72,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
         return next;
     });
     const tasksAt = (path) => tasksByPath.get(path) ?? NO_TASKS;
-    const { around, rows, columns, others } = layout;
+    const { around, rows, columns, others, filtered } = layout;
 
     // Colonnes : frère replié = largeur de sa puce (0fr) ; déplié = une part ; créneau filtré = une part par colonne.
     // Toutes en minmax(px, fr) : le navigateur interpole grid-template-columns, la colonne s'élargit progressivement.
@@ -132,6 +133,8 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
                 <div className="mb-1">
                     <SlotCrumb path={around.filtered} label={filteredLabel} filtered />
                 </div>
+                {/* Case du créneau filtré (tâches sans heure, sans jour), au-dessus de ses cases. */}
+                {filtered && <div className="mb-2"><LineFilteredSlot filtered={filtered} /></div>}
                 <div className="grid gap-x-1 gap-y-2" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                     {rows.flatMap(row => [
                         // Plusieurs familles (sans fusion) : chaque ligne a son titre, au-dessus de ses cases.
