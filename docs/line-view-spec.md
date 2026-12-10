@@ -44,9 +44,10 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - L'ordre des colonnes suit l'ordre chronologique du niveau (`lundi` → `vendredi`, `matin` → `aprem`,
   `this_week` → `next_week` → `following_week`).
 - Filtre à plusieurs créneaux (`currentFilter.slots` est une liste) : **hypothèse**, ils sont tous du même
-  niveau. La vue affiche l'union des créneaux de chacun, dans l'ordre chronologique.
-- Niveau semaine : seuls les trois identifiants existants sont affichés (`this_week`, `next_week`,
-  `following_week`), vides compris.
+  niveau. La vue affiche l'union des créneaux de chacun, dans l'ordre chronologique. **Pas encore implémenté** :
+  aujourd'hui seul le premier créneau filtré est pris (cf. `docs/line-view.todo.md`).
+- Niveau semaine : les trois semaines nommées (`this_week`, `next_week`, `following_week`) sont affichées vides
+  comprises ; les semaines décalées seulement si une tâche y est placée (section « Semaines décalées »).
 
 ### Niveau affiché
 
@@ -89,8 +90,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - **Forme unique** : un jour décalé s'écrit à partir de `tomorrow` (`today + 2` = `tomorrow + 1`), comme le produit
   la navigation ; c'est `_branchAlias` qui ramène toute écriture à cette forme. Une tâche `today + 2` va donc
   dans la case `tomorrow + 1`.
-- Une case `tomorrow + n` n'est affichée **que si au moins une tâche passée par le filtre y est placée**
-  (contrairement à `today` et `tomorrow`, affichés vides compris).
+- Sans fusion, une case `tomorrow + n` n'est affichée **que si au moins une tâche passée par le filtre y est
+  placée** (contrairement à `today` et `tomorrow`, affichés vides compris).
 - Elle est dans la colonne de son jour réel (today + n + 1), sur la ligne `rollingDays`, comme today et tomorrow.
 - Son jour réel hors de lundi…vendredi de la semaine filtrée (un samedi, la semaine suivante) : pas de case, la
   tâche va dans la zone « Autres créneaux ».
@@ -119,7 +120,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   - les tâches imprécises, posées sur le créneau filtré lui-même alors que le niveau affiché est plus fin
     (filtre `this_week`, niveau Day, tâche `this_week`) ;
   - les tâches d'une famille non cochée (famille `weekDays` seule, sans fusion, tâche `today`) ;
-  - les jours glissants sans colonne (today ou tomorrow un week-end, jour courant inconnu).
+  - les jours glissants sans colonne (today ou tomorrow un week-end, jour courant inconnu, jour décalé hors de
+    la semaine filtrée).
 - Le placement n'est pas modifié : les tâches sont placées comme dans les autres vues (étape C), puis la mise
   en page sépare celles qui sont dans une case affichée de toutes les autres. Une tâche placée dans plusieurs
   cases n'apparaît dans la zone que si l'une de ses cases n'est pas affichée, une seule fois.
@@ -145,12 +147,14 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Les cases sont dans la même enveloppe que les vues arbre et liste (`DashedTable`) : en-tête « Créneau »,
   une ligne par famille, titre de ligne partagé (`rowLabel` : `weekDays`, `rollingDays`, `semaine`…).
 - Une seule famille au niveau affiché (semaine, mois) : une seule ligne.
+- Aux niveaux jour et heure, une colonne vide sur toutes les lignes est retirée (famille `rollingDays` seule : les
+  colonnes `today`, `tomorrow`, pas lundi…vendredi).
 
 ### Barre de contrôles (mutualisée)
 
 - Une seule barre pour les trois vues, dans cet ordre : **Filtré → Vue → Niveau → Familles → Fusion today → Voir
   autour**.
-  L'ordre Vue → Niveau s'applique aussi aux vues arbre et liste (inversé par rapport à aujourd'hui).
+  L'ordre Vue → Niveau s'applique aussi aux vues arbre et liste.
 - Le menu Vue propose **Tree / List / Ligne**.
 - En vue ligne, le menu Niveau ne propose que les deux niveaux possibles. En arbre et en liste, il garde
   ses quatre choix.
@@ -179,7 +183,7 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 
 - Un interrupteur **Voir autour** dans la barre de contrôles, après Fusion today. Il est **désactivé par défaut**.
 - C'est une **option propre à la vue ligne**, enregistrée dans la conf utilisateur comme les autres options de vue
-  (`slotViewFilterConf`). Elle n'élargit que la vue ligne : le panneau table garde le filtre strict.
+  (`slotViewFilterConf`).
 - Grisé, avec une info-bulle qui dit pourquoi : « Voir autour : vue ligne seulement », « Voir autour : sans effet
   sans filtre créneau », « Voir autour : sans effet avec un filtre à plusieurs créneaux ». Le filtre à plusieurs
   créneaux est grisé en attendant de traiter le filtre multiple (cf. `docs/line-view.todo.md`). Actif, l'info-bulle
@@ -211,7 +215,7 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   ses parents sont ceux de cette case (`this_month › this_week`).
 - **En bout de série, un seul voisin** : pas de frère pris chez le parent voisin (today = lundi → `tomorrow`
   seul ; today = vendredi → `jeudi` seul).
-- Même règle quel que soit le niveau du filtre (jour, semaine, mois).
+- Même règle quel que soit le niveau du filtre (heure, jour, semaine, mois).
 - Un frère reçoit toutes les tâches posées sur lui **ou sous lui** (heures comprises), comme une case fermée de
   la vue arbre.
 - Les tâches des parents et des frères ne vont jamais dans « Autres créneaux » : la zone reste celle du créneau
@@ -276,16 +280,14 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 | `this_week` | Week | — | — | `this_week` (une ligne `semaine`) |
 | `this_week` | Day | weekDays | non | `lundi` … `vendredi` |
 | `this_week` | Day | weekDays + rollingDays | non | ligne weekDays : `lundi` … `vendredi` ; ligne rollingDays : `today` (colonne mercredi), `tomorrow` (colonne jeudi) |
-| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `tomorrow + 1` |
-| `this_week` | Day | rollingDays | — | `today`, `tomorrow` |
+| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `tomorrow + 1` (vendredi), une seule ligne |
+| `this_week` | Day | rollingDays | non | `today`, `tomorrow` ; plus `tomorrow + 1` (vendredi) **si une tâche y est posée** (aussi écrite `today + 2`) |
+| `this_week` | Day | rollingDays | oui | `today`, `tomorrow`, `tomorrow + 1` (vendredi), même vides |
 | `mercredi` | Day | weekDays | — | `mercredi` |
 | `mercredi` | Day | weekDays + rollingDays | non | `mercredi`, `today` |
 | `mercredi` | Hour | weekDays + rollingDays | non | `mercredi · matin`, `mercredi · aprem`, `today · matin`, `today · aprem` |
 | `mercredi` | Hour | weekDays + rollingDays | oui | `matin`, `aprem` |
-| `this_month` | Week | — | — | `this_week`, `next_week`, `following_week` (vides compris) |
-| `this_month` | Week | — | — | `this_week`, `next_week`, `following_week`, puis `following_week + 1` **si une tâche y est posée** (aussi écrite `this_week + 3`) |
-| `this_week` | Day | rollingDays | — | `today`, `tomorrow` ; plus `tomorrow + 1` (vendredi) **si une tâche y est posée** (aussi écrite `today + 2`) |
-| `this_week` | Day | weekDays + rollingDays | oui | `lundi`, `mardi`, `today`, `tomorrow`, `tomorrow + 1` (vendredi), une seule ligne |
+| `this_month` | Week | — | — | `this_week`, `next_week`, `following_week` (vides compris), puis `following_week + 1` **si une tâche y est posée** (aussi écrite `this_week + 3`) |
 
 ---
 
@@ -293,8 +295,8 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 - **Voir autour avec un filtre à plusieurs créneaux** : cf. `docs/line-view.todo.md`.
 - **Étape 3** : aucun filtre créneau actif.
-- **Largeur de la grille**, **week-end**, **filtre à créneaux de niveaux différents**, **semaines au-delà de
-  `following_week`** : cf. `docs/line-view.todo.md`.
+- **Filtre à plusieurs créneaux** (premier créneau seul pour l'instant), **largeur de la grille**, **week-end**,
+  **filtre à créneaux de niveaux différents**, **mois décalés** (`next_month + n`) : cf. `docs/line-view.todo.md`.
 
 ---
 
@@ -331,5 +333,8 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   filtre par expression inchangé, créneaux gardés d'une tâche multiple), voisin = plus proche créneau affiché,
   créneau filtré fusionné, info-bulles de l'interrupteur ; barre de contrôles complétée (Voir autour, Familles
   grisé sans filtre) ; fusion : jour de fusion au lieu de la table d'équivalence.
+- **10/12/2026** — relecture d'ensemble : filtre multiple signalé comme non implémenté ; niveau semaine et jours
+  décalés sans fusion alignés sur les sections des créneaux décalés ; colonnes vides retirées ; exemples dédoublonnés
+  (fusion précisée pour `rollingDays` seule) ; hors périmètre mis à jour.
 
 fake

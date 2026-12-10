@@ -18,9 +18,6 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   (`lineCells`, commentaire TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux
   différents reste à étudier ensuite : quel niveau retenir, quelles cases afficher.
 - **Couverture des tests** : vérifier qu'elle correspond à la spec (cas nominaux et cas limites).
-- **Spec** : reporter dans `docs/line-view-spec.md` la dernière décision prise pendant le développement :
-  colonnes vides retirées avec une seule famille (Familles grisé sans filtre, filtre sur un jour glissant et
-  info-bulles masquées menu ouvert y sont déjà).
 - **Changelog** : entrée du 08/12/2026 rédigée (vue ligne, Familles, Autres créneaux, créneaux décalés) ; à
   compléter avec le filtre à plusieurs créneaux.
 - **E2E** : lancer la suite Playwright complète (base dev) et en rapporter le résultat ; ajouter des tests
