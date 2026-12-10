@@ -58,6 +58,7 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 - **Push** : pousser librement sur les branches de développement (`feat/…`, `fix/…`, `chore/…`). Sur `master`, un seul type de push : la fusion en squash (`git merge --squash`, message sur une seule ligne) d'une branche validée, sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
 - **Commandes shell** : pas de `cd` en préfixe (casse le matching des permissions) ; ne jamais rediriger la sortie (`tee`, `>`) sauf demande explicite
 - **Tests Playwright** : lancer automatiquement la suite complète en fin d'évolution, une fois `npx tsc --noEmit` et `npx vitest run` verts, sans demander confirmation ; toujours contre la base dev (cf. règle Supabase)
+- **Tests Playwright pendant les itérations** : après chaque retour ou petite étape, ne lancer que les fichiers E2E concernés par le changement (ex. `npx playwright test teste2e/12-voir-autour.pw.test.ts`) ; la suite complète (environ 7 min) est réservée à la fin de l'évolution, avant la fusion
 - **Plan** : ne pas marquer ✅ FAIT sans confirmation explicite
 - **Docs** : ne les modifier que sur demande ou si une décision d'architecture change (les specs, elles, se mettent à jour à chaque évolution qui change une règle)
 - **Supabase** : clé `anon` uniquement ; jamais de `service_role` dans le dépôt ni dans un `.env.*` ; les E2E ciblent la base dev (`icxyfpyfuamawldilhih`), jamais la prod
