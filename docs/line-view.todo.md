@@ -34,8 +34,9 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   - **Validation visuelle** en local, puis fusion dans develop ;
   - **sans fusion, avec les deux familles** : lignes des familles empilées dans la cellule du créneau filtré,
     couvert par les tests mais pas encore vu à l'écran ;
-  - **dépôt sur une puce** : il **ajoute** le créneau à la tâche, comme un dépôt sur une case. Un vrai déplacement
-    (retirer l'ancien créneau) serait un changement général du glisser-déposer (`docs/drag-and-drop-spec.md`) ;
+  - **dépôt sur une case dépliée** : il **ajoute** le créneau à la tâche. Un vrai déplacement (retirer l'ancien
+    créneau) serait un changement général du glisser-déposer (`docs/drag-and-drop-spec.md`). Les puces ne sont plus
+    des cibles de dépôt (10/12/2026) ;
   - **largeur des puces repliées** : estimée d'après le libellé (longueur × 8 + 70 px), pour que l'animation
     fonctionne ; à remplacer par une mesure si le rendu dérive (libellés longs, autre police) ;
   - **mock** `test-line-view-around.jsx` : le garder ou le supprimer, maintenant que la vraie vue existe.

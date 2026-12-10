@@ -76,14 +76,10 @@ test.describe('Vue ligne — Voir autour', () => {
         await expect(page.locator(`input[placeholder="Titre"][value="${tSemaine}"]`)).toHaveCount(0);
     });
 
-    test('déposer une tâche de la table sur la puce d\'un voisin replié', async ({ page }) => {
-        const tToday = uniqueTitle('autour-depot');
-        await preparer(page, [[tToday, 'today aprem']]);
-        const before = Number(await crumbCount(page, `${W} tomorrow`).textContent());
-
-        const row = page.locator('tr').filter({ has: page.locator('input[placeholder="Titre"]') }).nth(await getTaskRowIndex(page, tToday));
+    /** Glisse une tâche de la table (poignée) jusqu'au centre de la boîte cible. */
+    async function glisser(page: Page, title: string, target: { x: number, y: number, width: number, height: number } | null): Promise<void> {
+        const row = page.locator('tr').filter({ has: page.locator('input[placeholder="Titre"]') }).nth(await getTaskRowIndex(page, title));
         const handle = await row.locator('td').first().locator('svg').boundingBox();
-        const target = await page.getByTestId(`around-crumb-${W} tomorrow`).boundingBox();
         expect(handle).not.toBeNull();
         expect(target).not.toBeNull();
         await page.mouse.move(handle!.x + handle!.width / 2, handle!.y + handle!.height / 2);
@@ -92,8 +88,23 @@ test.describe('Vue ligne — Voir autour', () => {
         await page.mouse.move(target!.x + target!.width / 2, target!.y + target!.height / 2, { steps: 10 });
         await page.mouse.up();
         await waitForApiIdle(page);
+    }
 
-        await expect(crumbCount(page, `${W} tomorrow`)).toHaveText(String(before + 1));
+    test('déposer une tâche sur la case d\'un voisin déplié ; une puce repliée n\'est pas une cible', async ({ page }) => {
+        const tToday = uniqueTitle('autour-depot');
+        await preparer(page, [[tToday, 'today aprem']]);
+        const before = Number(await crumbCount(page, `${W} tomorrow`).textContent());
+
+        // Puce repliée : pas une cible de dépôt, le compteur ne bouge pas.
+        await glisser(page, tToday, await page.getByTestId(`around-crumb-${W} tomorrow`).boundingBox());
+        await expect(crumbCount(page, `${W} tomorrow`)).toHaveText(String(before));
+
+        // Case dépliée : cible de dépôt, la tâche y apparaît.
+        await page.getByLabel(`expand-${W} tomorrow`, { exact: true }).click();
+        const slot = page.locator(`[data-slot-path="${W} tomorrow"]`);
+        await expect(slot).toBeVisible();
+        await glisser(page, tToday, await slot.boundingBox());
+        await expect(slot.getByText(tToday)).toBeVisible();
     });
 
     test('interrupteur grisé hors vue ligne', async ({ page }) => {

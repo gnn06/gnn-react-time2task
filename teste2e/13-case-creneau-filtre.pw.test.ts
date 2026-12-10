@@ -44,6 +44,12 @@ test.describe('Vue ligne — case du créneau filtré', () => {
             const tMatin = uniqueTitle('case-matin');
             await preparer(page, [[tSans, 'today'], [tMatin, 'today matin']], around);
 
+            // Repliée par défaut : une puce « Sans heure » avec le nombre de tâches.
+            await expect(page.getByTestId('around-crumb-line-filtered')).toContainText('Sans heure');
+            await expect(page.getByTestId('around-count-line-filtered')).toHaveText('1');
+            await expect(page.getByTestId('line-filtered')).toHaveCount(0);
+            await page.getByLabel('expand-line-filtered', { exact: true }).click();
+
             const filtered = page.getByTestId('line-filtered');
             await expect(filtered).toContainText('Sans heure');
             await expect(filtered.getByText(tSans)).toBeVisible();
@@ -51,9 +57,13 @@ test.describe('Vue ligne — case du créneau filtré', () => {
             await expect(page.locator(`[data-slot-path="${W} today matin"]`).getByText(tMatin)).toBeVisible();
             await expect(page.getByTestId(/^line-others-\d+$/).getByText(tSans)).toHaveCount(0);
 
-            const caseBox = await filtered.boundingBox();
-            const matinBox = await page.locator(`[data-slot-path="${W} today matin"]`).boundingBox();
-            expect(caseBox!.y + caseBox!.height).toBeLessThanOrEqual(matinBox!.y);
+            // Case au-dessus de matin, une fois l'animation de dépliage terminée.
+            const matin = page.locator(`[data-slot-path="${W} today matin"]`);
+            await expect.poll(async () => {
+                const caseBox = await filtered.boundingBox();
+                const matinBox = await matin.boundingBox();
+                return caseBox!.y + caseBox!.height <= matinBox!.y;
+            }).toBe(true);
 
             if (SCREENSHOT_DIR) await page.screenshot({ path: `${SCREENSHOT_DIR}/case-filtre-${around ? 'autour' : 'simple'}.png`, fullPage: true });
         });

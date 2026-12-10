@@ -119,7 +119,11 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   **au-dessus** des cases du niveau affiché : l'axe vertical va du niveau le plus large, en haut, au plus fin, en bas.
 - Titre de la case : « Sans heure » au niveau Hour, « Sans jour » au niveau Day, « Sans semaine » au niveau Week.
 - Même aspect qu'une case normale (`Slot`), mais **pas une cible de dépôt** et sans bouton cible.
-- Elle est **toujours affichée**, même vide, pour montrer qu'aucune tâche n'est posée sur le créneau filtré.
+- Elle est **toujours présente**, même vide, pour montrer qu'aucune tâche n'est posée sur le créneau filtré.
+- Elle est **repliable**, comme un parent de « Voir autour » (`this_week` quand le filtre est `today`) : **repliée par
+  défaut**, c'est une puce « Sans heure » avec le nombre de tâches et un chevron ▸ ; dépliée, la case s'affiche sous
+  la puce. L'état déplié n'est pas enregistré et est remis à zéro à chaque changement de filtre. Repli et dépliage
+  sont animés. Avec ou sans « Voir autour ».
 - Largeur : celle de toutes les colonnes réunies.
 - Avec la fusion, c'est la case du créneau filtré tel qu'il est affiché (filtre `mercredi`, today = mercredi → case
   `today`) ; elle reçoit les tâches `today` et `mercredi` sans heure.
@@ -263,9 +267,10 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 
 **Glisser-déposer**
 
-- Les cases dépliées (parents, frères) sont des cibles de dépôt comme les autres cases.
-- La puce d'un créneau replié (frère ou parent) est aussi une cible : on y dépose une tâche sans déplier le créneau.
-  Le dépôt a le même effet que sur une case : il **ajoute** le créneau à la tâche (comme depuis la table vers une case).
+- Les cases dépliées (parents, frères) sont des cibles de dépôt comme les autres cases : le dépôt **ajoute** le
+  créneau à la tâche (comme depuis la table vers une case).
+- Une puce (parent, frère, créneau filtré, case « Sans heure ») n'est **jamais une cible de dépôt** : pour déposer,
+  on déplie le créneau.
 
 **Calcul** (`src/data/line-view.ts`)
 
@@ -352,3 +357,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **10/12/2026** — case du créneau filtré : les tâches posées sur le créneau filtré quand le niveau affiché est plus
   fin quittent la zone « Autres créneaux » pour une case « Sans heure » / « Sans jour » au-dessus des cases (axe
   vertical du plus large au plus fin) ; toujours affichée, même vide ; aspect d'une case, sans dépôt ni bouton cible.
+- **10/12/2026** — case du créneau filtré repliable, comme un parent de « Voir autour » (repliée par défaut, puce avec
+  compteur, état non enregistré). Les puces ne sont plus des cibles de dépôt (remplace la décision du 09/12/2026) :
+  seules les cases dépliées le sont.

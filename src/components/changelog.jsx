@@ -6,7 +6,8 @@ export const RELEASE = '10/12/2026';
 const text = `
 10/12/2026
 ==========
-- vue ligne : les tâches posées sur le créneau filtré sans être plus précises (une tâche « today » sans heure avec le niveau Hour, une tâche « this_week » sans jour avec le niveau Day) sont dans une case « Sans heure » / « Sans jour » au-dessus des cases, et non plus dans la zone « Autres créneaux » : du plus large en haut au plus fin en bas. La case est affichée même vide ; on ne peut pas y déposer de tâche
+- vue ligne : les tâches posées sur le créneau filtré sans être plus précises (une tâche « today » sans heure avec le niveau Hour, une tâche « this_week » sans jour avec le niveau Day) sont dans une case « Sans heure » / « Sans jour » au-dessus des cases, et non plus dans la zone « Autres créneaux » : du plus large en haut au plus fin en bas. La case est repliée par défaut (une puce avec le nombre de tâches, ▸ pour la déplier) et présente même vide ; on ne peut pas y déposer de tâche
+- vue ligne, « Voir autour » : on ne dépose plus une tâche sur une puce repliée ; on déplie le créneau et on dépose dans sa case
 
 09/12/2026
 ==========

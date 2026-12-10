@@ -17,9 +17,11 @@ Fonctionnalité: Vue ligne — Voir autour
     Alors la tâche posée sur this_week est visible
     Et le panneau table ne montre que les tâches du créneau filtré
 
-  Scénario: Déposer une tâche sur un voisin replié
-    Quand je glisse une tâche de la table sur la puce de tomorrow/jeudi
-    Alors le compteur de tomorrow/jeudi augmente de un
+  Scénario: Déposer une tâche sur un voisin déplié, pas sur une puce
+    Quand je glisse une tâche de la table sur la puce repliée de tomorrow/jeudi
+    Alors le compteur de tomorrow/jeudi ne change pas
+    Quand je déplie tomorrow/jeudi et j'y glisse la tâche
+    Alors la tâche est dans la case tomorrow/jeudi
 
   Scénario: Interrupteur grisé hors vue ligne
     Étant donné que la vue est en arbre

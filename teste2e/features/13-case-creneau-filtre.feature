@@ -11,6 +11,8 @@ Fonctionnalité: Vue ligne — case du créneau filtré
   Plan du scénario: Tâche sans heure dans la case « Sans heure »
     Étant donné une tâche today sans heure et une tâche today matin
     Et « Voir autour » <option>
+    Alors la case « Sans heure » est repliée, une puce qui compte une tâche
+    Quand je la déplie
     Alors la tâche sans heure est dans la case « Sans heure », au-dessus des cases matin et aprem
     Et la tâche du matin est dans la case matin
     Et la zone « Autres créneaux » ne contient pas la tâche sans heure

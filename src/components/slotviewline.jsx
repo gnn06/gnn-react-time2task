@@ -45,7 +45,8 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
             {/* Case du créneau filtré, au-dessus des cases du niveau affiché, sur toute la largeur. */}
             {filtered && <>
                 <DashedRowHeader>{fusedDayLabel(filtered.slot, fusionWeekday) ?? filtered.slot.id}</DashedRowHeader>
-                <DashedCell style={span}><LineFilteredSlot filtered={filtered} /></DashedCell>
+                {/* Dépliage remis à zéro à chaque changement de filtre (key). */}
+                <DashedCell style={span}><LineFilteredSlot key={filterSlots.join('|')} filtered={filtered} /></DashedCell>
             </>}
             {rows.flatMap(row => [
                 <DashedRowHeader key={row.key + "-h"}>{rowLabel(row.titleKey)}</DashedRowHeader>,
