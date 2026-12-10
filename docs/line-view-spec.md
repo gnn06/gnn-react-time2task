@@ -112,13 +112,26 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Colonnes dans l'ordre chronologique, après `following_week`. Libellé : l'identifiant et sa date en clair, comme
   les autres semaines.
 
+### Case du créneau filtré (tâches sans heure, sans jour)
+
+- Quand le niveau affiché est plus fin que celui du filtre, les tâches **posées sur le créneau filtré lui-même**
+  (filtre `today`, niveau Hour, tâche `today` sans heure) vont dans une **case du créneau filtré**, affichée
+  **au-dessus** des cases du niveau affiché : l'axe vertical va du niveau le plus large, en haut, au plus fin, en bas.
+- Titre de la case : « Sans heure » au niveau Hour, « Sans jour » au niveau Day, « Sans semaine » au niveau Week.
+- Même aspect qu'une case normale (`Slot`), mais **pas une cible de dépôt** et sans bouton cible.
+- Elle est **toujours affichée**, même vide, pour montrer qu'aucune tâche n'est posée sur le créneau filtré.
+- Largeur : celle de toutes les colonnes réunies.
+- Avec la fusion, c'est la case du créneau filtré tel qu'il est affiché (filtre `mercredi`, today = mercredi → case
+  `today`) ; elle reçoit les tâches `today` et `mercredi` sans heure.
+- Pas de case quand le niveau affiché est celui du filtre (les tâches sont déjà dans la case du créneau filtré), ni
+  quand aucune case ne correspond aux familles cochées (tableau réduit à la zone « Autres créneaux »).
+- Filtre à plusieurs créneaux : la case du premier créneau seul, comme les cases affichées (cf. Créneaux affichés).
+
 ### Autres créneaux (fallback)
 
 - **Toute tâche qui passe le filtre est visible dans la vue ligne.** Une tâche qui n'est placée dans aucune
   case affichée va dans la zone **« Autres créneaux »**.
 - Ces tâches sont, à l'étape 1 :
-  - les tâches imprécises, posées sur le créneau filtré lui-même alors que le niveau affiché est plus fin
-    (filtre `this_week`, niveau Day, tâche `this_week`) ;
   - les tâches d'une famille non cochée (famille `weekDays` seule, sans fusion, tâche `today`) ;
   - les jours glissants sans colonne (today ou tomorrow un week-end, jour courant inconnu, jour décalé hors de
     la semaine filtrée).
@@ -239,8 +252,8 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - Ligne **Au-dessus**, en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
   proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
 - Ligne du niveau du filtre : frère précédent, créneau filtré, frère suivant, chacun dans sa colonne. Chaque
-  créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, ses cases
-  du niveau affiché, côte à côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
+  créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, sa case
+  « Sans heure » ou « Sans jour », puis ses cases du niveau affiché, côte à côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
   empilées dans sa cellule, chacune avec son titre. Les frères sont ceux de la famille du créneau filtré.
 - Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
 - Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
@@ -336,3 +349,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **10/12/2026** — relecture d'ensemble : filtre multiple signalé comme non implémenté ; niveau semaine et jours
   décalés sans fusion alignés sur les sections des créneaux décalés ; colonnes vides retirées ; exemples dédoublonnés
   (fusion précisée pour `rollingDays` seule) ; hors périmètre mis à jour.
+- **10/12/2026** — case du créneau filtré : les tâches posées sur le créneau filtré quand le niveau affiché est plus
+  fin quittent la zone « Autres créneaux » pour une case « Sans heure » / « Sans jour » au-dessus des cases (axe
+  vertical du plus large au plus fin) ; toujours affichée, même vide ; aspect d'une case, sans dépôt ni bouton cible.

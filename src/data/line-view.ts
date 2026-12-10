@@ -116,6 +116,13 @@ export interface LineCells {
     rows: LineCellsRow[],
     /** Ids des créneaux filtrés ; vide = aucun filtre créneau (pas de zone « Autres créneaux »). */
     filterSlotIds: string[],
+    /** Niveau affiché ; null sans case. */
+    level: number | null,
+    /**
+     * Chemin de la case du créneau filtré (tâches posées sur lui), tel qu'il est affiché (fusion : `mercredi` →
+     * `today`) ; null quand le niveau affiché est celui du filtre, ou sans case.
+     */
+    filtered: string | null,
 }
 
 /** Jour d'une colonne : le weekday et le jour glissant qui tombe ce jour-là (s'il y en a un). */
@@ -140,7 +147,7 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     // racine et y rangerait aussi chaque tâche (zone « Autres créneaux » en double).
     const [filterPath] = filterSlots.map(path => slotPathComplete(path) ?? path);
     const filterSlotIds = filterSlots.map(lastId);
-    const noCells: LineCells = { columns: 0, rows: [], filterSlotIds };
+    const noCells: LineCells = { columns: 0, rows: [], filterSlotIds, level: null, filtered: null };
     if (!filterPath) return noCells;
     const tokens = tokensOf(filterPath);
     const filterLevel = getSlotIdLevel(lastId(filterPath));
@@ -154,7 +161,10 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
         const paths = level > filterLevel
             ? [...childIds(filterLevel).map(id => join(filterPath, id)), ...shiftedUnder(filterPath, level)]
             : [filterPath];
-        return { columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }], filterSlotIds };
+        return {
+            columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }],
+            filterSlotIds, level, filtered: level > filterLevel ? filterPath : null,
+        };
     }
 
     const dayIndex = tokens.findIndex(token => getSlotIdLevel(token) === DAY_LEVEL);
@@ -194,10 +204,16 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
     if (rows.length === 0) return noCells;
 
     const keptColumns = rows[0].paths.map((_, i) => i).filter(i => rows.some(row => row.paths[i]));
+    // Case du créneau filtré : le créneau filtré s'il contient une case affichée ; sinon (fusion : mercredi cède sa
+    // place à today) l'ancêtre, au niveau du filtre, des cases affichées.
+    const cellPaths = rows.flatMap(row => row.paths).filter((path): path is string => path !== null);
+    const filtered = level === filterLevel ? null
+        : cellPaths.some(path => path.startsWith(filterPath + ' ')) ? filterPath
+        : tokensOf(cellPaths[0]).slice(0, tokens.length).join(' ');
     return {
         columns: keptColumns.length,
         rows: rows.map(row => ({ ...row, paths: keptColumns.map(i => row.paths[i]) })),
-        filterSlotIds,
+        filterSlotIds, level, filtered,
     };
 }
 
@@ -338,6 +354,16 @@ export interface LineOthers<T> {
     cells: T[][],
 }
 
+/** Case du créneau filtré : ses tâches posées directement, au-dessus des cases du niveau affiché. */
+export interface LineFilteredSlot {
+    /** Case sans sous-case : ses tâches sont celles de son chemin dans tasksByPath. */
+    slot: Slot,
+    /** « Sans heure », « Sans jour », « Sans semaine » (niveau affiché). */
+    title: string,
+}
+
+const FILTERED_TITLE: Record<number, string> = { 2: 'Sans semaine', 3: 'Sans jour', 4: 'Sans heure' };
+
 /** « Voir autour » : une case de parent ou de frère voisin, sans sous-case, avec son compteur de tâches. */
 export interface LineAroundSlot {
     slot: Slot,
@@ -358,6 +384,8 @@ export interface LineLayout<T = unknown> {
     rows: LineRow[],
     /** null sans filtre créneau ; sinon toujours présente, même vide. */
     others: LineOthers<T> | null,
+    /** Case du créneau filtré ; null quand le niveau affiché est celui du filtre, ou sans case. */
+    filtered: LineFilteredSlot | null,
     /** « Voir autour » ; null quand l'option est sans objet. */
     around: LineAroundLayout | null,
 }
@@ -375,8 +403,9 @@ function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string
 export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<string, T[]>, around: LineAround | null = null): LineLayout<T> {
     const byPath = indexSlots(grid);
     const aroundPaths = around ? [...around.parents, around.before, around.after] : [];
-    // Les cases de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone « Autres créneaux ».
-    const displayed = new Set([...cells.rows.flatMap(row => row.paths), ...aroundPaths].filter((path): path is string => path !== null));
+    // La case du créneau filtré et celles de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone.
+    const displayed = new Set([...cells.rows.flatMap(row => row.paths), cells.filtered, ...aroundPaths].filter((path): path is string => path !== null));
+    const filteredSlot = cells.filtered ? byPath.get(cells.filtered) : undefined;
     const aroundSlot = (path: string | null): LineAroundSlot | null => {
         const slot = path ? byPath.get(path) : undefined;
         return slot && path ? { slot: { ...slot, inner: [] }, count: tasksByPath.get(path)?.length ?? 0 } : null;
@@ -402,6 +431,8 @@ export function layoutLine<T>(grid: Slot[], cells: LineCells, tasksByPath: Map<s
             tasks: otherTasks,
             cells: otherCells,
         },
+        filtered: filteredSlot && cells.level !== null
+            ? { slot: { ...filteredSlot, inner: [] }, title: FILTERED_TITLE[cells.level] } : null,
         around: around && {
             filtered: around.filtered,
             parents: around.parents.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),

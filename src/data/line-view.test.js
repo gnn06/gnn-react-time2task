@@ -287,9 +287,9 @@ describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune 
     const task = (id, slotExpr) => ({ id, slotExpr });
     const others = (layout) => layout.others?.tasks.map(t => t.id);
 
-    test('tâche imprécise posée sur le créneau filtré : dans la zone', () => {
+    test('tâche imprécise posée sur le créneau filtré : pas dans la zone (case du créneau filtré)', () => {
         const { layout } = run([W], [task('t', W)], 3, wed);
-        expect(others(layout)).toEqual(['t']);
+        expect(others(layout)).toEqual([]);
     });
 
     test('tâche placée dans une case affichée : pas dans la zone', () => {
@@ -337,6 +337,69 @@ describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune 
 
     test('sans filtre créneau : pas de zone', () => {
         expect(run([]).layout.others).toBeNull();
+    });
+});
+
+describe('case du créneau filtré : tâches posées sur le créneau filtré, au-dessus des cases', () => {
+    const wed = { currentWeekday: 'mercredi' };
+    const task = (id, slotExpr) => ({ id, slotExpr });
+    const ids = (tasks) => (tasks ?? []).map(t => t.id);
+
+    test('filtre this_week, niveau Day : case « Sans jour » qui reçoit la tâche this_week', () => {
+        const { layout, tasksByPath } = run([W], [task('t', W), task('l', `${W} lundi`)], 3, wed);
+        expect(layout.filtered.slot.path).toBe(W);
+        expect(layout.filtered.slot.inner).toEqual([]);
+        expect(layout.filtered.title).toBe('Sans jour');
+        expect(ids(tasksByPath.get(W))).toEqual(['t']);
+    });
+
+    test('filtre mercredi, niveau Hour : case « Sans heure »', () => {
+        const { layout, tasksByPath } = run([`${W} mercredi`], [task('t', `${W} mercredi`)], 4, { ...wed, families: ['weekDays'] });
+        expect(layout.filtered.slot.path).toBe(`${W} mercredi`);
+        expect(layout.filtered.title).toBe('Sans heure');
+        expect(ids(tasksByPath.get(`${W} mercredi`))).toEqual(['t']);
+        expect(layout.others.tasks).toEqual([]);
+    });
+
+    test('filtre this_month, niveau Week : case « Sans semaine »', () => {
+        const { layout } = run(['this_month'], [], 2, wed);
+        expect(layout.filtered.slot.path).toBe('this_month');
+        expect(layout.filtered.title).toBe('Sans semaine');
+    });
+
+    test('case présente même vide', () => {
+        const { layout } = run([W], [], 3, wed);
+        expect(layout.filtered.slot.path).toBe(W);
+    });
+
+    test('niveau affiché = niveau du filtre : pas de case', () => {
+        expect(run([W], [task('t', W)], 2, wed).layout.filtered).toBeNull();
+    });
+
+    test('aucune case pour les familles cochées : pas de case, la zone reçoit tout', () => {
+        const { layout } = run(['this_month next_week'], [task('t', 'this_month next_week')], 3, { ...wed, families: ['rollingDays'] });
+        expect(layout.filtered).toBeNull();
+        expect(ids(layout.others.tasks)).toEqual(['t']);
+    });
+
+    test('sans filtre créneau : pas de case', () => {
+        expect(run([]).layout.filtered).toBeNull();
+    });
+
+    test('fusion, filtre mercredi (today = mercredi), niveau Hour : case today, tâches today et mercredi sans heure', () => {
+        const fused = { currentWeekday: 'mercredi', fusionWeekday: 'mercredi' };
+        const { layout, tasksByPath } = run([`${W} mercredi`], [task('a', `${W} mercredi`), task('b', `${W} today`)], 4, fused);
+        expect(layout.filtered.slot.path).toBe(`${W} today`);
+        expect(ids(tasksByPath.get(`${W} today`))).toEqual(['a', 'b']);
+        expect(layout.others.tasks).toEqual([]);
+    });
+
+    test('fusion, filtre court « today », niveau Hour : case today', () => {
+        const fused = { currentWeekday: 'lundi', fusionWeekday: 'lundi' };
+        const { layout, tasksByPath } = run(['today'], [task('a', 'today'), task('b', 'this_week lundi')], 4, fused);
+        expect(layout.filtered.slot.path).toBe(`${W} today`);
+        expect(ids(tasksByPath.get(`${W} today`))).toEqual(['a', 'b']);
+        expect(layout.others.tasks).toEqual([]);
     });
 });
 
