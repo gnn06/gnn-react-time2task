@@ -308,3 +308,5 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **09/12/2026** — implémentation de « Voir autour » : dépôt sur une puce = ajout du créneau (comme sur une case) ;
   zone « Autres créneaux » sous le créneau filtré ; sans fusion, familles empilées dans la cellule du filtré ; largeur
   des puces repliées estimée (écart).
+
+fake
