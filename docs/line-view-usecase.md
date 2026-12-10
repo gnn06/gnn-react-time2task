@@ -1,38 +1,31 @@
 # Vue ligne — cas d'usage
 
-## 1. Revue de planning en fin de journée
+## 1. Revue en fin de journée
 
 En fin de journée, l'utilisateur regarde aujourd'hui et demain ensemble pour revoir le planning du lendemain.
 
-Couverture partielle : le filtre à deux créneaux (`today` + `tomorrow`) ne prend encore que le premier en vue ligne.
-« Voir autour » sur `today` montre `tomorrow` en voisin, mais replié.
+Couverture à définir 
 
-## 2. Revue de journée avec son voisinage
+## 2. Revue en debut de journee
 
-L'utilisateur voit, autour de la journée, les tâches des parents (`this_week`, `this_month`) et des jours voisins, puis
+L'utilisateur voit les tâches de la journée, de la semaine non assignes,de la veille, des jours voisins, puis
 les réorganise.
 
-Couvert par « Voir autour ». Mais déposer une tâche sur un voisin ajoute le créneau à la tâche au lieu de la déplacer.
+Couverture à définir 
 
-## 3. Planifier le matin
+## 3. affiner la journée ou la semaine 
 
-Le matin, l'utilisateur répartit les tâches de la semaine sur les jours, en les glissant depuis la table.
+Le matin, l'utilisateur répartit les tâches de la journee sur les heures.
+à l'identique, en début de semaine, l'utilisateur repartit les taches sur les jours de la semaine.
 
-Couvert avec un filtre `this_week` au niveau Day. Gêné par la largeur de la grille, trop étroite pour la semaine.
+Couverture à definir 
 
 ## 4. Exécuter la journée
 
-Une fois la journée lancée, l'utilisateur voit d'un coup tout ce qui tombe aujourd'hui (`today` et son weekday), par
-demi-journée, et le trie.
+Une fois la journée lancée, l'utilisateur voit d'un coup tout ce qui tombe aujourd'hui (`today` et son weekday) et les trie.
 
-Couvert avec un filtre `today`, la fusion today, au niveau Hour (`matin`, `aprem`).
+Couverture a definir
 
 ## Constats
 
-Le cas 1 est le moins bien couvert. Il faut choisir entre implémenter le filtre à plusieurs créneaux et considérer que
-« Voir autour » sur `today` suffit.
-
-Le cas 2 parle de réorganiser, mais le dépôt ajoute un créneau sans retirer l'ancien. Un déplacement serait sans doute
-plus naturel pour une revue.
-
-Les quatre cas se jouent au niveau jour ou heure : le choix du niveau n'est vraiment utile que pour les jours.
+à définir 
