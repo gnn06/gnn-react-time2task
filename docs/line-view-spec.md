@@ -8,11 +8,11 @@ Elle ne change rien au **placement** des tâches. Les tâches vont dans les cré
 mêmes règles que les deux autres vues (remontée, fusion today, tâche multiple). La seule question
 propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
-> Étape 1 = le cas filtré. Les étapes suivantes et les points reportés sont listés en fin de document
-> (Hors périmètre) et dans `docs/line-view.todo.md`.
+> Étape 1 = le cas filtré. Étape 2 = « Voir autour » (section du même nom). L'étape 3 et les points reportés sont
+> listés en fin de document (Hors périmètre) et dans `docs/line-view.todo.md`.
 >
-> Maquettes : tableau Whimsical « Vue ligne — idéation ». Mock React : `src/components/_stories_/test-line-view.jsx`
-> (`#/test/lineview`).
+> Maquettes : tableau Whimsical « Vue ligne — idéation ». Mocks React : `src/components/_stories_/test-line-view.jsx`
+> (`#/test/lineview`) et, pour l'étape 2, `test-line-view-around.jsx` (`#/test/lineviewaround`).
 
 ---
 
@@ -69,8 +69,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
 ### Fusion today
 
-- La vue utilise l'interrupteur Fusion today commun aux trois vues (`mergeToday`) et la même table
-  d'équivalence (`docs/fusion-today.md`).
+- La vue utilise l'interrupteur Fusion today commun aux trois vues (`mergeToday`) et le même jour de fusion
+  (`docs/fusion-today.md`).
 - Pas de fusion implicite : cocher la seule famille `rollingDays` ne fusionne rien. Seul l'interrupteur
   décide de la fusion.
 - Avec la fusion, les deux familles cochées : chaque jour glissant de la semaine, de today à vendredi (today,
@@ -148,7 +148,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
 ### Barre de contrôles (mutualisée)
 
-- Une seule barre pour les trois vues, dans cet ordre : **Filtré → Vue → Niveau → Familles → Fusion today**.
+- Une seule barre pour les trois vues, dans cet ordre : **Filtré → Vue → Niveau → Familles → Fusion today → Voir
+  autour**.
   L'ordre Vue → Niveau s'applique aussi aux vues arbre et liste (inversé par rapport à aujourd'hui).
 - Le menu Vue propose **Tree / List / Ligne**.
 - En vue ligne, le menu Niveau ne propose que les deux niveaux possibles. En arbre et en liste, il garde
@@ -161,9 +162,11 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   - menu fermé : « Familles : Toutes », ou le nom de la famille cochée ;
   - décocher la dernière famille cochée est refusé.
 - **Un contrôle sans effet est grisé**, jamais masqué, avec une info-bulle qui explique pourquoi :
-  - Familles : grisé en vue arbre et en vue liste, et en vue ligne si le niveau affiché a moins de deux
-    familles (semaine, mois) ;
-  - Fusion today : grisé si le niveau affiché est semaine ou mois.
+  - Familles : grisé en vue arbre et en vue liste, et en vue ligne sans filtre créneau ou si le niveau affiché
+    a moins de deux familles (semaine, mois) ;
+  - Fusion today : grisé si le niveau affiché est semaine ou mois ;
+  - Voir autour : grisé hors vue ligne, sans filtre créneau et avec un filtre à plusieurs créneaux (cf. section
+    « Voir autour »).
 - Une info-bulle est masquée tant que le menu de son contrôle est ouvert (sinon elle recouvre les options).
 
 ### Voir autour (étape 2)
@@ -177,9 +180,20 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - Un interrupteur **Voir autour** dans la barre de contrôles, après Fusion today. Il est **désactivé par défaut**.
 - C'est une **option propre à la vue ligne**, enregistrée dans la conf utilisateur comme les autres options de vue
   (`slotViewFilterConf`). Elle n'élargit que la vue ligne : le panneau table garde le filtre strict.
-- Grisé, avec une info-bulle, hors vue ligne et sans filtre créneau. Filtre à plusieurs créneaux : grisé en
-  attendant de traiter le filtre multiple (cf. `docs/line-view.todo.md`).
+- Grisé, avec une info-bulle qui dit pourquoi : « Voir autour : vue ligne seulement », « Voir autour : sans effet
+  sans filtre créneau », « Voir autour : sans effet avec un filtre à plusieurs créneaux ». Le filtre à plusieurs
+  créneaux est grisé en attendant de traiter le filtre multiple (cf. `docs/line-view.todo.md`). Actif, l'info-bulle
+  est « Afficher les parents et les frères voisins du créneau filtré ».
 - Désactivé, la vue est exactement celle des sections précédentes.
+
+**Tâches montrées**
+
+- La vue ligne reçoit les tâches du filtre courant, **plus** celles du voisinage (posées sur un parent, ou dans ou
+  sous un frère voisin) qui passent les **autres critères** du filtre (statut, filtres génériques…) : seul le filtre
+  créneau est élargi.
+- Le panneau table garde le filtre strict (écart voulu, commenté dans `task-container.jsx`).
+- Filtre par expression : il neutralise déjà le filtre créneau ; « Voir autour » n'élargit rien.
+- Tâche à plusieurs créneaux : elle garde, en plus des créneaux du filtre, ses créneaux qui sont dans le voisinage.
 
 **Créneaux montrés en plus**
 
@@ -189,7 +203,12 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - **Frères voisins** : le frère qui précède et celui qui suit le créneau filtré, au même niveau et sous le même
   parent, parmi les créneaux que la vue afficherait pour ce parent (mêmes familles, même fusion, mêmes règles des
   créneaux décalés). Filtre `today` avec fusion (today = mercredi) → `mardi` et `tomorrow/jeudi`. Filtre `today`
-  sans fusion → `tomorrow` seul (famille `rollingDays`). Filtre `this_week` → `next_week` seul.
+  sans fusion → `tomorrow` seul (famille `rollingDays`). Filtre `this_week` → `next_week` seul. Filtre `matin` →
+  `aprem`. Filtre mois : les autres mois, dans l'ordre (pas de parent).
+- Un voisin est le **plus proche créneau affiché** de la ligne : une colonne sans case (jour glissant sans weekday
+  sur la ligne `rollingDays`) est sautée.
+- Avec la fusion, le créneau filtré est la case qui l'affiche (filtre `mercredi`, today = mercredi → `today`), et
+  ses parents sont ceux de cette case (`this_month › this_week`).
 - **En bout de série, un seul voisin** : pas de frère pris chez le parent voisin (today = lundi → `tomorrow`
   seul ; today = vendredi → `jeudi` seul).
 - Même règle quel que soit le niveau du filtre (jour, semaine, mois).
@@ -270,7 +289,7 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 ---
 
-## Hors périmètre (étape 1)
+## Hors périmètre
 
 - **Voir autour avec un filtre à plusieurs créneaux** : cf. `docs/line-view.todo.md`.
 - **Étape 3** : aucun filtre créneau actif.
@@ -308,5 +327,9 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **09/12/2026** — implémentation de « Voir autour » : dépôt sur une puce = ajout du créneau (comme sur une case) ;
   zone « Autres créneaux » sous le créneau filtré ; sans fusion, familles empilées dans la cellule du filtré ; largeur
   des puces repliées estimée (écart).
+- **10/12/2026** — spec alignée sur le code de « Voir autour » : tâches montrées (seul le filtre créneau est élargi,
+  filtre par expression inchangé, créneaux gardés d'une tâche multiple), voisin = plus proche créneau affiché,
+  créneau filtré fusionné, info-bulles de l'interrupteur ; barre de contrôles complétée (Voir autour, Familles
+  grisé sans filtre) ; fusion : jour de fusion au lieu de la table d'équivalence.
 
 fake

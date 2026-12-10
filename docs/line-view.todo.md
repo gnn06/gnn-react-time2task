@@ -4,7 +4,7 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 `#/test/lineview`), le développement et l'usage de l'app, à traiter plus tard.
 
 > Deux numérotations coexistent : les **étapes du plan** de développement de l'étape 1 de la spec (1 à 5),
-> et les **étapes de la spec** (1 = cas filtré, 2 = voir au-dessus, 3 = aucun filtre).
+> et les **étapes de la spec** (1 = cas filtré, 2 = voir autour, 3 = aucun filtre).
 >
 > *(retour à l'usage)* : point issu de la page Notion « Retravailler les vues » (backlog « évolutions »,
 > 07/12/2026), dont le contenu a été reporté ici puis vidé.
@@ -18,9 +18,9 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   (`lineCells`, commentaire TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux
   différents reste à étudier ensuite : quel niveau retenir, quelles cases afficher.
 - **Couverture des tests** : vérifier qu'elle correspond à la spec (cas nominaux et cas limites).
-- **Spec** : mettre à jour `docs/line-view-spec.md` avec les décisions prises pendant le développement
-  (menu Familles grisé aussi sans filtre créneau, colonnes vides retirées avec une seule famille, filtre sur
-  un jour glissant, info-bulles des menus ouvertes au seul survol).
+- **Spec** : reporter dans `docs/line-view-spec.md` la dernière décision prise pendant le développement :
+  colonnes vides retirées avec une seule famille (Familles grisé sans filtre, filtre sur un jour glissant et
+  info-bulles masquées menu ouvert y sont déjà).
 - **Changelog** : entrée du 08/12/2026 rédigée (vue ligne, Familles, Autres créneaux, créneaux décalés) ; à
   compléter avec le filtre à plusieurs créneaux.
 - **E2E** : lancer la suite Playwright complète (base dev) et en rapporter le résultat ; ajouter des tests
@@ -32,7 +32,16 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 
 ## Étapes suivantes de la spec
 
-- **Étape 2 — voir autour** : spécifiée (`docs/line-view-spec.md`, section « Voir autour »).
+- **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
+  branche `feat/line-view-around`). Reste :
+  - **Validation visuelle** en local, puis fusion dans develop ;
+  - **sans fusion, avec les deux familles** : lignes des familles empilées dans la cellule du créneau filtré,
+    couvert par les tests mais pas encore vu à l'écran ;
+  - **dépôt sur une puce** : il **ajoute** le créneau à la tâche, comme un dépôt sur une case. Un vrai déplacement
+    (retirer l'ancien créneau) serait un changement général du glisser-déposer (`docs/drag-and-drop-spec.md`) ;
+  - **largeur des puces repliées** : estimée d'après le libellé (longueur × 8 + 70 px), pour que l'animation
+    fonctionne ; à remplacer par une mesure si le rendu dérive (libellés longs, autre police) ;
+  - **mock** `test-line-view-around.jsx` : le garder ou le supprimer, maintenant que la vraie vue existe.
 - **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
   (désactiver l'option, ou prendre parents et voisins de chaque créneau). En attendant, l'interrupteur est grisé.
 - **Étape 3 — aucun filtre créneau** : définir ce que montre la vue ligne sans filtre. Aujourd'hui elle
@@ -92,3 +101,5 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 - Créneaux décalés (`tomorrow + n`, `following_week + n`) en vue ligne, case si une tâche y est placée, et fusion
   des jours décalés avec leur weekday (jour de fusion à la place de la table d'équivalence), le 08/12/2026,
   branche `feat/shifted-weeks`.
+- « Voir autour » (étape 2 de la spec) : parents en fil d'Ariane et frères voisins, repliés avec compteur, dépliage
+  animé, puce repliée cible de dépôt, le 09/12/2026, branche `feat/line-view-around`.
