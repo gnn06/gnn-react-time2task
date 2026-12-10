@@ -57,6 +57,8 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
 
     const filteredLabel = slotLabel({ id: IDizer(around.filtered)?.at(-1) ?? around.filtered, path: around.filtered }, fusionWeekday);
 
+    const filteredCrumb = <SlotCrumb id={around.filtered} label={filteredLabel} filtered />;
+
     const neighborCell = (neighbor, gridColumn) => {
         const { slot, count } = neighbor;
         const open = isOpen(slot.path);
@@ -96,11 +98,11 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
             <DashedRowHeader style={{ gridColumn: 1 }}>{rows.length > 0 ? rowLabel(rows[0].titleKey) : null}</DashedRowHeader>
             {around.before && neighborCell(around.before, 2)}
             <DashedCell style={{ gridColumn: filteredColumn }} data-testid="around-filtered">
-                <div className="mb-1">
-                    <SlotCrumb id={around.filtered} label={filteredLabel} filtered />
-                </div>
-                {/* Case du créneau filtré (tâches sans heure, sans jour), au-dessus de ses cases. */}
-                {filtered && <div className="mb-2"><LineFilteredSlot filtered={filtered} /></div>}
+                {/* Puce du créneau filtré ; avec une case du créneau filtré (tâches sans heure, sans jour), en fil
+                    d'Ariane avec sa puce (« today/mercredi › Sans heure »), la case dépliée au-dessus de ses cases. */}
+                {filtered
+                    ? <div className="mb-2"><LineFilteredSlot filtered={filtered} crumbPrefix={filteredCrumb} /></div>
+                    : <div className="mb-1">{filteredCrumb}</div>}
                 <div className="grid gap-x-1 gap-y-2" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                     {rows.flatMap(row => [
                         // Plusieurs familles (sans fusion) : chaque ligne a son titre, au-dessus de ses cases.

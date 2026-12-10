@@ -124,6 +124,9 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   défaut**, c'est une puce « Sans heure » avec le nombre de tâches et un chevron ▸ ; dépliée, la case s'affiche sous
   la puce. L'état déplié n'est pas enregistré et est remis à zéro à chaque changement de filtre. Repli et dépliage
   sont animés. Avec ou sans « Voir autour ».
+- Avec « Voir autour », sa puce suit celle du créneau filtré en **fil d'Ariane** (`today/mercredi › Sans heure`), la
+  case dépliée dessous. Sans l'option, pas de puce du créneau filtré : le titre de ligne le nomme (`today/mercredi`),
+  la puce « Sans heure » est dans la cellule.
 - Largeur : celle de toutes les colonnes réunies.
 - Avec la fusion, c'est la case du créneau filtré tel qu'il est affiché (filtre `mercredi`, today = mercredi → case
   `today`) ; elle reçoit les tâches `today` et `mercredi` sans heure.
@@ -256,8 +259,9 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - Ligne **Au-dessus**, en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
   proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
 - Ligne du niveau du filtre : frère précédent, créneau filtré, frère suivant, chacun dans sa colonne. Chaque
-  créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, sa case
-  « Sans heure » ou « Sans jour », puis ses cases du niveau affiché, côte à côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
+  créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, sa puce suivie
+  de la puce « Sans heure » ou « Sans jour » en fil d'Ariane, la case dépliée, puis ses cases du niveau affiché, côte à
+  côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
   empilées dans sa cellule, chacune avec son titre. Les frères sont ceux de la famille du créneau filtré.
 - Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
 - Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
@@ -360,3 +364,5 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **10/12/2026** — case du créneau filtré repliable, comme un parent de « Voir autour » (repliée par défaut, puce avec
   compteur, état non enregistré). Les puces ne sont plus des cibles de dépôt (remplace la décision du 09/12/2026) :
   seules les cases dépliées le sont.
+- **10/12/2026** — avec « Voir autour », la puce « Sans heure » suit celle du créneau filtré en fil d'Ariane
+  (`today/mercredi › Sans heure`) ; sans l'option, rendu inchangé.

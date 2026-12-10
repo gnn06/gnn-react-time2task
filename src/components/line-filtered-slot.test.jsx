@@ -35,4 +35,18 @@ describe('LineFilteredSlot — case du créneau filtré, repliable', () => {
         render(<LineFilteredSlot filtered={{ ...FILTERED, tasks: [] }} />);
         expect(screen.getByTestId('around-count-line-filtered')).toHaveTextContent('0');
     });
+
+    test('fil d\'Ariane : la puce donnée en préfixe, un séparateur, puis la puce « Sans heure »', () => {
+        render(<LineFilteredSlot filtered={FILTERED} crumbPrefix={<span data-testid="prefix">today/mercredi</span>} />);
+        const prefix = screen.getByTestId('prefix');
+        const crumb = screen.getByTestId('around-crumb-line-filtered');
+        expect(prefix.parentElement).toBe(crumb.parentElement);
+        expect(prefix.compareDocumentPosition(crumb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByTestId('crumb-separator')).toBeInTheDocument();
+    });
+
+    test('sans préfixe : pas de séparateur', () => {
+        render(<LineFilteredSlot filtered={FILTERED} />);
+        expect(screen.queryByTestId('crumb-separator')).not.toBeInTheDocument();
+    });
 });

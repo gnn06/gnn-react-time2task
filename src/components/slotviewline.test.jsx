@@ -15,9 +15,10 @@ vi.mock('./task-in-slot', () => ({
 }));
 
 vi.mock('./line-filtered-slot', () => ({
-    default: ({ filtered }) => (
+    default: ({ filtered, crumbPrefix }) => <>
+        {crumbPrefix}
         <span data-testid="line-filtered" data-path={filtered.slot.path} data-tasks={filtered.tasks.map(t => t.id).join(',')}>{filtered.title}</span>
-    )
+    </>
 }));
 
 import SlotViewLine from './slotviewline';
