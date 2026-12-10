@@ -283,6 +283,9 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   (`filterLineAround`, panneau des créneaux seul) et pour les créneaux gardés d'une tâche multiple (`normalizeTasks`).
 - La grille reçoit les frères comme cases fermées et les parents comme cases de la chaîne ; `layoutLine` renvoie les
   puces et leurs compteurs, et exclut leurs tâches de la zone « Autres créneaux ».
+- Case du créneau filtré : `lineCells` donne son chemin (`filtered`, tel qu'il est affiché) ; le placement
+  (`placeTasks`, commun aux vues) distingue les tâches posées exactement sur une case (`postedByPath`) des tâches
+  remontées ; `layoutLine` met les premières dans la case, les secondes dans la zone « Autres créneaux ».
 
 ### Écart connu
 

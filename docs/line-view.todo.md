@@ -31,7 +31,10 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
   branche `feat/line-view-around`). Reste :
-  - **Validation visuelle** en local, puis fusion dans develop ;
+  - **Validation visuelle** en local, puis fusion dans develop. La branche `feat/line-view-filtered-slot-tasks`
+    (case du créneau filtré) part de `feat/line-view-around` et la contient : une seule fusion en squash suffit ;
+  - **icône cible de la puce du créneau filtré** : gardée quand le dépôt a été retiré des puces (10/12/2026) ; à
+    confirmer ou à retirer ;
   - **sans fusion, avec les deux familles** : lignes des familles empilées dans la cellule du créneau filtré,
     couvert par les tests mais pas encore vu à l'écran ;
   - **dépôt sur une case dépliée** : il **ajoute** le créneau à la tâche. Un vrai déplacement (retirer l'ancien
@@ -42,8 +45,30 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   - **mock** `test-line-view-around.jsx` : le garder ou le supprimer, maintenant que la vraie vue existe.
 - **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
   (désactiver l'option, ou prendre parents et voisins de chaque créneau). En attendant, l'interrupteur est grisé.
+- **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche
+  `feat/line-view-filtered-slot-tasks`). Reste :
+  - **style** : `LineFilteredSlot` reprend le fond de `Slot` au lieu d'ajouter à `Slot` des options (pas de dépôt,
+    pas de bouton cible) ; écart commenté, à harmoniser si `Slot` est découpé (titre, liste, zone de dépôt) ;
+  - **icône « imprécise » des vues arbre et liste** : le placement calcule maintenant les tâches posées exactement
+    sur chaque case (`postedByPath`, `src/data/view-placement.ts`) ; ce calcul pourrait remplacer celui fait dans le
+    composant (`isSlotEqual` dans `sorted-task-list.jsx`, sans fusion today).
 - **Étape 3 — aucun filtre créneau** : définir ce que montre la vue ligne sans filtre. Aujourd'hui elle
   affiche « Choisir un créneau à filtrer pour afficher la vue ligne. »
+
+## Cas d'usage (`docs/line-view-usecase.md`)
+
+- **Revue en fin de journée** : implémenter le filtre à plusieurs créneaux (`today` + `tomorrow`), ou considérer
+  que « Voir autour » sur `today` suffit (`tomorrow` y est un voisin, replié).
+- **Constats** : section laissée « à définir ».
+
+## Tests E2E (au-delà de la vue ligne)
+
+- **Test instable** `06-action-todo` (« confirmation de l'action Todo passe les tâches à "A faire" ») : échec
+  ponctuel le 10/12/2026 pendant la suite complète (statut lu « en cours » au lieu de « A faire »), passe relancé
+  seul. À regarder si l'échec revient.
+- **Durée de la suite** (environ 7 min, 6 s par test, exécution séquentielle) : relever la durée de chaque test,
+  créer les tâches par l'API plutôt que par l'interface quand ce n'est pas l'objet du test, éviter la recompilation
+  de l'app quand elle n'a pas changé. En attendant, E2E ciblés pendant les itérations (CLAUDE.md).
 
 ## Menus Niveau et Familles
 
@@ -100,4 +125,7 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   des jours décalés avec leur weekday (jour de fusion à la place de la table d'équivalence), le 08/12/2026,
   branche `feat/shifted-weeks`.
 - « Voir autour » (étape 2 de la spec) : parents en fil d'Ariane et frères voisins, repliés avec compteur, dépliage
-  animé, puce repliée cible de dépôt, le 09/12/2026, branche `feat/line-view-around`.
+  animé, puce repliée cible de dépôt (abandonné le 10/12/2026), le 09/12/2026, branche `feat/line-view-around`.
+- Case du créneau filtré « Sans heure » / « Sans jour » au-dessus des cases, repliable, en fil d'Ariane après la
+  puce du créneau filtré avec « Voir autour » ; puces sans dépôt, le 10/12/2026, branche
+  `feat/line-view-filtered-slot-tasks`.
