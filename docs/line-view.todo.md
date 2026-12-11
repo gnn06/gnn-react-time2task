@@ -22,8 +22,6 @@ traiter plus tard.
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
   branche `feat/line-view-around`). Reste :
-  - **icône cible de la puce du créneau filtré** : gardée quand le dépôt a été retiré des puces (10/12/2026) ; à
-    confirmer ou à retirer ;
   - **dépôt sur une case dépliée** : il **ajoute** le créneau à la tâche. Un vrai déplacement (retirer l'ancien
     créneau) serait un changement général du glisser-déposer (`docs/drag-and-drop-spec.md`). Les puces ne sont plus
     des cibles de dépôt (10/12/2026) ;
