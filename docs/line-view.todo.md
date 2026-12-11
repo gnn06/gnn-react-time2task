@@ -22,9 +22,6 @@ traiter plus tard.
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
   branche `feat/line-view-around`). Reste :
-  - **dépôt sur une case dépliée** : il **ajoute** le créneau à la tâche. Un vrai déplacement (retirer l'ancien
-    créneau) serait un changement général du glisser-déposer (`docs/drag-and-drop-spec.md`). Les puces ne sont plus
-    des cibles de dépôt (10/12/2026) ;
   - **largeur des puces repliées** : estimée d'après le libellé (longueur × 8 + 70 px), pour que l'animation
     fonctionne ; à remplacer par une mesure si le rendu dérive (libellés longs, autre police).
 - **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
