@@ -33,15 +33,6 @@ traiter plus tard.
 - **Étape 3 — aucun filtre créneau** : définir ce que montre la vue ligne sans filtre. Aujourd'hui elle
   affiche « Choisir un créneau à filtrer pour afficher la vue ligne. »
 
-## Tests E2E (au-delà de la vue ligne)
-
-- **Test instable** `06-action-todo` (« confirmation de l'action Todo passe les tâches à "A faire" ») : échec
-  ponctuel le 10/12/2026 pendant la suite complète (statut lu « en cours » au lieu de « A faire »), passe relancé
-  seul. À regarder si l'échec revient.
-- **Durée de la suite** (environ 7 min, 6 s par test, exécution séquentielle) : relever la durée de chaque test,
-  créer les tâches par l'API plutôt que par l'interface quand ce n'est pas l'objet du test, éviter la recompilation
-  de l'app quand elle n'a pas changé. En attendant, E2E ciblés pendant les itérations (CLAUDE.md).
-
 ## Menus Niveau et Familles
 
 - **Utilité du niveau** *(retour à l'usage)* : le choix du niveau n'est vraiment utile que pour les jours.
