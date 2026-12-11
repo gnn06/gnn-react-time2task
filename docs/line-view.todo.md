@@ -1,7 +1,7 @@
 # Vue ligne — points reportés
 
-Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-line-view.jsx`,
-`#/test/lineview`), le développement et l'usage de l'app, à traiter plus tard.
+Points identifiés pendant l'idéation, le mock (supprimé le 11/12/2026), le développement et l'usage de l'app, à
+traiter plus tard.
 
 > Deux numérotations coexistent : les **étapes du plan** de développement de l'étape 1 de la spec (1 à 5),
 > et les **étapes de la spec** (1 = cas filtré, 2 = voir autour, 3 = aucun filtre).
@@ -17,8 +17,6 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   chronologique, en supposant qu'ils sont tous du même niveau. Aujourd'hui seul le premier créneau est pris
   (`lineCells`, commentaire TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux
   différents reste à étudier ensuite : quel niveau retenir, quelles cases afficher.
-- **Mocks** : décider de garder ou de supprimer `test-line-view.jsx` et `test-line-view-around.jsx`
-  (`#/test/lineview`, `#/test/lineviewaround`), remplacés par la vraie vue.
 
 ## Étapes suivantes de la spec
 

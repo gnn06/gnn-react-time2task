@@ -11,8 +11,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 > Étape 1 = le cas filtré. Étape 2 = « Voir autour » (section du même nom). L'étape 3 et les points reportés sont
 > listés en fin de document (Hors périmètre) et dans `docs/line-view.todo.md`.
 >
-> Maquettes : tableau Whimsical « Vue ligne — idéation ». Mocks React : `src/components/_stories_/test-line-view.jsx`
-> (`#/test/lineview`) et, pour l'étape 2, `test-line-view-around.jsx` (`#/test/lineviewaround`).
+> Maquettes : tableau Whimsical « Vue ligne — idéation ».
 
 ---
 
@@ -198,8 +197,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 ### Voir autour (étape 2)
 
 Pour une revue de début ou de fin de journée : voir, autour du créneau filtré, les tâches de ses parents et de ses
-frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical « Voir autour — revue de journée »,
-mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/lineviewaround`).
+frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical « Voir autour — revue de journée ».
 
 **Option**
 
