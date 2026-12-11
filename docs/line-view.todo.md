@@ -23,8 +23,6 @@ traiter plus tard.
 
 ## Étapes suivantes de la spec
 
-- **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
-  branche `feat/line-view-around`).
 - **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche
   `feat/line-view-filtered-slot-tasks`). Reste :
   - **style** : `LineFilteredSlot` reprend le fond de `Slot` au lieu d'ajouter à `Slot` des options (pas de dépôt,
