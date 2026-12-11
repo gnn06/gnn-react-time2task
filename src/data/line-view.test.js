@@ -612,8 +612,8 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
         expect(around(`${W} mardi`)).toMatchObject({ before: [`${W} lundi`], after: [`${W} mercredi`, `${W} today`] });
     });
 
-    test('today sans fusion, deux familles : un voisin par famille, de part et d\'autre de la colonne (bug mardi absent)', () => {
-        expect(around(`${W} today`)).toMatchObject({ filtered: `${W} today`, before: [`${W} mardi`], after: [`${W} jeudi`, `${W} tomorrow`] });
+    test('today sans fusion, deux familles : un voisin par famille, de part et d\'autre de la colonne, famille du filtré d\'abord (bug mardi absent)', () => {
+        expect(around(`${W} today`)).toMatchObject({ filtered: `${W} today`, before: [`${W} mardi`], after: [`${W} tomorrow`, `${W} jeudi`] });
         expect(around(`${W} mercredi`)).toMatchObject({ filtered: `${W} mercredi`, before: [`${W} mardi`], after: [`${W} jeudi`, `${W} tomorrow`] });
     });
 
@@ -742,10 +742,10 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
         expect(layout.others.tasks).toEqual([]);
     });
 
-    test('today sans fusion, deux familles : voisin avant mardi, voisins après jeudi et tomorrow, chacun ses tâches', () => {
+    test('today sans fusion, deux familles : voisin avant mardi, voisins après tomorrow et jeudi, chacun ses tâches', () => {
         const { layout } = runAround([`${W} today`], TASKS, 4);
         expect(layout.around.before.map(({ slot, count }) => [slot.path, count])).toEqual([[`${W} mardi`, 2]]);
-        expect(layout.around.after.map(({ slot, count }) => [slot.path, count])).toEqual([[`${W} jeudi`, 1], [`${W} tomorrow`, 1]]);
+        expect(layout.around.after.map(({ slot, count }) => [slot.path, count])).toEqual([[`${W} tomorrow`, 1], [`${W} jeudi`, 1]]);
         expect(layout.others.tasks).toEqual([]);
     });
 

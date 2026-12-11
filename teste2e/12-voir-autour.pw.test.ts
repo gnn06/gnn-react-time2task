@@ -107,12 +107,15 @@ test.describe('Vue ligne — Voir autour', () => {
         await expect(slot.getByText(tToday)).toBeVisible();
     });
 
-    test('sans fusion, deux familles : mardi avant ; jeudi et tomorrow empilés après', async ({ page }) => {
+    test('sans fusion, deux familles : mardi avant ; tomorrow puis jeudi empilés après (famille du filtré d\'abord)', async ({ page }) => {
         await preparer(page, [], false);
         await expect(page.getByTestId(`around-crumb-${W} mardi`)).toBeVisible();
-        const after = page.getByTestId(`around-neighbor-${W} jeudi`);
-        await expect(after.getByTestId(`around-crumb-${W} jeudi`)).toBeVisible();
-        await expect(after.getByTestId(`around-crumb-${W} tomorrow`)).toBeVisible();
+        const after = page.getByTestId(`around-neighbor-${W} tomorrow`);
+        const tomorrow = after.getByTestId(`around-crumb-${W} tomorrow`);
+        const jeudi = after.getByTestId(`around-crumb-${W} jeudi`);
+        await expect(tomorrow).toBeVisible();
+        await expect(jeudi).toBeVisible();
+        expect((await tomorrow.boundingBox())!.y).toBeLessThan((await jeudi.boundingBox())!.y);
         if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/autour-sans-fusion.png` });
     });
 

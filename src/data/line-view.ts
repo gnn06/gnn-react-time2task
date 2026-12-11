@@ -224,7 +224,10 @@ export interface LineAround {
     filtered: string,
     /** Ancêtres du créneau filtré, du plus large au plus proche. */
     parents: string[],
-    /** Frères de la colonne qui précède celle du créneau filtré, un par famille affichée ; vide en début de série. */
+    /**
+     * Frères de la colonne qui précède celle du créneau filtré, un par famille affichée (celle du créneau filtré
+     * d'abord) ; vide en début de série.
+     */
     before: string[],
     /** Frères de la colonne qui suit celle du créneau filtré, un par famille affichée ; vide en fin de série. */
     after: string[],
@@ -268,9 +271,11 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
     const parents = tokens.slice(0, -1).map((_, i) => tokens.slice(0, i + 1).join(' '));
     if (index < 0) return { filtered, parents, before: [], after: [] };
     // Frères : les cases d'une colonne adjacente, une par famille, sous le même parent que le créneau affiché (sans
-    // fusion, la ligne `mercredi` n'apporte pas `mercredi aprem` comme voisin de `today matin`).
+    // fusion, la ligne `mercredi` n'apporte pas `mercredi aprem` comme voisin de `today matin`). La ligne du créneau
+    // filtré d'abord, comme les blocs de sa cellule (layoutLine) : filtre `today` → `tomorrow` puis `jeudi`.
     const parent = parents.at(-1);
-    const columnAt = (column: number) => rows.map(paths => paths[column] ?? null)
+    const rowsFilteredFirst = row ? [row, ...rows.filter(paths => paths !== row)] : rows;
+    const columnAt = (column: number) => rowsFilteredFirst.map(paths => paths[column] ?? null)
         .filter((path): path is string => path !== null && (!parent || path.startsWith(parent + ' ')));
     return { filtered, parents, before: columnAt(index - 1), after: columnAt(index + 1) };
 }

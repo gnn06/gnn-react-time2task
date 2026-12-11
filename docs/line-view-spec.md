@@ -227,10 +227,12 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - **Frères voisins** : les créneaux de la **colonne qui précède** et de celle **qui suit** la colonne du créneau
   filtré, au même niveau et sous le même parent, parmi les créneaux que la vue afficherait pour ce parent (mêmes
   familles, même fusion, mêmes règles des créneaux décalés). **Un voisin par famille affichée** : sans fusion, avec
-  les deux familles, une colonne peut porter deux voisins (`jeudi` et `tomorrow`) ; une famille sans case dans cette
-  colonne n'en donne pas.
+  les deux familles, une colonne peut porter deux voisins (`tomorrow` et `jeudi`) ; une famille sans case dans cette
+  colonne n'en donne pas. Comme dans la cellule du créneau filtré, le voisin de la **famille du créneau filtré vient en
+  premier**.
 - Exemples (today = mercredi) :
-  - filtre `today` ou `mercredi`, sans fusion, deux familles → avant `mardi` ; après `jeudi` et `tomorrow` ;
+  - filtre `today`, sans fusion, deux familles → avant `mardi` ; après `tomorrow` puis `jeudi` ;
+  - filtre `mercredi`, sans fusion, deux familles → avant `mardi` ; après `jeudi` puis `tomorrow` ;
   - filtre `today`, sans fusion, `weekDays` seule → le créneau affiché est `mercredi` : `mardi` et `jeudi` ;
   - filtre `today`, sans fusion, `rollingDays` seule → `tomorrow` seul ;
   - filtre `today` avec fusion → `mardi` et `tomorrow/jeudi` ;
@@ -266,8 +268,8 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - Ligne **Au-dessus**, en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
   proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
 - Ligne du niveau du filtre : frères précédents, créneau filtré, frères suivants, chacun dans sa colonne ; deux
-  frères d'une même colonne (un par famille) y sont empilés, chacun avec sa puce, dans l'ordre des familles
-  (`weekDays` puis `rollingDays`). Chaque
+  frères d'une même colonne (un par famille) y sont empilés, chacun avec sa puce, celui de la famille du créneau
+  filtré d'abord (filtre `today` : `tomorrow` puis `jeudi`), comme les blocs de la cellule du créneau filtré. Chaque
   créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, sa puce suivie
   de la puce « Sans heure » ou « Sans jour » en fil d'Ariane, la case dépliée, puis ses cases du niveau affiché, côte à
   côte).
@@ -396,3 +398,5 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **11/12/2026** — « Voir autour », sans fusion avec deux familles : dans la cellule du créneau filtré, une puce par
   créneau de tête puis son contenu (puce neutre pour l'autre famille), comme les frères ; plus de titres de famille
   quand chaque ligne a son propre créneau de tête. Le bloc du créneau filtré vient en premier (fil d'Ariane en haut).
+- **11/12/2026** — voisins empilés dans le même ordre que la cellule du créneau filtré : la famille du créneau filtré
+  d'abord (filtre `today` : `tomorrow` puis `jeudi`).
