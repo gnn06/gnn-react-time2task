@@ -604,54 +604,66 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
     });
 
     test('filtre sous forme courte : chemin complété', () => {
-        expect(around('mardi')).toEqual({ filtered: `${W} mardi`, parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` });
+        expect(around('mardi', { families: ['weekDays'] })).toEqual({ filtered: `${W} mardi`, parents: ['this_month', W], before: [`${W} lundi`], after: [`${W} mercredi`] });
     });
 
-    test('jour, sans fusion : jours voisins de la même famille', () => {
-        expect(around(`${W} mardi`)).toMatchObject({ before: `${W} lundi`, after: `${W} mercredi` });
+    test('jour, sans fusion : jours voisins, et le jour glissant de la colonne voisine avec les deux familles', () => {
+        expect(around(`${W} mardi`, { families: ['weekDays'] })).toMatchObject({ before: [`${W} lundi`], after: [`${W} mercredi`] });
+        expect(around(`${W} mardi`)).toMatchObject({ before: [`${W} lundi`], after: [`${W} mercredi`, `${W} today`] });
     });
 
-    test('today sans fusion : famille rollingDays, tomorrow seul', () => {
-        expect(around(`${W} today`)).toMatchObject({ before: null, after: `${W} tomorrow` });
+    test('today sans fusion, deux familles : un voisin par famille, de part et d\'autre de la colonne (bug mardi absent)', () => {
+        expect(around(`${W} today`)).toMatchObject({ filtered: `${W} today`, before: [`${W} mardi`], after: [`${W} jeudi`, `${W} tomorrow`] });
+        expect(around(`${W} mercredi`)).toMatchObject({ filtered: `${W} mercredi`, before: [`${W} mardi`], after: [`${W} jeudi`, `${W} tomorrow`] });
+    });
+
+    test('today sans fusion, une seule famille : ses voisins', () => {
+        expect(around(`${W} today`, { families: ['weekDays'] })).toMatchObject({ filtered: `${W} mercredi`, before: [`${W} mardi`], after: [`${W} jeudi`] });
+        expect(around(`${W} today`, { families: ['rollingDays'] })).toMatchObject({ before: [], after: [`${W} tomorrow`] });
+    });
+
+    test('heure sans fusion, deux familles : voisins sous le même parent (today aprem, pas mercredi aprem)', () => {
+        expect(around(`${W} today matin`)).toMatchObject({ before: [], after: [`${W} today aprem`] });
+        expect(around(`${W} mercredi matin`)).toMatchObject({ before: [], after: [`${W} mercredi aprem`] });
     });
 
     test('today avec fusion (mercredi) : mardi et tomorrow', () => {
-        expect(around(`${W} today`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} mardi`, after: `${W} tomorrow` });
+        expect(around(`${W} today`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: [`${W} mardi`], after: [`${W} tomorrow`] });
     });
 
     test('filtre weekday fusionné (mercredi = today) : affiché today, mêmes voisins que today', () => {
-        expect(around(`${W} mercredi`, { fusionWeekday: 'mercredi' })).toMatchObject({ filtered: `${W} today`, before: `${W} mardi`, after: `${W} tomorrow` });
+        expect(around(`${W} mercredi`, { fusionWeekday: 'mercredi' })).toMatchObject({ filtered: `${W} today`, before: [`${W} mardi`], after: [`${W} tomorrow`] });
     });
 
     test('voisin décalé avec fusion : tomorrow → tomorrow + 1 (vendredi)', () => {
-        expect(around(`${W} tomorrow`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: `${W} today`, after: `${W} tomorrow + 1` });
+        expect(around(`${W} tomorrow`, { fusionWeekday: 'mercredi' })).toMatchObject({ before: [`${W} today`], after: [`${W} tomorrow + 1`] });
     });
 
     test('bout de série : un seul voisin (lundi, vendredi)', () => {
-        expect(around(`${W} lundi`)).toMatchObject({ before: null, after: `${W} mardi` });
-        expect(around(`${W} vendredi`)).toMatchObject({ before: `${W} jeudi`, after: null });
+        expect(around(`${W} lundi`)).toMatchObject({ before: [], after: [`${W} mardi`] });
+        expect(around(`${W} vendredi`)).toMatchObject({ before: [`${W} jeudi`, `${W} tomorrow`], after: [] });
     });
 
     test('today = lundi, avec fusion : pas de voisin avant', () => {
-        expect(around(`${W} today`, { currentWeekday: 'lundi', fusionWeekday: 'lundi' })).toMatchObject({ before: null, after: `${W} tomorrow` });
+        expect(around(`${W} today`, { currentWeekday: 'lundi', fusionWeekday: 'lundi' })).toMatchObject({ before: [], after: [`${W} tomorrow`] });
     });
 
     test('heure : heures voisines du même jour', () => {
-        expect(around(`${W} mardi matin`)).toMatchObject({ before: null, after: `${W} mardi aprem` });
-        expect(around(`${W} today aprem`)).toMatchObject({ before: `${W} today matin`, after: null });
+        expect(around(`${W} mardi matin`)).toMatchObject({ before: [], after: [`${W} mardi aprem`] });
+        expect(around(`${W} today aprem`)).toMatchObject({ before: [`${W} today matin`], after: [] });
     });
 
     test('semaine : semaines voisines du mois, semaine décalée comprise si une tâche y est', () => {
-        expect(around(W)).toMatchObject({ before: null, after: 'this_month next_week' });
-        expect(around('this_month next_week')).toMatchObject({ before: W, after: 'this_month following_week' });
-        expect(around('this_month following_week')).toMatchObject({ after: null });
+        expect(around(W)).toMatchObject({ before: [], after: ['this_month next_week'] });
+        expect(around('this_month next_week')).toMatchObject({ before: [W], after: ['this_month following_week'] });
+        expect(around('this_month following_week')).toMatchObject({ after: [] });
         expect(around('this_month following_week', { shiftedSlots: ['this_month following_week + 1'] }))
-            .toMatchObject({ after: 'this_month following_week + 1' });
+            .toMatchObject({ after: ['this_month following_week + 1'] });
     });
 
     test('mois : mois voisins', () => {
-        expect(around('this_month')).toEqual({ filtered: 'this_month', parents: [], before: null, after: 'next_month' });
-        expect(around('next_month')).toEqual({ filtered: 'next_month', parents: [], before: 'this_month', after: null });
+        expect(around('this_month')).toEqual({ filtered: 'this_month', parents: [], before: [], after: ['next_month'] });
+        expect(around('next_month')).toEqual({ filtered: 'next_month', parents: [], before: ['this_month'], after: [] });
     });
 
     test('sans filtre ou filtre multiple : pas de voisinage', () => {
@@ -663,7 +675,7 @@ describe('« Voir autour » : parents et frères voisins du créneau filtré (li
 describe('« Voir autour » : tâches du voisinage (filtre élargi de la vue ligne)', () => {
     const W = 'this_month this_week';
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const AROUND_MARDI = { filtered: `${W} mardi`, parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` };
+    const AROUND_MARDI = { filtered: `${W} mardi`, parents: ['this_month', W], before: [`${W} lundi`], after: [`${W} mercredi`] };
     const filter = (slots) => ({ slots, expression: null });
     const ids = (tasks) => tasks.map(task => task.id).sort();
 
@@ -688,7 +700,7 @@ describe('« Voir autour » : tâches du voisinage (filtre élargi de la vue lig
     });
 
     test('fusion today (mercredi) : une tâche jeudi est dans le voisin tomorrow', () => {
-        const around = { filtered: `${W} today`, parents: ['this_month', W], before: `${W} mardi`, after: `${W} tomorrow` };
+        const around = { filtered: `${W} today`, parents: ['this_month', W], before: [`${W} mardi`], after: [`${W} tomorrow`] };
         const tasks = [t('j', 'jeudi aprem'), t('tm', 'tomorrow'), t('v', 'vendredi')];
         expect(ids(filterLineAround(tasks, filter([`${W} today`]), around, 'mercredi'))).toEqual(['j', 'tm']);
     });
@@ -721,8 +733,8 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
     test('today au niveau Hour avec fusion : parents, voisins repliés avec compteur, case du créneau filtré', () => {
         const { layout, tasksByPath } = runAround([`${W} today`], TASKS, 4, { fusionWeekday: 'mercredi' });
         expect(layout.around.parents.map(({ slot, count }) => [slot.path, count])).toEqual([['this_month', 1], [W, 1]]);
-        expect([layout.around.before.slot.path, layout.around.before.count]).toEqual([`${W} mardi`, 2]);
-        expect([layout.around.after.slot.path, layout.around.after.count]).toEqual([`${W} tomorrow`, 2]);
+        expect([layout.around.before[0].slot.path, layout.around.before[0].count]).toEqual([`${W} mardi`, 2]);
+        expect([layout.around.after[0].slot.path, layout.around.after[0].count]).toEqual([`${W} tomorrow`, 2]);
         expect(idsAt(tasksByPath, `${W} mardi`)).toEqual(['ma', 'maa']);
         expect(idsAt(tasksByPath, `${W} tomorrow`)).toEqual(['j', 'tw']);
         expect(idsAt(tasksByPath, `${W} today matin`)).toEqual(['tm']);
@@ -730,9 +742,16 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
         expect(layout.others.tasks).toEqual([]);
     });
 
+    test('today sans fusion, deux familles : voisin avant mardi, voisins après jeudi et tomorrow, chacun ses tâches', () => {
+        const { layout } = runAround([`${W} today`], TASKS, 4);
+        expect(layout.around.before.map(({ slot, count }) => [slot.path, count])).toEqual([[`${W} mardi`, 2]]);
+        expect(layout.around.after.map(({ slot, count }) => [slot.path, count])).toEqual([[`${W} jeudi`, 1], [`${W} tomorrow`, 1]]);
+        expect(layout.others.tasks).toEqual([]);
+    });
+
     test('une case de voisin est fermée et sans sous-case : les tâches de ses heures y remontent', () => {
         const { layout } = runAround([`${W} today`], TASKS, 4, { fusionWeekday: 'mercredi' });
-        expect(layout.around.before.slot).toMatchObject({ closed: true, inner: [] });
+        expect(layout.around.before[0].slot).toMatchObject({ closed: true, inner: [] });
         expect(layout.around.parents.every(({ slot }) => slot.inner.length === 0)).toBe(true);
     });
 
@@ -743,13 +762,13 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
 
     test('filtre weekday fusionné au niveau heure (mercredi matin = today matin) : le parent est le jour affiché', () => {
         const around = lineAround([`${W} mercredi matin`], { levelMaxIncluded: 4, families: ['weekDays', 'rollingDays'] }, 'mercredi', 'mercredi');
-        expect(around).toEqual({ filtered: `${W} today matin`, parents: ['this_month', W, `${W} today`], before: null, after: `${W} today aprem` });
+        expect(around).toEqual({ filtered: `${W} today matin`, parents: ['this_month', W, `${W} today`], before: [], after: [`${W} today aprem`] });
     });
 
     test('tâche sur le parent jour d\'un filtre heure : dans le parent, pas dans Autres créneaux', () => {
         const { layout } = runAround([`${W} mardi matin`], [t('d', 'mardi'), t('a', 'mardi aprem'), t('mm', 'mardi matin')], 4);
         expect(layout.around.parents.map(({ slot, count }) => [slot.path, count])).toEqual([['this_month', 0], [W, 0], [`${W} mardi`, 1]]);
-        expect(layout.around.after.count).toBe(1);
+        expect(layout.around.after[0].count).toBe(1);
         expect(layout.others.tasks).toEqual([]);
     });
 });

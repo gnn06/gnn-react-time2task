@@ -224,17 +224,11 @@ export interface LineAround {
     filtered: string,
     /** Ancêtres du créneau filtré, du plus large au plus proche. */
     parents: string[],
-    /** Frère qui précède le créneau filtré ; null en début de série. */
-    before: string | null,
-    /** Frère qui suit le créneau filtré ; null en fin de série. */
-    after: string | null,
+    /** Frères de la colonne qui précède celle du créneau filtré, un par famille affichée ; vide en début de série. */
+    before: string[],
+    /** Frères de la colonne qui suit celle du créneau filtré, un par famille affichée ; vide en fin de série. */
+    after: string[],
 }
-
-/** Plus proche case non vide avant (step -1) ou après (step 1) l'index donné. */
-const nearestPath = (paths: (string | null)[], index: number, step: 1 | -1): string | null => {
-    for (let i = index + step; i >= 0 && i < paths.length; i += step) if (paths[i]) return paths[i];
-    return null;
-};
 
 /**
  * « Voir autour » (cf. docs/line-view-spec.md) : les parents du créneau filtré et ses frères voisins. Les frères sont
@@ -248,28 +242,37 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
     const filterLevel = getSlotIdLevel(lastId(filterPath));
     const parentPath = parentOf(filterPath);
 
-    let row: (string | null)[];
+    // Lignes (une par famille) des cases que la vue afficherait pour le parent, au niveau du filtre, colonnes alignées.
+    let rows: (string | null)[][];
+    let row: (string | null)[] | undefined;
     let index: number;
     if (!parentPath) {
         // Mois : pas de parent, les mois dans l'ordre (mois décalés hors périmètre, cf. line-view.todo.md).
-        row = SLOTIDS_BY_LEVEL[filterLevel] ?? [];
+        rows = [SLOTIDS_BY_LEVEL[filterLevel] ?? []];
+        row = rows[0];
         index = row.indexOf(filterPath);
     } else {
         const levelConf = { ...conf, levelMaxIncluded: filterLevel };
         // Case(s) du créneau filtré telles que la vue les affiche (fusion : mercredi → today).
         const displayed = lineCells([filterPath], levelConf, currentWeekday, fusionWeekday).rows.flatMap(r => r.paths);
-        const rows = lineCells([parentPath], levelConf, currentWeekday, fusionWeekday).rows.map(r => r.paths);
-        row = rows.find(paths => paths.includes(filterPath))
-            ?? rows.find(paths => paths.some(path => path !== null && displayed.includes(path))) ?? [];
-        index = row.includes(filterPath) ? row.indexOf(filterPath) : row.findIndex(path => path !== null && displayed.includes(path));
+        rows = lineCells([parentPath], levelConf, currentWeekday, fusionWeekday).rows.map(r => r.paths);
+        const position = (paths: (string | null)[]) => paths.includes(filterPath) ? paths.indexOf(filterPath)
+            : paths.findIndex(path => path !== null && displayed.includes(path));
+        row = rows.find(paths => paths.includes(filterPath)) ?? rows.find(paths => position(paths) >= 0);
+        index = row ? position(row) : -1;
     }
     // Parents du créneau tel qu'il est affiché (fusion : `mercredi matin` → parent `today`), pour qu'ils soient des cases
     // de la grille.
-    const filtered = index >= 0 ? row[index] as string : filterPath;
+    const filtered = row && index >= 0 ? row[index] as string : filterPath;
     const tokens = tokensOf(filtered);
     const parents = tokens.slice(0, -1).map((_, i) => tokens.slice(0, i + 1).join(' '));
-    if (index < 0) return { filtered, parents, before: null, after: null };
-    return { filtered, parents, before: nearestPath(row, index, -1), after: nearestPath(row, index, 1) };
+    if (index < 0) return { filtered, parents, before: [], after: [] };
+    // Frères : les cases d'une colonne adjacente, une par famille, sous le même parent que le créneau affiché (sans
+    // fusion, la ligne `mercredi` n'apporte pas `mercredi aprem` comme voisin de `today matin`).
+    const parent = parents.at(-1);
+    const columnAt = (column: number) => rows.map(paths => paths[column] ?? null)
+        .filter((path): path is string => path !== null && (!parent || path.startsWith(parent + ' ')));
+    return { filtered, parents, before: columnAt(index - 1), after: columnAt(index + 1) };
 }
 
 /**
@@ -282,7 +285,7 @@ export function lineAroundScope(around: LineAround, fusionWeekday: FusionWeekday
         .map(path => path ? parseNormalized(path, fusionWeekday) : undefined)
         .filter((branch): branch is Branch => branch !== undefined);
     const parents = branches(around.parents);
-    const neighbors = branches([around.before, around.after]);
+    const neighbors = branches([...around.before, ...around.after]);
     return branch => parents.some(parent => isBranchEqualDeep(branch, parent))
         || neighbors.some(neighbor => isBranchEqualOrInclude(branch, neighbor, false));
 }
@@ -324,7 +327,7 @@ function addPath(slots: Slot[], tokens: string[], parentPath = '', close = true)
  * La chaîne est nécessaire au placement (étape C) : une tâche y descend case par case.
  */
 export function buildLineGrid(cells: LineCells, around: LineAround | null = null): Slot[] {
-    const displayed = [...cells.rows.flatMap(row => row.paths), around?.before ?? null, around?.after ?? null]
+    const displayed = [...cells.rows.flatMap(row => row.paths), ...(around?.before ?? []), ...(around?.after ?? [])]
         .filter((path): path is string => path !== null)
         .reduce((slots, path) => addPath(slots, tokensOf(path)), [] as Slot[]);
     // « Voir autour » : un frère voisin est une case affichée fermée (ses sous-créneaux y remontent) ; un parent est une
@@ -378,8 +381,10 @@ export interface LineAroundLayout {
     /** Chemin du créneau filtré tel qu'il est affiché (libellé de sa puce). */
     filtered: string,
     parents: LineAroundSlot[],
-    before: LineAroundSlot | null,
-    after: LineAroundSlot | null,
+    /** Frères de la colonne précédente, un par famille ; vide en début de série. */
+    before: LineAroundSlot[],
+    /** Frères de la colonne suivante, un par famille ; vide en fin de série. */
+    after: LineAroundSlot[],
 }
 
 export interface LineLayout<T = unknown> {
@@ -406,7 +411,7 @@ function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string
  */
 export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement<T>, cells: LineCells, around: LineAround | null = null): LineLayout<T> {
     const byPath = indexSlots(grid);
-    const aroundPaths = around ? [...around.parents, around.before, around.after] : [];
+    const aroundPaths = around ? [...around.parents, ...around.before, ...around.after] : [];
     // Les cases de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone « Autres créneaux ».
     const displayed = new Set([...cells.rows.flatMap(row => row.paths), ...aroundPaths].filter((path): path is string => path !== null));
     const filteredSlot = cells.filtered ? byPath.get(cells.filtered) : undefined;
@@ -441,8 +446,8 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
         around: around && {
             filtered: around.filtered,
             parents: around.parents.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
-            before: aroundSlot(around.before),
-            after: aroundSlot(around.after),
+            before: around.before.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
+            after: around.after.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
         },
     };
 }

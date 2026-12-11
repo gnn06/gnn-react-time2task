@@ -40,37 +40,41 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
     const tasksAt = (path) => tasksByPath.get(path) ?? NO_TASKS;
     const { around, rows, columns, others, filtered } = layout;
 
-    // Colonnes : frère replié = largeur de sa puce (0fr) ; déplié = une part ; créneau filtré = une part par colonne.
-    // Toutes en minmax(px, fr) : le navigateur interpole grid-template-columns, la colonne s'élargit progressivement.
-    const neighborTrack = ({ slot }) => {
-        const width = crumbWidth(slotLabel(slot, fusionWeekday));
-        return isOpen(slot.path) ? `minmax(${Math.max(200, width)}px, 1fr)` : `minmax(${width}px, 0fr)`;
+    // Colonnes : frères repliés = largeur de la plus large de leurs puces (0fr) ; dès qu'un frère y est déplié = une
+    // part ; créneau filtré = une part par colonne. Toutes en minmax(px, fr) : le navigateur interpole
+    // grid-template-columns, la colonne s'élargit progressivement.
+    const neighborTrack = (neighbors) => {
+        const width = Math.max(...neighbors.map(({ slot }) => crumbWidth(slotLabel(slot, fusionWeekday))));
+        return neighbors.some(({ slot }) => isOpen(slot.path)) ? `minmax(${Math.max(200, width)}px, 1fr)` : `minmax(${width}px, 0fr)`;
     };
+    const hasBefore = around.before.length > 0;
+    const hasAfter = around.after.length > 0;
     const filteredColumns = Math.max(columns, 1);
     const tracks = [
-        around.before && neighborTrack(around.before),
+        hasBefore && neighborTrack(around.before),
         `minmax(${180 * filteredColumns}px, ${filteredColumns}fr)`,
-        around.after && neighborTrack(around.after),
+        hasAfter && neighborTrack(around.after),
     ].filter(Boolean);
-    const filteredColumn = around.before ? 3 : 2;
+    const filteredColumn = hasBefore ? 3 : 2;
     const span = { gridColumn: `2 / span ${tracks.length}` };
 
     const filteredLabel = slotLabel({ id: IDizer(around.filtered)?.at(-1) ?? around.filtered, path: around.filtered }, fusionWeekday);
 
     const filteredCrumb = <SlotCrumb id={around.filtered} label={filteredLabel} filtered />;
 
-    const neighborCell = (neighbor, gridColumn) => {
-        const { slot, count } = neighbor;
-        const open = isOpen(slot.path);
-        return <DashedCell key={slot.path} style={{ gridColumn }} data-testid={`around-neighbor-${slot.path}`}>
-            <div className="mb-1">
-                <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={open} onToggle={() => toggle(slot.path)} />
-            </div>
-            <Collapse in={open} timeout={EXPAND_MS} unmountOnExit>
-                <Slot slot={slot} placedTasks={tasksAt(slot.path)} />
-            </Collapse>
+    // Une colonne de frères : un frère par famille affichée, empilés (puce puis case dépliée), dans l'ordre des familles.
+    const neighborCell = (neighbors, gridColumn) =>
+        <DashedCell key={neighbors[0].slot.path} style={{ gridColumn }} data-testid={`around-neighbor-${neighbors[0].slot.path}`}>
+            {neighbors.map(({ slot, count }) => {
+                const open = isOpen(slot.path);
+                return <div key={slot.path} className="mb-1">
+                    <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={open} onToggle={() => toggle(slot.path)} />
+                    <Collapse in={open} timeout={EXPAND_MS} unmountOnExit>
+                        <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} /></div>
+                    </Collapse>
+                </div>;
+            })}
         </DashedCell>;
-    };
 
     return (
         <div className="inline-grid border-none divide-dashed border-gray-400 divide-gray-400 divide-x divide-y border-e-2 border-b-2 p-0 bg-white"
@@ -96,7 +100,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
 
             {/* Ligne du niveau du filtre : une cellule par créneau, sa puce puis son contenu. */}
             <DashedRowHeader style={{ gridColumn: 1 }}>{rows.length > 0 ? rowLabel(rows[0].titleKey) : null}</DashedRowHeader>
-            {around.before && neighborCell(around.before, 2)}
+            {hasBefore && neighborCell(around.before, 2)}
             <DashedCell style={{ gridColumn: filteredColumn }} data-testid="around-filtered">
                 {/* Puce du créneau filtré ; avec une case du créneau filtré (tâches sans heure, sans jour), en fil
                     d'Ariane avec sa puce (« today/mercredi › Sans heure »), la case dépliée au-dessus de ses cases. */}
@@ -115,12 +119,12 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
                     ])}
                 </div>
             </DashedCell>
-            {around.after && neighborCell(around.after, filteredColumn + 1)}
+            {hasAfter && neighborCell(around.after, filteredColumn + 1)}
 
             <Tooltip title={othersHint} placement="right">
                 <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('autres')}</DashedRowHeader>
             </Tooltip>
-            {around.before && <DashedCell style={{ gridColumn: 2 }} />}
+            {hasBefore && <DashedCell style={{ gridColumn: 2 }} />}
             <DashedCell style={{ gridColumn: filteredColumn }}>
                 <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                     {others.cells.map((cellTasks, i) =>
@@ -129,7 +133,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
                         </div>)}
                 </div>
             </DashedCell>
-            {around.after && <DashedCell style={{ gridColumn: filteredColumn + 1 }} />}
+            {hasAfter && <DashedCell style={{ gridColumn: filteredColumn + 1 }} />}
         </div>
     );
 }

@@ -224,13 +224,20 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 - **Parents** : tous les ancêtres du créneau filtré (filtre `mercredi` → `this_month`, `this_week` ; filtre
   `this_week` → `this_month` ; filtre `this_month` → aucun). Un parent ne montre que les tâches **posées
   directement sur lui**, pas celles de ses autres sous-créneaux (une tâche `lundi` n'apparaît pas dans `this_week`).
-- **Frères voisins** : le frère qui précède et celui qui suit le créneau filtré, au même niveau et sous le même
-  parent, parmi les créneaux que la vue afficherait pour ce parent (mêmes familles, même fusion, mêmes règles des
-  créneaux décalés). Filtre `today` avec fusion (today = mercredi) → `mardi` et `tomorrow/jeudi`. Filtre `today`
-  sans fusion → `tomorrow` seul (famille `rollingDays`). Filtre `this_week` → `next_week` seul. Filtre `matin` →
-  `aprem`. Filtre mois : les autres mois, dans l'ordre (pas de parent).
-- Un voisin est le **plus proche créneau affiché** de la ligne : une colonne sans case (jour glissant sans weekday
-  sur la ligne `rollingDays`) est sautée.
+- **Frères voisins** : les créneaux de la **colonne qui précède** et de celle **qui suit** la colonne du créneau
+  filtré, au même niveau et sous le même parent, parmi les créneaux que la vue afficherait pour ce parent (mêmes
+  familles, même fusion, mêmes règles des créneaux décalés). **Un voisin par famille affichée** : sans fusion, avec
+  les deux familles, une colonne peut porter deux voisins (`jeudi` et `tomorrow`) ; une famille sans case dans cette
+  colonne n'en donne pas.
+- Exemples (today = mercredi) :
+  - filtre `today` ou `mercredi`, sans fusion, deux familles → avant `mardi` ; après `jeudi` et `tomorrow` ;
+  - filtre `today`, sans fusion, `weekDays` seule → le créneau affiché est `mercredi` : `mardi` et `jeudi` ;
+  - filtre `today`, sans fusion, `rollingDays` seule → `tomorrow` seul ;
+  - filtre `today` avec fusion → `mardi` et `tomorrow/jeudi` ;
+  - filtre `this_week` → `next_week` seul ; filtre `matin` → `aprem` ; filtre mois : les autres mois, dans l'ordre
+    (pas de parent).
+- Les voisins restent **sous le même parent** : filtre `today matin` sans fusion, deux familles → `today aprem`,
+  pas `mercredi aprem`.
 - Avec la fusion, le créneau filtré est la case qui l'affiche (filtre `mercredi`, today = mercredi → `today`), et
   ses parents sont ceux de cette case (`this_month › this_week`).
 - **En bout de série, un seul voisin** : pas de frère pris chez le parent voisin (today = lundi → `tomorrow`
@@ -258,15 +265,18 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 
 - Ligne **Au-dessus**, en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
   proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
-- Ligne du niveau du filtre : frère précédent, créneau filtré, frère suivant, chacun dans sa colonne. Chaque
+- Ligne du niveau du filtre : frères précédents, créneau filtré, frères suivants, chacun dans sa colonne ; deux
+  frères d'une même colonne (un par famille) y sont empilés, chacun avec sa puce, dans l'ordre des familles
+  (`weekDays` puis `rollingDays`). Chaque
   créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, sa puce suivie
   de la puce « Sans heure » ou « Sans jour » en fil d'Ariane, la case dépliée, puis ses cases du niveau affiché, côte à
   côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
-  empilées dans sa cellule, chacune avec son titre. Les frères sont ceux de la famille du créneau filtré.
+  empilées dans sa cellule, chacune avec son titre.
 - Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
 - Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
   avec l'icône cible, sans compteur ni bouton.
-- Colonne d'un frère replié : la largeur de sa puce ; déplié : une part de la largeur, comme les cases du filtré.
+- Colonne de frères repliés : la largeur de la plus large de ses puces ; dès qu'un frère y est déplié : une part de
+  la largeur, comme les cases du filtré.
   ÉCART : la largeur d'une puce est estimée d'après son libellé (une largeur ajustée au contenu ne s'anime pas).
 
 **Glisser-déposer**
@@ -369,3 +379,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   seules les cases dépliées le sont.
 - **10/12/2026** — avec « Voir autour », la puce « Sans heure » suit celle du créneau filtré en fil d'Ariane
   (`today/mercredi › Sans heure`) ; sans l'option, rendu inchangé.
+- **11/12/2026** — FIX voisins sans fusion avec les deux familles : filtre `today`, `mardi` disparaissait (voisins
+  pris sur la seule ligne `rollingDays`). Les voisins sont désormais les créneaux des colonnes adjacentes, un par
+  famille affichée (remplace « un voisin = plus proche créneau affiché de la ligne du filtré »).

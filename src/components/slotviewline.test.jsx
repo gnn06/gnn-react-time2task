@@ -150,7 +150,7 @@ describe('SlotViewLine', () => {
 
 describe('SlotViewLine — « Voir autour »', () => {
     const W = 'this_month this_week';
-    const AROUND = { filtered: `${W} mardi`, parents: ['this_month', W], before: `${W} lundi`, after: `${W} mercredi` };
+    const AROUND = { filtered: `${W} mardi`, parents: ['this_month', W], before: [`${W} lundi`], after: [`${W} mercredi`] };
     const TASKS = [{ id: 'w', slotExpr: 'this_week' }, { id: 'l1', slotExpr: 'lundi' }, { id: 'l2', slotExpr: 'lundi matin' },
         { id: 'ma', slotExpr: 'mardi' }];
     const renderAround = (props = {}) => render(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]}
@@ -163,6 +163,16 @@ describe('SlotViewLine — « Voir autour »', () => {
         expect(screen.getByTestId(`around-count-${W} lundi`)).toHaveTextContent('2');
         expect(screen.getByTestId(`around-count-${W} mercredi`)).toHaveTextContent('0');
         expect(paths()).toEqual([`${W} mardi`]);
+    });
+
+    test('deux voisins dans une colonne (un par famille) : deux puces empilées, chacune dépliable', async () => {
+        const around = { ...AROUND, after: [`${W} mercredi`, `${W} today`] };
+        render(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={around} />);
+        const column = screen.getByTestId(`around-neighbor-${W} mercredi`);
+        expect(column).toContainElement(screen.getByTestId(`around-crumb-${W} today`));
+        await userEvent.click(screen.getByLabelText(`expand-${W} today`));
+        expect(paths()).toContain(`${W} today`);
+        expect(screen.getByTestId(`around-count-${W} mercredi`)).toBeInTheDocument();
     });
 
     test('créneau filtré : puce sans compteur ni bouton', () => {
@@ -188,7 +198,7 @@ describe('SlotViewLine — « Voir autour »', () => {
     test('changement de filtre : les dépliages sont remis à zéro', async () => {
         const { rerender } = renderAround();
         await userEvent.click(screen.getByLabelText(`expand-${W} lundi`));
-        const around = { filtered: `${W} jeudi`, parents: ['this_month', W], before: `${W} mercredi`, after: `${W} vendredi` };
+        const around = { filtered: `${W} jeudi`, parents: ['this_month', W], before: [`${W} mercredi`], after: [`${W} vendredi`] };
         rerender(<SlotViewLine tasks={TASKS} filterSlots={[`${W} jeudi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={around} />);
         await userEvent.click(screen.getByLabelText(`expand-${W} mercredi`));
         rerender(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={AROUND} />);

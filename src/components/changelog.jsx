@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '10/12/2026';
+export const RELEASE = '11/12/2026';
 
 const text = `
+11/12/2026
+==========
+- FIX vue ligne, « Voir autour » sans fusion today avec les deux familles : avec un filtre sur today, le jour d'avant (mardi) n'apparaissait pas. Les voisins sont maintenant les créneaux des colonnes d'à côté, un par famille : mardi avant, jeudi et tomorrow empilés après
+
 10/12/2026
 ==========
 - vue ligne : les tâches posées sur le créneau filtré sans être plus précises (une tâche « today » sans heure avec le niveau Hour, une tâche « this_week » sans jour avec le niveau Day) sont dans une case « Sans heure » / « Sans jour » au-dessus des cases, et non plus dans la zone « Autres créneaux » : du plus large en haut au plus fin en bas. La case est repliée par défaut (une puce avec le nombre de tâches, ▸ pour la déplier) et présente même vide ; on ne peut pas y déposer de tâche. Avec « Voir autour », sa puce suit celle du créneau filtré en fil d'Ariane (« today/mercredi › Sans heure »)

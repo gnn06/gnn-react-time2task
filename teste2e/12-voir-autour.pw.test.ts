@@ -21,14 +21,14 @@ async function ouvrir(page: Page): Promise<void> {
 }
 
 /** Tâches créées par l'UI (filtre vide), créneaux posés par API, puis filtre et conf de vue posés en base. */
-async function preparer(page: Page, tasks: Array<[string, string]>): Promise<void> {
+async function preparer(page: Page, tasks: Array<[string, string]>, mergeToday = true): Promise<void> {
     await ouvrir(page);
     for (const [title, slotExpr] of tasks) {
         await creerTache(page, title);
         await setTaskSlotExpr(title, slotExpr);
     }
     await setFilterSlots([`${W} today`]);
-    await setViewConf({ view: 'line', levelMaxIncluded: 4, mergeToday: true, around: true });
+    await setViewConf({ view: 'line', levelMaxIncluded: 4, mergeToday, around: true, families: ['weekDays', 'rollingDays'] });
     await page.reload();
     await waitForAppReady(page);
 }
@@ -105,6 +105,15 @@ test.describe('Vue ligne — Voir autour', () => {
         await expect(slot).toBeVisible();
         await glisser(page, tToday, await slot.boundingBox());
         await expect(slot.getByText(tToday)).toBeVisible();
+    });
+
+    test('sans fusion, deux familles : mardi avant ; jeudi et tomorrow empilés après', async ({ page }) => {
+        await preparer(page, [], false);
+        await expect(page.getByTestId(`around-crumb-${W} mardi`)).toBeVisible();
+        const after = page.getByTestId(`around-neighbor-${W} jeudi`);
+        await expect(after.getByTestId(`around-crumb-${W} jeudi`)).toBeVisible();
+        await expect(after.getByTestId(`around-crumb-${W} tomorrow`)).toBeVisible();
+        if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/autour-sans-fusion.png` });
     });
 
     test('interrupteur grisé hors vue ligne', async ({ page }) => {
