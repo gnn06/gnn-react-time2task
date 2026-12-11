@@ -273,8 +273,10 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   côte).
 - Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont **empilées** dans sa cellule, sur le
   même principe que les frères : **une puce, puis son contenu**, pour chaque créneau de tête (le créneau du niveau du
-  filtre auquel appartiennent les cases de la ligne). Filtre `today` (today = jeudi), niveau Day ou Hour : puce
-  `jeudi` puis ses cases, puis puce `today` puis ses cases ; ni titre de famille, ni espace en plus.
+  filtre auquel appartiennent les cases de la ligne). Le bloc du **créneau filtré vient toujours en premier**, quelle
+  que soit sa famille, pour que son fil d'Ariane soit en haut de la cellule. Filtre `today` (today = jeudi), niveau Day
+  ou Hour : puce `today` puis ses cases, puis puce `jeudi` puis ses cases ; filtre `jeudi` : `jeudi` puis `today`. Ni
+  titre de famille, ni espace en plus.
   - La puce du créneau filtré est la puce bleue avec l'icône cible ; celle de l'autre famille (`jeudi`) est une
     puce **neutre** : grise, sans compteur, sans chevron (toujours affichée, elle ne se replie pas).
   - La puce « Sans heure » suit celle du créneau filtré, dans son bloc (`today › Sans heure`) ; l'autre famille n'a
@@ -393,4 +395,4 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   famille affichée (remplace « un voisin = plus proche créneau affiché de la ligne du filtré »).
 - **11/12/2026** — « Voir autour », sans fusion avec deux familles : dans la cellule du créneau filtré, une puce par
   créneau de tête puis son contenu (puce neutre pour l'autre famille), comme les frères ; plus de titres de famille
-  quand chaque ligne a son propre créneau de tête.
+  quand chaque ligne a son propre créneau de tête. Le bloc du créneau filtré vient en premier (fil d'Ariane en haut).

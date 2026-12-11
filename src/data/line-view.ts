@@ -388,8 +388,8 @@ export interface LineAroundLayout {
     /** Chemin du créneau filtré tel qu'il est affiché (libellé de sa puce). */
     filtered: string,
     /**
-     * Lignes de la cellule du créneau filtré, regroupées par créneau de tête, dans l'ordre des lignes : sans fusion,
-     * avec deux familles, `mercredi` puis `today` (un groupe chacun) ; filtre semaine : un seul groupe `this_week`.
+     * Lignes de la cellule du créneau filtré, regroupées par créneau de tête, le groupe du créneau filtré en premier :
+     * sans fusion, deux familles, filtre `today` → `today` puis `mercredi` ; filtre semaine : un seul groupe `this_week`.
      */
     groups: LineAroundGroup[],
     parents: LineAroundSlot[],
@@ -449,12 +449,16 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
     // Créneau de tête d'une ligne : l'ancêtre de ses cases au niveau du créneau filtré.
     const headOf = (row: LineCellsRow, filtered: string) =>
         tokensOf(row.paths.find((path): path is string => path !== null) ?? filtered).slice(0, tokensOf(filtered).length).join(' ');
-    const groupRows = (filtered: string) => cells.rows.reduce((groups, row, i) => {
-        const head = headOf(row, filtered);
-        const last = groups.at(-1);
-        if (last?.head === head) last.rows.push(rows[i]); else groups.push({ head, rows: [rows[i]] });
-        return groups;
-    }, [] as LineAroundGroup[]);
+    // Le groupe du créneau filtré passe en premier : son fil d'Ariane est en haut de la cellule, quelle que soit sa famille.
+    const groupRows = (filtered: string) => {
+        const groups = cells.rows.reduce((acc, row, i) => {
+            const head = headOf(row, filtered);
+            const last = acc.at(-1);
+            if (last?.head === head) last.rows.push(rows[i]); else acc.push({ head, rows: [rows[i]] });
+            return acc;
+        }, [] as LineAroundGroup[]);
+        return [...groups.filter(({ head }) => head === filtered), ...groups.filter(({ head }) => head !== filtered)];
+    };
     return {
         columns: cells.columns,
         rows,

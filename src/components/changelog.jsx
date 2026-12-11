@@ -7,7 +7,7 @@ const text = `
 11/12/2026
 ==========
 - FIX vue ligne, « Voir autour » sans fusion today avec les deux familles : avec un filtre sur today, le jour d'avant (mardi) n'apparaissait pas. Les voisins sont maintenant les créneaux des colonnes d'à côté, un par famille : mardi avant, jeudi et tomorrow empilés après
-- vue ligne, « Voir autour » sans fusion today avec les deux familles : dans la colonne du créneau filtré, chaque jour a sa puce puis son contenu (mercredi, puis today), comme les colonnes voisines ; plus de titres de famille ni d'espaces en trop
+- vue ligne, « Voir autour » sans fusion today avec les deux familles : dans la colonne du créneau filtré, chaque jour a sa puce puis son contenu (today en premier, avec son fil d'Ariane en haut, puis mercredi), comme les colonnes voisines ; plus de titres de famille ni d'espaces en trop
 
 10/12/2026
 ==========

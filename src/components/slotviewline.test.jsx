@@ -221,7 +221,7 @@ describe('SlotViewLine — « Voir autour »', () => {
     const BOTH = { levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] };
     const before = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-    test('sans fusion, deux familles : une puce par jour de tête puis sa case, puce neutre pour mercredi, sans titres de famille', () => {
+    test('sans fusion, deux familles : une puce par jour de tête puis sa case, today (filtré) d\'abord, puce neutre pour mercredi, sans titres de famille', () => {
         const around = { filtered: `${W} today`, parents: ['this_month', W], before: [`${W} mardi`], after: [`${W} jeudi`, `${W} tomorrow`] };
         render(<SlotViewLine tasks={[]} filterSlots={[`${W} today`]} conf={BOTH} snapDates={SNAP} around={around} />);
         const cell = screen.getByTestId('around-filtered');
@@ -231,9 +231,10 @@ describe('SlotViewLine — « Voir autour »', () => {
         expect(screen.queryByLabelText(`expand-${W} mercredi`)).not.toBeInTheDocument();
         expect(screen.queryByTestId(`around-count-${W} mercredi`)).not.toBeInTheDocument();
         const slot = (path) => screen.getAllByTestId('slot').find(el => el.getAttribute('data-path') === path);
-        expect(before(wedCrumb, slot(`${W} mercredi`))).toBe(true);
-        expect(before(slot(`${W} mercredi`), todayCrumb)).toBe(true);
+        // Bloc du créneau filtré en premier : le fil d'Ariane est en haut de la cellule.
         expect(before(todayCrumb, slot(`${W} today`))).toBe(true);
+        expect(before(slot(`${W} today`), wedCrumb)).toBe(true);
+        expect(before(wedCrumb, slot(`${W} mercredi`))).toBe(true);
         expect(cell).not.toHaveTextContent(/weekDays|rollingDays/);
     });
 

@@ -106,7 +106,8 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
             <DashedRowHeader style={{ gridColumn: 1 }}>{rows.length > 0 ? rowLabel(rows[0].titleKey) : null}</DashedRowHeader>
             {hasBefore && neighborCell(around.before, 2)}
             <DashedCell style={{ gridColumn: filteredColumn }} data-testid="around-filtered">
-                {/* Un bloc par créneau de tête (sans fusion, deux familles : mercredi puis today) : sa puce, puis ses
+                {/* Un bloc par créneau de tête, celui du créneau filtré en premier (sans fusion, deux familles : today puis
+                    mercredi avec un filtre today) : sa puce, puis ses
                     cases. Le créneau filtré a la puce bleue, suivie en fil d'Ariane de la puce « Sans heure » quand il a
                     une case du créneau filtré ; l'autre famille, une puce neutre. Titres de famille seulement quand
                     plusieurs lignes partagent le même créneau de tête (filtre semaine). */}

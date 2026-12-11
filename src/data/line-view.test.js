@@ -751,9 +751,10 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
 
     const groupsOf = (layout) => layout.around.groups.map(({ head, rows }) => [head, rows.map(row => row.titleKey)]);
 
-    test('créneau filtré, sans fusion, deux familles : un groupe par créneau de tête (jour), dans l\'ordre des familles', () => {
-        expect(groupsOf(runAround([`${W} today`], [], 3).layout)).toEqual([[`${W} mercredi`, ['weekDays']], [`${W} today`, ['rollingDays']]]);
-        expect(groupsOf(runAround([`${W} today`], [], 4).layout)).toEqual([[`${W} mercredi`, ['weekHours']], [`${W} today`, ['rollingHours']]]);
+    test('créneau filtré, sans fusion, deux familles : un groupe par créneau de tête (jour), celui du créneau filtré en premier', () => {
+        expect(groupsOf(runAround([`${W} today`], [], 3).layout)).toEqual([[`${W} today`, ['rollingDays']], [`${W} mercredi`, ['weekDays']]]);
+        expect(groupsOf(runAround([`${W} today`], [], 4).layout)).toEqual([[`${W} today`, ['rollingHours']], [`${W} mercredi`, ['weekHours']]]);
+        expect(groupsOf(runAround([`${W} mercredi`], [], 4).layout)).toEqual([[`${W} mercredi`, ['weekHours']], [`${W} today`, ['rollingHours']]]);
     });
 
     test('créneau filtré avec fusion : un seul groupe, celui du créneau affiché', () => {
