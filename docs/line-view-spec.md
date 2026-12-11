@@ -280,14 +280,16 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   ou Hour : puce `today` puis ses cases, puis puce `jeudi` puis ses cases ; filtre `jeudi` : `jeudi` puis `today`. Ni
   titre de famille, ni espace en plus.
   - La puce du créneau filtré est la puce bleue avec l'icône cible ; celle de l'autre famille (`jeudi`) est une
-    puce **neutre** : grise, sans compteur, sans chevron (toujours affichée, elle ne se replie pas).
+    puce **neutre** : bleue comme toute puce dépliée, sans icône cible, sans compteur, sans chevron (toujours
+    affichée, elle ne se replie pas).
   - La puce « Sans heure » suit celle du créneau filtré, dans son bloc (`today › Sans heure`) ; l'autre famille n'a
     pas de case « Sans heure » (ses tâches sans heure restent dans « Autres créneaux »).
   - Quand plusieurs lignes partagent le même créneau de tête (filtre `this_week`, niveau Day : `lundi…vendredi` et
     `today, tomorrow` sont tous sous `this_week`), une seule puce, puis chaque ligne avec son titre de famille.
 - Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
-- Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
-  avec l'icône cible, sans compteur ni bouton.
+- Puces : même aspect pour parents et frères : grises repliées, **bleues dépliées, du même bleu que la puce du
+  créneau filtré** (puce « Sans heure » et puce neutre de l'autre famille comprises). Le créneau filtré a en plus
+  l'icône cible, sans compteur ni bouton.
 - Colonne de frères repliés : la largeur de la plus large de ses puces ; dès qu'un frère y est déplié : une part de
   la largeur, comme les cases du filtré.
   ÉCART : la largeur d'une puce est estimée d'après son libellé (une largeur ajustée au contenu ne s'anime pas).
@@ -400,3 +402,5 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   quand chaque ligne a son propre créneau de tête. Le bloc du créneau filtré vient en premier (fil d'Ariane en haut).
 - **11/12/2026** — voisins empilés dans le même ordre que la cellule du créneau filtré : la famille du créneau filtré
   d'abord (filtre `today` : `tomorrow` puis `jeudi`).
+- **11/12/2026** — toutes les puces dépliées ont le bleu de la puce du créneau filtré (auparavant bleu clair, et
+  grise pour la puce neutre).

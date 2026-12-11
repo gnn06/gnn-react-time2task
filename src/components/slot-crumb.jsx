@@ -20,7 +20,8 @@ function Count({ id, count }) {
  */
 export default function SlotCrumb({ id, label, count, open, filtered = false, collapsible = true, onToggle }) {
     const toggleable = !filtered && collapsible;
-    const color = filtered ? "bg-blue-200" : !collapsible ? "bg-gray-100" : open ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200";
+    // Dépliée (créneau filtré, puce neutre toujours dépliée, puce ouverte) : le bleu du créneau filtré ; repliée : gris.
+    const color = filtered || !collapsible || open ? "bg-blue-200" : "bg-gray-100 hover:bg-gray-200";
     return <span className={"inline-flex items-center gap-0.5 rounded px-1.5 h-7 " + color} data-testid={`around-crumb-${id}`}>
         {filtered && <TargetIcon fontSize="small" color="primary" />}
         <Typography variant="body2" fontStyle="italic" fontWeight={filtered ? 'bold' : 'normal'} noWrap>{label}</Typography>
