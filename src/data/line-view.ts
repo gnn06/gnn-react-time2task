@@ -377,9 +377,21 @@ export interface LineAroundSlot {
     count: number,
 }
 
+/** « Voir autour » : lignes du créneau filtré qui partagent un même créneau de tête (créneau du niveau du filtre). */
+export interface LineAroundGroup {
+    /** Créneau de tête : le créneau filtré tel qu'il est affiché, ou son équivalent de l'autre famille (sans fusion). */
+    head: string,
+    rows: LineRow[],
+}
+
 export interface LineAroundLayout {
     /** Chemin du créneau filtré tel qu'il est affiché (libellé de sa puce). */
     filtered: string,
+    /**
+     * Lignes de la cellule du créneau filtré, regroupées par créneau de tête, dans l'ordre des lignes : sans fusion,
+     * avec deux familles, `mercredi` puis `today` (un groupe chacun) ; filtre semaine : un seul groupe `this_week`.
+     */
+    groups: LineAroundGroup[],
     parents: LineAroundSlot[],
     /** Frères de la colonne précédente, un par famille ; vide en début de série. */
     before: LineAroundSlot[],
@@ -426,16 +438,26 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
     const otherColumns = Math.max(cells.columns, 1);
     const otherCells: T[][] = Array.from({ length: otherColumns }, (_, column) =>
         otherTasks.filter((_task, i) => i % otherColumns === column));
-    return {
-        columns: cells.columns,
-        rows: cells.rows.map(row => ({
+    const rows: LineRow[] = cells.rows.map(row => ({
             key: row.key,
             titleKey: row.titleKey,
             cells: row.paths.map((path, i) => {
                 const slot = path ? byPath.get(path) : undefined;
                 return { testId: `line-${row.key}-${i}`, slots: slot ? [slot] : [] };
             }),
-        })),
+    }));
+    // Créneau de tête d'une ligne : l'ancêtre de ses cases au niveau du créneau filtré.
+    const headOf = (row: LineCellsRow, filtered: string) =>
+        tokensOf(row.paths.find((path): path is string => path !== null) ?? filtered).slice(0, tokensOf(filtered).length).join(' ');
+    const groupRows = (filtered: string) => cells.rows.reduce((groups, row, i) => {
+        const head = headOf(row, filtered);
+        const last = groups.at(-1);
+        if (last?.head === head) last.rows.push(rows[i]); else groups.push({ head, rows: [rows[i]] });
+        return groups;
+    }, [] as LineAroundGroup[]);
+    return {
+        columns: cells.columns,
+        rows,
         others: cells.filterSlotIds.length === 0 ? null : {
             filterSlotId: cells.filterSlotIds.length === 1 ? cells.filterSlotIds[0] : null,
             tasks: otherTasks,
@@ -445,6 +467,7 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
             ? { slot: { ...filteredSlot, inner: [] }, title: FILTERED_TITLE[cells.level], tasks: filteredTasks } : null,
         around: around && {
             filtered: around.filtered,
+            groups: groupRows(around.filtered),
             parents: around.parents.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
             before: around.before.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
             after: around.after.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),

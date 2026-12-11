@@ -749,6 +749,21 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
         expect(layout.others.tasks).toEqual([]);
     });
 
+    const groupsOf = (layout) => layout.around.groups.map(({ head, rows }) => [head, rows.map(row => row.titleKey)]);
+
+    test('créneau filtré, sans fusion, deux familles : un groupe par créneau de tête (jour), dans l\'ordre des familles', () => {
+        expect(groupsOf(runAround([`${W} today`], [], 3).layout)).toEqual([[`${W} mercredi`, ['weekDays']], [`${W} today`, ['rollingDays']]]);
+        expect(groupsOf(runAround([`${W} today`], [], 4).layout)).toEqual([[`${W} mercredi`, ['weekHours']], [`${W} today`, ['rollingHours']]]);
+    });
+
+    test('créneau filtré avec fusion : un seul groupe, celui du créneau affiché', () => {
+        expect(groupsOf(runAround([`${W} today`], [], 4, { fusionWeekday: 'mercredi' }).layout)).toEqual([[`${W} today`, ['weekHours']]]);
+    });
+
+    test('filtre semaine, deux familles : lignes sous le même créneau de tête, un seul groupe', () => {
+        expect(groupsOf(runAround([W], [], 3).layout)).toEqual([[W, ['weekDays', 'rollingDays']]]);
+    });
+
     test('une case de voisin est fermée et sans sous-case : les tâches de ses heures y remontent', () => {
         const { layout } = runAround([`${W} today`], TASKS, 4, { fusionWeekday: 'mercredi' });
         expect(layout.around.before[0].slot).toMatchObject({ closed: true, inner: [] });

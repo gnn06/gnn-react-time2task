@@ -217,6 +217,34 @@ describe('SlotViewLine — « Voir autour »', () => {
         expect(filtered.compareDocumentPosition(screen.getAllByTestId('slot')[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    const SNAP = [{ slotid: 'this_week', date: '2023-12-18' }, { slotid: 'today', date: '2023-12-20' }];
+    const BOTH = { levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] };
+    const before = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+    test('sans fusion, deux familles : une puce par jour de tête puis sa case, puce neutre pour mercredi, sans titres de famille', () => {
+        const around = { filtered: `${W} today`, parents: ['this_month', W], before: [`${W} mardi`], after: [`${W} jeudi`, `${W} tomorrow`] };
+        render(<SlotViewLine tasks={[]} filterSlots={[`${W} today`]} conf={BOTH} snapDates={SNAP} around={around} />);
+        const cell = screen.getByTestId('around-filtered');
+        const wedCrumb = screen.getByTestId(`around-crumb-${W} mercredi`);
+        const todayCrumb = screen.getByTestId(`around-crumb-${W} today`);
+        expect(cell).toContainElement(wedCrumb);
+        expect(screen.queryByLabelText(`expand-${W} mercredi`)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(`around-count-${W} mercredi`)).not.toBeInTheDocument();
+        const slot = (path) => screen.getAllByTestId('slot').find(el => el.getAttribute('data-path') === path);
+        expect(before(wedCrumb, slot(`${W} mercredi`))).toBe(true);
+        expect(before(slot(`${W} mercredi`), todayCrumb)).toBe(true);
+        expect(before(todayCrumb, slot(`${W} today`))).toBe(true);
+        expect(cell).not.toHaveTextContent(/weekDays|rollingDays/);
+    });
+
+    test('filtre semaine, deux familles : une seule puce, puis chaque ligne avec son titre de famille', () => {
+        const around = { filtered: W, parents: ['this_month'], before: [], after: ['this_month next_week'] };
+        render(<SlotViewLine tasks={[]} filterSlots={[W]} conf={BOTH} snapDates={SNAP} around={around} />);
+        const cell = screen.getByTestId('around-filtered');
+        expect(cell).toHaveTextContent(/weekDays/);
+        expect(cell).toHaveTextContent(/rollingDays/);
+    });
+
     test('sans voisinage : rendu habituel, sans puce', () => {
         render(<SlotViewLine tasks={TASKS} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
         expect(screen.queryByTestId(`around-crumb-${W} mardi`)).not.toBeInTheDocument();

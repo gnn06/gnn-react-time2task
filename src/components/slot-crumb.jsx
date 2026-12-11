@@ -16,14 +16,16 @@ function Count({ id, count }) {
  * bouton : il reste toujours déplié. Une puce n'est jamais une cible de dépôt (cf. docs/line-view-spec.md).
  * Hauteur fixe : avec ou sans bouton, toutes les puces ont la même hauteur.
  * @param id identifiant des testid et des aria-label (le chemin du créneau, en général)
+ * @param collapsible false : puce neutre, sans compteur ni bouton (créneau toujours affiché qui ne se replie pas)
  */
-export default function SlotCrumb({ id, label, count, open, filtered = false, onToggle }) {
-    const color = filtered ? "bg-blue-200" : open ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200";
+export default function SlotCrumb({ id, label, count, open, filtered = false, collapsible = true, onToggle }) {
+    const toggleable = !filtered && collapsible;
+    const color = filtered ? "bg-blue-200" : !collapsible ? "bg-gray-100" : open ? "bg-blue-100" : "bg-gray-100 hover:bg-gray-200";
     return <span className={"inline-flex items-center gap-0.5 rounded px-1.5 h-7 " + color} data-testid={`around-crumb-${id}`}>
         {filtered && <TargetIcon fontSize="small" color="primary" />}
         <Typography variant="body2" fontStyle="italic" fontWeight={filtered ? 'bold' : 'normal'} noWrap>{label}</Typography>
-        {!filtered && !open && <Count id={id} count={count} />}
-        {!filtered && <Tooltip title={open ? 'Replier' : 'Déplier'}>
+        {toggleable && !open && <Count id={id} count={count} />}
+        {toggleable && <Tooltip title={open ? 'Replier' : 'Déplier'}>
             <IconButton size="small" onClick={onToggle} aria-label={`${open ? 'collapse' : 'expand'}-${id}`} sx={{ p: 0.25 }}>
                 {open ? <ExpandLessIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
             </IconButton>

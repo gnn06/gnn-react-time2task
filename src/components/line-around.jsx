@@ -58,7 +58,11 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
     const filteredColumn = hasBefore ? 3 : 2;
     const span = { gridColumn: `2 / span ${tracks.length}` };
 
-    const filteredLabel = slotLabel({ id: IDizer(around.filtered)?.at(-1) ?? around.filtered, path: around.filtered }, fusionWeekday);
+    /** Libellé d'un créneau donné par son chemin. */
+    const headLabel = (path) => slotLabel({ id: IDizer(path)?.at(-1) ?? path, path }, fusionWeekday);
+    const filteredLabel = headLabel(around.filtered);
+    // Bloc du créneau filtré : celui de son créneau de tête (le premier à défaut).
+    const filteredHead = around.groups.find(({ head }) => head === around.filtered)?.head ?? around.groups[0]?.head;
 
     const filteredCrumb = <SlotCrumb id={around.filtered} label={filteredLabel} filtered />;
 
@@ -102,22 +106,28 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
             <DashedRowHeader style={{ gridColumn: 1 }}>{rows.length > 0 ? rowLabel(rows[0].titleKey) : null}</DashedRowHeader>
             {hasBefore && neighborCell(around.before, 2)}
             <DashedCell style={{ gridColumn: filteredColumn }} data-testid="around-filtered">
-                {/* Puce du créneau filtré ; avec une case du créneau filtré (tâches sans heure, sans jour), en fil
-                    d'Ariane avec sa puce (« today/mercredi › Sans heure »), la case dépliée au-dessus de ses cases. */}
-                {filtered
-                    ? <div className="mb-2"><LineFilteredSlot filtered={filtered} crumbPrefix={filteredCrumb} /></div>
-                    : <div className="mb-1">{filteredCrumb}</div>}
-                <div className="grid gap-x-1 gap-y-2" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
-                    {rows.flatMap(row => [
-                        // Plusieurs familles (sans fusion) : chaque ligne a son titre, au-dessus de ses cases.
-                        rows.length > 1 && <Typography key={row.key + "-title"} variant="caption" color="text.secondary" style={{ gridColumn: `1 / span ${filteredColumns}` }}>
-                            {rowLabel(row.titleKey)}
-                        </Typography>,
-                        ...row.cells.map(cell => <div key={cell.testId} data-testid={cell.testId}>
-                            {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} />)}
-                        </div>),
-                    ])}
-                </div>
+                {/* Un bloc par créneau de tête (sans fusion, deux familles : mercredi puis today) : sa puce, puis ses
+                    cases. Le créneau filtré a la puce bleue, suivie en fil d'Ariane de la puce « Sans heure » quand il a
+                    une case du créneau filtré ; l'autre famille, une puce neutre. Titres de famille seulement quand
+                    plusieurs lignes partagent le même créneau de tête (filtre semaine). */}
+                {around.groups.length === 0 && <div className="mb-1">{filteredCrumb}</div>}
+                {around.groups.map(({ head, rows: groupRows }) => {
+                    const isFiltered = head === filteredHead;
+                    const crumb = isFiltered ? filteredCrumb : <SlotCrumb id={head} label={headLabel(head)} collapsible={false} />;
+                    return <div key={head} className="mb-1">
+                        {isFiltered && filtered ? <LineFilteredSlot filtered={filtered} crumbPrefix={crumb} /> : crumb}
+                        <div className="mt-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
+                            {groupRows.flatMap(row => [
+                                groupRows.length > 1 && <Typography key={row.key + "-title"} variant="caption" color="text.secondary" style={{ gridColumn: `1 / span ${filteredColumns}` }}>
+                                    {rowLabel(row.titleKey)}
+                                </Typography>,
+                                ...row.cells.map(cell => <div key={cell.testId} data-testid={cell.testId}>
+                                    {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} />)}
+                                </div>),
+                            ])}
+                        </div>
+                    </div>;
+                })}
             </DashedCell>
             {hasAfter && neighborCell(around.after, filteredColumn + 1)}
 

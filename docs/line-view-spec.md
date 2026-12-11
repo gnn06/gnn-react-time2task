@@ -270,8 +270,17 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   (`weekDays` puis `rollingDays`). Chaque
   créneau tient dans **une seule cellule** : sa puce, puis son contenu dessous (pour le créneau filtré, sa puce suivie
   de la puce « Sans heure » ou « Sans jour » en fil d'Ariane, la case dépliée, puis ses cases du niveau affiché, côte à
-  côte). Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont
-  empilées dans sa cellule, chacune avec son titre.
+  côte).
+- Sans fusion, avec deux familles, les lignes de familles du créneau filtré sont **empilées** dans sa cellule, sur le
+  même principe que les frères : **une puce, puis son contenu**, pour chaque créneau de tête (le créneau du niveau du
+  filtre auquel appartiennent les cases de la ligne). Filtre `today` (today = jeudi), niveau Day ou Hour : puce
+  `jeudi` puis ses cases, puis puce `today` puis ses cases ; ni titre de famille, ni espace en plus.
+  - La puce du créneau filtré est la puce bleue avec l'icône cible ; celle de l'autre famille (`jeudi`) est une
+    puce **neutre** : grise, sans compteur, sans chevron (toujours affichée, elle ne se replie pas).
+  - La puce « Sans heure » suit celle du créneau filtré, dans son bloc (`today › Sans heure`) ; l'autre famille n'a
+    pas de case « Sans heure » (ses tâches sans heure restent dans « Autres créneaux »).
+  - Quand plusieurs lignes partagent le même créneau de tête (filtre `this_week`, niveau Day : `lundi…vendredi` et
+    `today, tomorrow` sont tous sous `this_week`), une seule puce, puis chaque ligne avec son titre de famille.
 - Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
 - Puces : même aspect pour parents et frères (gris replié, bleu clair déplié). Le créneau filtré a une puce bleue
   avec l'icône cible, sans compteur ni bouton.
@@ -382,3 +391,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **11/12/2026** — FIX voisins sans fusion avec les deux familles : filtre `today`, `mardi` disparaissait (voisins
   pris sur la seule ligne `rollingDays`). Les voisins sont désormais les créneaux des colonnes adjacentes, un par
   famille affichée (remplace « un voisin = plus proche créneau affiché de la ligne du filtré »).
+- **11/12/2026** — « Voir autour », sans fusion avec deux familles : dans la cellule du créneau filtré, une puce par
+  créneau de tête puis son contenu (puce neutre pour l'autre famille), comme les frères ; plus de titres de famille
+  quand chaque ligne a son propre créneau de tête.
