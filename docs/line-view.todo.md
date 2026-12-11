@@ -13,17 +13,18 @@ traiter plus tard.
 
 Étapes 1 à 4 du plan faites (vue branchée, niveau affiché, familles, fusion + barre de contrôles).
 
-- **Filtre à plusieurs créneaux** : afficher l'union des cases de chaque créneau filtré, dans l'ordre
-  chronologique, en supposant qu'ils sont tous du même niveau. Aujourd'hui seul le premier créneau est pris
-  (`lineCells`, commentaire TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux
-  différents reste à étudier ensuite : quel niveau retenir, quelles cases afficher.
+- **Filtres à plusieurs créneaux** :
+  - **cases** : afficher l'union des cases de chaque créneau filtré, dans l'ordre chronologique, en supposant
+    qu'ils sont tous du même niveau. Aujourd'hui seul le premier créneau est pris (`lineCells`, commentaire
+    TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux différents reste à étudier ensuite :
+    quel niveau retenir, quelles cases afficher ;
+  - **Voir autour** : désactiver l'option, ou prendre parents et voisins de chaque créneau. En attendant,
+    l'interrupteur est grisé.
 
 ## Étapes suivantes de la spec
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
   branche `feat/line-view-around`).
-- **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
-  (désactiver l'option, ou prendre parents et voisins de chaque créneau). En attendant, l'interrupteur est grisé.
 - **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche
   `feat/line-view-filtered-slot-tasks`). Reste :
   - **style** : `LineFilteredSlot` reprend le fond de `Slot` au lieu d'ajouter à `Slot` des options (pas de dépôt,
