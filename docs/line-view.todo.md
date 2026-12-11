@@ -33,12 +33,6 @@ traiter plus tard.
 - **Étape 3 — aucun filtre créneau** : définir ce que montre la vue ligne sans filtre. Aujourd'hui elle
   affiche « Choisir un créneau à filtrer pour afficher la vue ligne. »
 
-## Cas d'usage (`docs/line-view-usecase.md`)
-
-- **Revue en fin de journée** : implémenter le filtre à plusieurs créneaux (`today` + `tomorrow`), ou considérer
-  que « Voir autour » sur `today` suffit (`tomorrow` y est un voisin, replié).
-- **Constats** : section laissée « à définir ».
-
 ## Tests E2E (au-delà de la vue ligne)
 
 - **Test instable** `06-action-todo` (« confirmation de l'action Todo passe les tâches à "A faire" ») : échec
