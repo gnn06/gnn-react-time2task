@@ -125,8 +125,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   la puce. L'état déplié n'est pas enregistré et est remis à zéro à chaque changement de filtre. Repli et dépliage
   sont animés. Avec ou sans « Voir autour ».
 - Avec « Voir autour », sa puce suit celle du créneau filtré en **fil d'Ariane** (`today/mercredi › Sans heure`), la
-  case dépliée dessous. Sans l'option, pas de puce du créneau filtré : le titre de ligne le nomme (`today/mercredi`),
-  la puce « Sans heure » est dans la cellule.
+  case dépliée dessous. Sans l'option, pas de puce du créneau filtré : la puce « Sans heure » est seule, en tête du
+  tableau.
 - Largeur : celle de toutes les colonnes réunies.
 - Avec la fusion, c'est la case du créneau filtré tel qu'il est affiché (filtre `mercredi`, today = mercredi → case
   `today`) ; elle reçoit les tâches `today` et `mercredi` sans heure.
@@ -154,8 +154,8 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   colonne, la 2e dans la 2e… puis de nouveau la 1re colonne. Elles n'ont pas de colonne propre.
 - Les cellules de la zone n'ont **pas le fond des cases** (pas de `Slot`) : on voit d'un coup d'œil que ces tâches
   n'ont pas de case affichée.
-- Titre de ligne : « Autres créneaux », avec une info-bulle : « Tâches de `<créneau filtré>` sans case
-  affichée » quand le filtre a un seul créneau, « Tâches sans case affichée » sinon.
+- Pas de titre (cf. Disposition) : la zone se reconnaît à ses cellules sans fond et au créneau affiché sur chaque
+  carte.
 - Dans la zone, chaque tâche affiche son créneau (`this_week`, `lundi`, `today`), pour qu'on comprenne pourquoi
   elle y est. Les cartes des autres cases ne changent pas.
 - Les tâches posées **au-dessus** du créneau filtré (`this_week` quand le filtre est `mercredi`) n'arrivent
@@ -164,8 +164,10 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
 ### Disposition
 
-- Les cases sont dans la même enveloppe que les vues arbre et liste (`DashedTable`) : en-tête « Créneau »,
-  une ligne par famille, titre de ligne partagé (`rowLabel` : `weekDays`, `rollingDays`, `semaine`…).
+- Les cases sont dans la même enveloppe que les vues arbre et liste (`DashedTable`), une ligne par famille, mais
+  **sans en-têtes** : ni en-tête de colonne (« Créneau »), ni titres de ligne (familles, « Autres créneaux »,
+  « Au-dessus »), pour gagner de la place. Les cases et les puces portent le nom de leur créneau. Des libellés pourront
+  être rajoutés plus tard si l'usage montre qu'il en manque.
 - Une seule famille au niveau affiché (semaine, mois) : une seule ligne.
 - Aux niveaux jour et heure, une colonne vide sur toutes les lignes est retirée (famille `rollingDays` seule : les
   colonnes `today`, `tomorrow`, pas lundi…vendredi).
@@ -265,7 +267,7 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
 
 **Disposition**
 
-- Ligne **Au-dessus**, en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
+- Ligne **Au-dessus** (sans titre), en tête : les parents en **fil d'Ariane** (`this_month › this_week`), du plus large au plus
   proche. Pas de ligne Au-dessus si le filtre n'a pas de parent.
 - Ligne du niveau du filtre : frères précédents, créneau filtré, frères suivants, chacun dans sa colonne ; deux
   frères d'une même colonne (un par famille) y sont empilés, chacun avec sa puce, celui de la famille du créneau
@@ -285,7 +287,7 @@ mock React `src/components/_stories_/test-line-view-around.jsx` (`#/test/linevie
   - La puce « Sans heure » suit celle du créneau filtré, dans son bloc (`today › Sans heure`) ; l'autre famille n'a
     pas de case « Sans heure » (ses tâches sans heure restent dans « Autres créneaux »).
   - Quand plusieurs lignes partagent le même créneau de tête (filtre `this_week`, niveau Day : `lundi…vendredi` et
-    `today, tomorrow` sont tous sous `this_week`), une seule puce, puis chaque ligne avec son titre de famille.
+    `today, tomorrow` sont tous sous `this_week`), une seule puce, puis chaque ligne, sans titre de famille.
 - Zone **Autres créneaux** : sous le créneau filtré, dans sa colonne (les colonnes des frères restent vides).
 - Puces : même aspect pour parents et frères : grises repliées, **bleues dépliées, du même bleu que la puce du
   créneau filtré** (puce « Sans heure » et puce neutre de l'autre famille comprises). Le créneau filtré a en plus
@@ -404,3 +406,6 @@ Today stocké = mercredi (→ tomorrow = jeudi).
   d'abord (filtre `today` : `tomorrow` puis `jeudi`).
 - **11/12/2026** — toutes les puces dépliées ont le bleu de la puce du créneau filtré (auparavant bleu clair, et
   grise pour la puce neutre).
+- **11/12/2026** — vue ligne sans en-têtes : plus d'en-tête de colonne « Créneau » ni de titres de ligne (familles,
+  « Autres créneaux » et son info-bulle, « Au-dessus », titres de famille dans la cellule du créneau filtré), pour
+  gagner de la place ; libellés à rajouter plus tard si besoin.

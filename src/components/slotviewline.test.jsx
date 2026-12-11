@@ -36,7 +36,13 @@ describe('SlotViewLine', () => {
             'this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week mercredi',
             'this_month this_week jeudi', 'this_month this_week vendredi',
         ]);
-        expect(screen.getByText(/weekDays/)).toBeInTheDocument();
+    });
+
+    test('sans en-têtes : ni « Créneau », ni titres de ligne (familles, Autres créneaux)', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }} snapDates={SNAP_WED} />);
+        expect(screen.queryByText('Créneau')).not.toBeInTheDocument();
+        expect(screen.queryByText(/weekDays|rollingDays/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Autres créneaux')).not.toBeInTheDocument();
     });
 
     test('les tâches placées sont passées à leur case', () => {
@@ -49,7 +55,6 @@ describe('SlotViewLine', () => {
     test('niveau enregistré = semaine sous un filtre this_week : la seule case this_week', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 2 }} />);
         expect(paths()).toEqual(['this_month this_week']);
-        expect(screen.getByText(/Semaine/)).toBeInTheDocument();
     });
 
     // this_week = lundi 2023-12-18 ; today stocké = mercredi 2023-12-20.
@@ -57,20 +62,19 @@ describe('SlotViewLine', () => {
 
     test('deux familles, today stocké = mercredi : ligne rollingDays avec today sous mercredi', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }} snapDates={SNAP_WED} />);
-        expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         expect(screen.getByTestId('line-rollingDays-2')).toHaveTextContent('this_month this_week today');
     });
 
     test('famille rollingDays seule : pas de ligne weekDays', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['rollingDays'] }} snapDates={SNAP_WED} />);
-        expect(screen.queryByText(/weekDays/)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(/^line-weekDays-/)).not.toBeInTheDocument();
         expect(paths()).toEqual(['this_month this_week today', 'this_month this_week tomorrow']);
     });
 
     test('fusion today : today, tomorrow et tomorrow + 1 remplacent leur weekday sur la ligne weekDays, pas de ligne rollingDays', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }}
             snapDates={SNAP_WED} fusionWeekday={'mercredi'} />);
-        expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(/^line-rollingDays-/)).not.toBeInTheDocument();
         expect(paths()).toEqual(['this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week today',
             'this_month this_week tomorrow', 'this_month this_week tomorrow + 1']);
     });
@@ -79,15 +83,8 @@ describe('SlotViewLine', () => {
 
     test('zone « Autres créneaux » : dernière ligne, une cellule par colonne, présente même vide', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
-        expect(screen.getByText('Autres créneaux')).toBeInTheDocument();
         expect(zoneCells()).toHaveLength(5);
         expect(screen.getAllByTestId(/^line-\w+-\d+$/).at(-1)).toBe(zoneCells().at(-1));
-    });
-
-    test('zone « Autres créneaux » : texte en info-bulle sur le titre de ligne', async () => {
-        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3 }} />);
-        await userEvent.hover(screen.getByText('Autres créneaux'));
-        expect(await screen.findByRole('tooltip')).toHaveTextContent('Tâches de this_week sans case affichée');
     });
 
     test('zone « Autres créneaux » : reçoit la tâche remontée (famille non cochée), avec son créneau', () => {
@@ -238,12 +235,11 @@ describe('SlotViewLine — « Voir autour »', () => {
         expect(cell).not.toHaveTextContent(/weekDays|rollingDays/);
     });
 
-    test('filtre semaine, deux familles : une seule puce, puis chaque ligne avec son titre de famille', () => {
+    test('filtre semaine, deux familles : une seule puce, puis chaque ligne, sans titres ni en-têtes', () => {
         const around = { filtered: W, parents: ['this_month'], before: [], after: ['this_month next_week'] };
         render(<SlotViewLine tasks={[]} filterSlots={[W]} conf={BOTH} snapDates={SNAP} around={around} />);
-        const cell = screen.getByTestId('around-filtered');
-        expect(cell).toHaveTextContent(/weekDays/);
-        expect(cell).toHaveTextContent(/rollingDays/);
+        expect(screen.getAllByTestId(`around-crumb-${W}`)).toHaveLength(1);
+        expect(screen.queryByText(/weekDays|rollingDays|Créneau|Au-dessus|Autres créneaux/)).not.toBeInTheDocument();
     });
 
     test('sans voisinage : rendu habituel, sans puce', () => {

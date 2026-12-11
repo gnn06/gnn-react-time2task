@@ -24,13 +24,16 @@ export function DashedCell({ children, className = "", style, ...rest }) {
     );
 }
 
-export function DashedTable({ columns, children }) {
+/**
+ * @param rowHeaders false : pas de colonne de titres de ligne (ni de case vide en tête), les cellules seules
+ */
+export function DashedTable({ columns, rowHeaders = true, children }) {
     return (
         <div
             className="inline-grid border-none divide-dashed border-gray-400 divide-gray-400 divide-x divide-y border-e-2 border-b-2 p-0 bg-white"
-            style={{ gridTemplateColumns: `auto repeat(${columns}, 1fr)` }}
+            style={{ gridTemplateColumns: `${rowHeaders ? 'auto ' : ''}repeat(${columns}, 1fr)` }}
         >
-            <div></div>
+            {rowHeaders && <div></div>}
             {children}
         </div>
     );

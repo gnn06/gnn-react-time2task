@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Collapse, Tooltip, Typography } from "@mui/material";
+import { Collapse } from "@mui/material";
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 
 import Slot from "./slot";
 import TaskInSlot from "./task-in-slot";
 import LineFilteredSlot from "./line-filtered-slot";
 import SlotCrumb, { EXPAND_MS } from "./slot-crumb";
-import { DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
-import { levelLabel, rowLabel } from "./level-label";
+import { DashedCell } from "./dashed-table";
 import { fusedDayLabel } from "../data/slot-view";
 import { IDizer } from "../utils/stringUtil";
 
@@ -29,7 +28,7 @@ const crumbWidth = (label) => label.length * 8 + 70;
  * L'état déplié est local : il n'est pas enregistré, et le parent remonte le composant à chaque changement de filtre
  * (key) pour le remettre à zéro.
  */
-export default function LineAround({ layout, tasksByPath, fusionWeekday, othersHint }) {
+export default function LineAround({ layout, tasksByPath, fusionWeekday }) {
     const [expanded, setExpanded] = useState(() => new Set());
     const isOpen = (path) => expanded.has(path);
     const toggle = (path) => setExpanded(prev => {
@@ -38,7 +37,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
         return next;
     });
     const tasksAt = (path) => tasksByPath.get(path) ?? NO_TASKS;
-    const { around, rows, columns, others, filtered } = layout;
+    const { around, columns, others, filtered } = layout;
 
     // Colonnes : frères repliés = largeur de la plus large de leurs puces (0fr) ; dès qu'un frère y est déplié = une
     // part ; créneau filtré = une part par colonne. Toutes en minmax(px, fr) : le navigateur interpole
@@ -55,8 +54,9 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
         `minmax(${180 * filteredColumns}px, ${filteredColumns}fr)`,
         hasAfter && neighborTrack(around.after),
     ].filter(Boolean);
-    const filteredColumn = hasBefore ? 3 : 2;
-    const span = { gridColumn: `2 / span ${tracks.length}` };
+    // Sans colonne de titres de ligne : les colonnes commencent à 1.
+    const filteredColumn = hasBefore ? 2 : 1;
+    const span = { gridColumn: `1 / span ${tracks.length}` };
 
     /** Libellé d'un créneau donné par son chemin. */
     const headLabel = (path) => slotLabel({ id: IDizer(path)?.at(-1) ?? path, path }, fusionWeekday);
@@ -82,12 +82,9 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
 
     return (
         <div className="inline-grid border-none divide-dashed border-gray-400 divide-gray-400 divide-x divide-y border-e-2 border-b-2 p-0 bg-white"
-             style={{ gridTemplateColumns: `auto ${tracks.join(' ')}`, transition: `grid-template-columns ${EXPAND_MS}ms ease-in-out` }}>
-            <div></div>
-            <DashedColumnHeader style={span}>Créneau</DashedColumnHeader>
-
+             style={{ gridTemplateColumns: tracks.join(' '), transition: `grid-template-columns ${EXPAND_MS}ms ease-in-out` }}>
+            {/* Sans en-têtes (ni « Créneau », ni titres de ligne) : les puces portent le nom de leur créneau. */}
             {around.parents.length > 0 && <>
-                <DashedRowHeader style={{ gridColumn: 1 }}>{levelLabel(0, 'Au-dessus')}</DashedRowHeader>
                 <DashedCell style={span} data-testid="around-parents">
                     <div className="flex flex-row items-center gap-1">
                         {around.parents.map(({ slot, count }, i) => <span key={slot.path} className="inline-flex items-center gap-1">
@@ -103,13 +100,12 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
             </>}
 
             {/* Ligne du niveau du filtre : une cellule par créneau, sa puce puis son contenu. */}
-            <DashedRowHeader style={{ gridColumn: 1 }}>{rows.length > 0 ? rowLabel(rows[0].titleKey) : null}</DashedRowHeader>
-            {hasBefore && neighborCell(around.before, 2)}
+            {hasBefore && neighborCell(around.before, 1)}
             <DashedCell style={{ gridColumn: filteredColumn }} data-testid="around-filtered">
                 {/* Un bloc par créneau de tête, celui du créneau filtré en premier (sans fusion, deux familles : today puis
                     mercredi avec un filtre today) : sa puce, puis ses
                     cases. Le créneau filtré a la puce bleue, suivie en fil d'Ariane de la puce « Sans heure » quand il a
-                    une case du créneau filtré ; l'autre famille, une puce neutre. Titres de famille seulement quand
+                    une case du créneau filtré ; l'autre famille, une puce neutre. Pas de titres de famille, même quand
                     plusieurs lignes partagent le même créneau de tête (filtre semaine). */}
                 {around.groups.length === 0 && <div className="mb-1">{filteredCrumb}</div>}
                 {around.groups.map(({ head, rows: groupRows }) => {
@@ -118,24 +114,17 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, othersH
                     return <div key={head} className="mb-1">
                         {isFiltered && filtered ? <LineFilteredSlot filtered={filtered} crumbPrefix={crumb} /> : crumb}
                         <div className="mt-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
-                            {groupRows.flatMap(row => [
-                                groupRows.length > 1 && <Typography key={row.key + "-title"} variant="caption" color="text.secondary" style={{ gridColumn: `1 / span ${filteredColumns}` }}>
-                                    {rowLabel(row.titleKey)}
-                                </Typography>,
-                                ...row.cells.map(cell => <div key={cell.testId} data-testid={cell.testId}>
-                                    {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} />)}
-                                </div>),
-                            ])}
+                            {groupRows.flatMap(row => row.cells.map(cell => <div key={cell.testId} data-testid={cell.testId}>
+                                {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} />)}
+                            </div>))}
                         </div>
                     </div>;
                 })}
             </DashedCell>
             {hasAfter && neighborCell(around.after, filteredColumn + 1)}
 
-            <Tooltip title={othersHint} placement="right">
-                <DashedRowHeader style={{ gridColumn: 1 }}>{rowLabel('autres')}</DashedRowHeader>
-            </Tooltip>
-            {hasBefore && <DashedCell style={{ gridColumn: 2 }} />}
+            {/* Zone « Autres créneaux », sans titre, sous le créneau filtré. */}
+            {hasBefore && <DashedCell style={{ gridColumn: 1 }} />}
             <DashedCell style={{ gridColumn: filteredColumn }}>
                 <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                     {others.cells.map((cellTasks, i) =>
