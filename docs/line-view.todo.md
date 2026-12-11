@@ -22,8 +22,6 @@ traiter plus tard.
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
   branche `feat/line-view-around`). Reste :
-  - **Validation visuelle** en local, puis fusion dans develop (la branche contient aussi la case du créneau
-    filtré, `feat/line-view-filtered-slot-tasks` : une seule fusion en squash suffit) ;
   - **icône cible de la puce du créneau filtré** : gardée quand le dépôt a été retiré des puces (10/12/2026) ; à
     confirmer ou à retirer ;
   - **dépôt sur une case dépliée** : il **ajoute** le créneau à la tâche. Un vrai déplacement (retirer l'ancien
