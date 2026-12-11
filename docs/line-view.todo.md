@@ -17,32 +17,22 @@ Points identifiés pendant l'idéation, le mock (`src/components/_stories_/test-
   chronologique, en supposant qu'ils sont tous du même niveau. Aujourd'hui seul le premier créneau est pris
   (`lineCells`, commentaire TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux
   différents reste à étudier ensuite : quel niveau retenir, quelles cases afficher.
-- **Couverture des tests** : vérifier qu'elle correspond à la spec (cas nominaux et cas limites).
-- **Changelog** : entrée du 08/12/2026 rédigée (vue ligne, Familles, Autres créneaux, créneaux décalés) ; à
-  compléter avec le filtre à plusieurs créneaux.
-- **E2E** : lancer la suite Playwright complète (base dev) et en rapporter le résultat ; ajouter des tests
-  E2E de la vue ligne si besoin.
-- **Mock** : décider de garder ou de supprimer `test-line-view.jsx`, remplacé par la vraie vue.
-- **Vérification visuelle un jour de semaine** : la ligne `rollingDays` et la disposition fusionnée
-  (today à la place de mercredi) ne sont vérifiées que par les tests ; le week-end, today n'a pas de colonne
-  (cf. « Week-end »).
+- **Mocks** : décider de garder ou de supprimer `test-line-view.jsx` et `test-line-view-around.jsx`
+  (`#/test/lineview`, `#/test/lineviewaround`), remplacés par la vraie vue.
 
 ## Étapes suivantes de la spec
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
   branche `feat/line-view-around`). Reste :
-  - **Validation visuelle** en local, puis fusion dans develop. La branche `feat/line-view-filtered-slot-tasks`
-    (case du créneau filtré) part de `feat/line-view-around` et la contient : une seule fusion en squash suffit ;
+  - **Validation visuelle** en local, puis fusion dans develop (la branche contient aussi la case du créneau
+    filtré, `feat/line-view-filtered-slot-tasks` : une seule fusion en squash suffit) ;
   - **icône cible de la puce du créneau filtré** : gardée quand le dépôt a été retiré des puces (10/12/2026) ; à
     confirmer ou à retirer ;
-  - **sans fusion, avec les deux familles** : lignes des familles empilées dans la cellule du créneau filtré,
-    couvert par les tests mais pas encore vu à l'écran ;
   - **dépôt sur une case dépliée** : il **ajoute** le créneau à la tâche. Un vrai déplacement (retirer l'ancien
     créneau) serait un changement général du glisser-déposer (`docs/drag-and-drop-spec.md`). Les puces ne sont plus
     des cibles de dépôt (10/12/2026) ;
   - **largeur des puces repliées** : estimée d'après le libellé (longueur × 8 + 70 px), pour que l'animation
-    fonctionne ; à remplacer par une mesure si le rendu dérive (libellés longs, autre police) ;
-  - **mock** `test-line-view-around.jsx` : le garder ou le supprimer, maintenant que la vraie vue existe.
+    fonctionne ; à remplacer par une mesure si le rendu dérive (libellés longs, autre police).
 - **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
   (désactiver l'option, ou prendre parents et voisins de chaque créneau). En attendant, l'interrupteur est grisé.
 - **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche
