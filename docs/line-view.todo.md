@@ -21,9 +21,7 @@ traiter plus tard.
 ## Étapes suivantes de la spec
 
 - **Étape 2 — voir autour** : spécifiée et implémentée (`docs/line-view-spec.md`, section « Voir autour » ;
-  branche `feat/line-view-around`). Reste :
-  - **largeur des puces repliées** : estimée d'après le libellé (longueur × 8 + 70 px), pour que l'animation
-    fonctionne ; à remplacer par une mesure si le rendu dérive (libellés longs, autre police).
+  branche `feat/line-view-around`).
 - **Voir autour avec un filtre à plusieurs créneaux** : à décider avec le traitement du filtre multiple
   (désactiver l'option, ou prendre parents et voisins de chaque créneau). En attendant, l'interrupteur est grisé.
 - **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche

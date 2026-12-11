@@ -292,7 +292,8 @@ frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical «
   l'icône cible, sans compteur ni bouton.
 - Colonne de frères repliés : la largeur de la plus large de ses puces ; dès qu'un frère y est déplié : une part de
   la largeur, comme les cases du filtré.
-  ÉCART : la largeur d'une puce est estimée d'après son libellé (une largeur ajustée au contenu ne s'anime pas).
+  ÉCART : la largeur d'une puce est estimée d'après son libellé (une largeur ajustée au contenu ne s'anime pas) ;
+  gardé (11/12/2026), les libellés étant des identifiants de créneau, en nombre fini.
 
 **Glisser-déposer**
 

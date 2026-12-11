@@ -16,8 +16,9 @@ const NO_TASKS = [];
 const slotLabel = (slot, fusionWeekday) => fusedDayLabel(slot, fusionWeekday) ?? slot.id;
 
 /**
- * Largeur d'une colonne de frère repliée, estimée d'après le libellé de sa puce. Choix temporaire : une largeur ajustée
- * au contenu (max-content) ne s'interpole pas, la colonne sauterait au lieu de s'élargir (cf. docs/line-view-spec.md).
+ * Largeur d'une colonne de frère repliée, estimée d'après le libellé de sa puce : une largeur ajustée au contenu
+ * (max-content) ne s'interpole pas, la colonne sauterait au lieu de s'élargir (cf. docs/line-view-spec.md). Estimation
+ * gardée : les libellés sont des identifiants de créneau (liste fixe) et la police est celle de l'app.
  */
 const crumbWidth = (label) => label.length * 8 + 70;
 
