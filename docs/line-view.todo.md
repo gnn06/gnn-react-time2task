@@ -36,10 +36,25 @@ traiter plus tard.
 ## Menus Niveau et Familles
 
 - **Utilité du niveau** *(retour à l'usage)* : le choix du niveau n'est vraiment utile que pour les jours.
-- **Familles au niveau heure** *(retour à l'usage)* : proposer les familles de jour quand on affiche les
-  créneaux heure est-il pertinent ? (Aujourd'hui, au niveau heure, elles choisissent les jours parents des
-  heures affichées.)
-- **Harmoniser l'interface** des deux menus *(retour à l'usage)*.
+  - *Analyse* : en vue ligne, le menu ne propose que deux choix, le niveau du filtre ou le niveau en dessous. Le
+    niveau du filtre donne toujours une seule case (une simple liste), utile seulement avec « Voir autour » (filtre
+    `today` au niveau Day : `mardi | today | tomorrow`). Filtre heure : un seul choix possible. Le vrai choix est
+    donc « détailler d'un niveau ou non ».
+  - *Proposition* : remplacer le menu par un interrupteur **« Détailler »** propre à la vue ligne, enregistré à part
+    (par exemple `lineDetail`), sans toucher à `levelMaxIncluded`. Cela règle aussi le point « Enregistrement du niveau
+    depuis la vue ligne » ci-dessous. Valeur par défaut à définir (activé pour un filtre mois ou semaine ?).
+- **Utilité des familles** *(retour à l'usage)* :
+  - *Analyse* : les 6 combinaisons familles × Fusion today ne donnent qu'environ 3 vues différentes : une ligne
+    fusionnée (fusion, deux familles ; weekDays seule ne change que les titres), deux lignes (sans fusion, deux
+    familles, vue parfois utile) et « à partir d'aujourd'hui » (fusion, rollingDays seule). Sans fusion, une famille
+    seule ne fait que renvoyer l'autre dans « Autres créneaux ». Au niveau heure, le menu n'a pas d'effet utile : le
+    filtre est un seul jour, et la fusion règle mieux la séparation `today · matin` / `mercredi · matin`.
+  - *Proposition* : supprimer le menu Familles (toujours les deux familles) et garder Fusion today, qui suffit à
+    passer d'une ligne à deux lignes. Le point « Harmoniser l'interface des deux menus » disparaît avec lui.
+  - *Question à valider* : voir les weekDays seuls ou les rollingDays seuls est-il utile ? Si oui, lequel et
+    pour quel usage (par exemple rollingDays seuls avec fusion = masquer les jours passés de la semaine, qui
+    pourrait devenir un interrupteur explicite « Masquer les jours passés »).
+- **Harmoniser l'interface** des deux menus *(retour à l'usage)* : sans objet si le menu Familles est supprimé.
 - **Enregistrement du niveau depuis la vue ligne** :
   - *Constat* : quand le niveau enregistré (`levelMaxIncluded`) est hors de la plage de la vue ligne (par
     exemple Hour avec un filtre `this_week`), le menu affiche le niveau ramené dans la plage (Day). Choisir
