@@ -59,6 +59,21 @@ traiter plus tard.
   - *Question à valider à l'usage* : voir les weekDays seuls ou les rollingDays seuls est-il utile ? Si oui, lequel et
     pour quel usage ?
   - **À faire** : coder la liste à choix unique (`families-select.jsx` ; la conf `families` ne change pas).
+  - *Proposition du 12/12/2026 (retour à l'usage, pas encore une spec)* : le menu Familles choisit une **mise en
+    page**, pas des tâches à masquer. Pour distinguer les deux familles, on passera par un code couleur ou par un
+    filtre de tâches, pas par le choix d'une famille.
+    - **Règle** : avec la fusion, Familles est bloqué sur « Toutes » (grisé, info-bulle qui dit pourquoi). Sans la
+      fusion, on garde les trois choix là où il y a deux familles (filtre `this_week` niveau Jour, filtre `today`
+      niveaux Jour et Heure). Aux niveaux semaine et mois, rien ne change (déjà grisé).
+    - Conf enregistrée (`families`) : ramenée à « Toutes » **à l'affichage**, sans réécriture, comme le niveau
+      (`levelMaxIncluded`) ; couper la fusion retrouve le choix d'avant. *À confirmer.*
+    - Code couleur : utile surtout avec la fusion (la case `today/mercredi` mélange les deux familles) ; la forme
+      d'origine de chaque alternative est déjà connue (`displayedAlternatives`). Piste, forme à choisir (couleur de
+      carte, pastille, libellé du créneau d'origine).
+    - **⚠ Point principal à vérifier à l'usage** : cette règle **supprime la vue `rollingDays` seule avec fusion**
+      (filtre `this_week`, niveau Jour : reste de la semaine, today → vendredi, avec « Autres créneaux » comme zone
+      de retard), seul usage sans équivalent. Avant de coder la règle, confirmer à l'usage que cette vue ne manque
+      pas ; sinon, prévoir de la retrouver autrement (filtre de tâches « pas encore passé »…).
 - **Évolutions à moyen terme** (le choix ci-dessus est transitoire) :
   - **Fusion today** deviendra un paramètre de l'application, et non plus de la vue.
   - **Masquer une famille** passera par les filtres de tâches : la vue ne gérera que la façon dont les tâches sont
