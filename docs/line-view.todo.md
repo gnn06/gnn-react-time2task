@@ -44,17 +44,30 @@ traiter plus tard.
     (par exemple `lineDetail`), sans toucher à `levelMaxIncluded`. Cela règle aussi le point « Enregistrement du niveau
     depuis la vue ligne » ci-dessous. Valeur par défaut à définir (activé pour un filtre mois ou semaine ?).
 - **Utilité des familles** *(retour à l'usage)* :
-  - *Analyse* : les 6 combinaisons familles × Fusion today ne donnent qu'environ 3 vues différentes : une ligne
-    fusionnée (fusion, deux familles ; weekDays seule ne change que les titres), deux lignes (sans fusion, deux
-    familles, vue parfois utile) et « à partir d'aujourd'hui » (fusion, rollingDays seule). Sans fusion, une famille
-    seule ne fait que renvoyer l'autre dans « Autres créneaux ». Au niveau heure, le menu n'a pas d'effet utile : le
-    filtre est un seul jour, et la fusion règle mieux la séparation `today · matin` / `mercredi · matin`.
-  - *Proposition* : supprimer le menu Familles (toujours les deux familles) et garder Fusion today, qui suffit à
-    passer d'une ligne à deux lignes. Le point « Harmoniser l'interface des deux menus » disparaît avec lui.
-  - *Question à valider* : voir les weekDays seuls ou les rollingDays seuls est-il utile ? Si oui, lequel et
-    pour quel usage (par exemple rollingDays seuls avec fusion = masquer les jours passés de la semaine, qui
-    pourrait devenir un interrupteur explicite « Masquer les jours passés »).
-- **Harmoniser l'interface** des deux menus *(retour à l'usage)* : sans objet si le menu Familles est supprimé.
+  - *Analyse* : les familles n'ont pas le même sens (`docs/slot-model-spec.md`) : weekDays = jours calendaires
+    (récurrences, tâches datées), rollingDays = intentions à court terme, ancrées au présent. Une famille seule ne
+    masque aucune tâche : elle retire des cases et renvoie leurs tâches dans « Autres créneaux ». Usages possibles :
+    weekDays seuls = plan calendaire de la semaine ; rollingDays seuls = ce que j'ai prévu aujourd'hui ou demain ;
+    rollingDays seuls avec fusion = reste de la semaine, avec « Autres créneaux » comme zone de retard (seul usage
+    sans équivalent) ; weekDays seuls avec fusion ≈ les deux familles avec fusion (titres seuls différents). La vue
+    sans fusion à deux lignes est parfois utile.
+  - *Choix du 12/12/2026* : garder les six visualisations (3 choix de familles × Fusion today) et voir à l'usage
+    lesquelles sont utiles. Le menu Familles devient une liste à choix unique (« Toutes les familles », « Jours de la
+    semaine (lun→ven) », « Jours glissants (today, tomorrow) »), aux libellés fixes. Fusion today reste un interrupteur
+    à part. Écartée : une seule liste qui combine familles et fusion, car la fusion deviendra un paramètre de
+    l'application (ci-dessous).
+  - *Question à valider à l'usage* : voir les weekDays seuls ou les rollingDays seuls est-il utile ? Si oui, lequel et
+    pour quel usage ?
+  - **À faire** : coder la liste à choix unique (`families-select.jsx` ; la conf `families` ne change pas).
+- **Évolutions à moyen terme** (le choix ci-dessus est transitoire) :
+  - **Fusion today** deviendra un paramètre de l'application, et non plus de la vue.
+  - **Masquer une famille** passera par les filtres de tâches : la vue ne gérera que la façon dont les tâches sont
+    représentées. Le menu Familles pourra alors disparaître, et la fusion décidera seule d'une ligne ou deux.
+  - *À prévoir* : quand un filtre de tâches retire une famille, la vue affiche-t-elle encore ses cases vides ?
+    Aujourd'hui toutes les cases sont affichées, vides comprises : il faudra une règle (par exemple « une ligne
+    sans tâche est retirée »), sinon on verrait une ligne de cases vides.
+- **Harmoniser l'interface** des deux menus *(retour à l'usage)* : réglé par le menu Familles à choix unique, une
+  liste simple comme le menu Niveau.
 - **Enregistrement du niveau depuis la vue ligne** :
   - *Constat* : quand le niveau enregistré (`levelMaxIncluded`) est hors de la plage de la vue ligne (par
     exemple Hour avec un filtre `this_week`), le menu affiche le niveau ramené dans la plage (Day). Choisir

@@ -62,8 +62,17 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
 - Le choix des familles porte sur le niveau jour. Au niveau heure, il choisit les jours parents des heures
   affichées (`mercredi · matin`, `today · matin`…).
-- Au moins une famille reste cochée.
-- Par défaut, toutes les familles sont cochées.
+- Trois choix possibles : les deux familles, `weekDays` seule ou `rollingDays` seule. Il y a donc toujours au moins
+  une famille affichée.
+- Par défaut, les deux familles.
+- Combiné à l'interrupteur Fusion today, ce choix donne six visualisations, toutes proposées pour l'instant. L'usage
+  dira lesquelles garder (cf. `docs/line-view.todo.md`) :
+
+  | Familles | Sans fusion | Avec fusion |
+  |---|---|---|
+  | les deux | deux lignes | une ligne fusionnée |
+  | `weekDays` seule | lun…ven ; les jours glissants vont dans « Autres créneaux » | lun…ven, les tâches today dans leur jour de fusion |
+  | `rollingDays` seule | today, tomorrow… ; les weekdays vont dans « Autres créneaux » | reste de la semaine (today → vendredi) ; les jours passés vont dans « Autres créneaux » |
 - Le choix des familles est enregistré dans la conf utilisateur, comme le niveau (`slotViewFilterConf`,
   sauvegardé par `saveUserConfThunk`).
 
@@ -179,13 +188,13 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Le menu Vue propose **Tree / List / Ligne**.
 - En vue ligne, le menu Niveau ne propose que les deux niveaux possibles. En arbre et en liste, il garde
   ses quatre choix.
-- Le menu **Familles** est une liste déroulante à cases à cocher :
-  - une case maîtresse **Toutes** en tête, cochée si toutes le sont, à moitié cochée si une partie
-    seulement ; un clic dessus coche tout ;
-  - une case par famille, avec un libellé compréhensible : « Jours de la semaine (lun→ven) », « Jours
-    glissants (today, tomorrow) » ;
-  - menu fermé : « Familles : Toutes », ou le nom de la famille cochée ;
-  - décocher la dernière famille cochée est refusé.
+- Le menu **Familles** est une liste déroulante **à choix unique**, comme le menu Niveau :
+  - trois options, aux libellés fixes (ils ne changent pas avec la fusion) : « Toutes les familles », « Jours de la
+    semaine (lun→ven) », « Jours glissants (today, tomorrow) » ;
+  - menu fermé : « Familles : Toutes », ou « Familles : » suivi du nom de la famille choisie.
+- Fusion today reste un interrupteur à part, commun aux trois vues. **Choix provisoire** : à moyen terme, la fusion
+  deviendra un paramètre de l'application, et masquer une famille passera par les filtres de tâches. La vue ne
+  gérera plus que la représentation des tâches, et le menu Familles pourra disparaître (cf. `docs/line-view.todo.md`).
 - **Un contrôle sans effet est grisé**, jamais masqué, avec une info-bulle qui explique pourquoi :
   - Familles : grisé en vue arbre et en vue liste, et en vue ligne sans filtre créneau ou si le niveau affiché
     a moins de deux familles (semaine, mois) ;
@@ -398,6 +407,11 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 - **11/12/2026** — FIX voisins sans fusion avec les deux familles : filtre `today`, `mardi` disparaissait (voisins
   pris sur la seule ligne `rollingDays`). Les voisins sont désormais les créneaux des colonnes adjacentes, un par
   famille affichée (remplace « un voisin = plus proche créneau affiché de la ligne du filtré »).
+- **12/12/2026** — menu Familles à choix unique (les deux familles, `weekDays` seule, `rollingDays` seule, libellés
+  fixes) au lieu des cases à cocher avec case maîtresse « Toutes ». Les six visualisations familles × fusion restent
+  proposées en attendant le retour d'usage. Écartée : une liste unique familles + fusion, car la fusion deviendra un
+  paramètre de l'application. À moyen terme : fusion dans l'application, masquage d'une famille par les filtres de
+  tâches, et la vue ne gère plus que la représentation.
 - **11/12/2026** — « Voir autour », sans fusion avec deux familles : dans la cellule du créneau filtré, une puce par
   créneau de tête puis son contenu (puce neutre pour l'autre famille), comme les frères ; plus de titres de famille
   quand chaque ligne a son propre créneau de tête. Le bloc du créneau filtré vient en premier (fil d'Ariane en haut).
