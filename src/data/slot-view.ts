@@ -19,6 +19,19 @@ export type LineFamily = 'weekDays' | 'rollingDays';
 /** Familles du niveau jour, dans l'ordre des lignes de la vue ligne ; toutes cochées par défaut. */
 export const LINE_FAMILIES: LineFamily[] = ['weekDays', 'rollingDays'];
 
+/** Choix du menu Familles (choix unique) : les deux familles, ou une seule. */
+export type LineFamilyChoice = 'all' | LineFamily;
+/** Familles de chaque choix du menu Familles, dans l'ordre du menu (cf. docs/line-view-spec.md). */
+export const LINE_FAMILY_CHOICES: Record<LineFamilyChoice, LineFamily[]> = {
+    all: LINE_FAMILIES,
+    weekDays: ['weekDays'],
+    rollingDays: ['rollingDays'],
+};
+/** Choix du menu Familles correspondant aux familles enregistrées ; absentes ou vides : les deux familles (défaut). */
+export function lineFamilyChoice(families: LineFamily[] | undefined): LineFamilyChoice {
+    return families?.length === 1 ? families[0] : 'all';
+}
+
 export const DEFAULT_CONF:SlotViewConf = {
     collapse: [
         "this_month next_week",

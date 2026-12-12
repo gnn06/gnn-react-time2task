@@ -203,7 +203,6 @@ describe('SlotPanel', () => {
             await userEvent.click(screen.getByLabelText('slot-families-select'));
             return screen.getAllByRole('option');
         };
-        const checked = (options) => options.map(option => option.querySelector('input').checked);
 
         beforeEach(() => {
             setupMockApiCall();
@@ -211,39 +210,39 @@ describe('SlotPanel', () => {
             store.dispatch(setFilterSlot('this_month this_week'));
         });
 
-        it('fermé : « Familles : Toutes » ; ouvert : Toutes puis une case par famille, toutes cochées', async () => {
+        it('fermé : « Familles : Toutes » ; ouvert : trois options à choix unique, sans case à cocher', async () => {
             renderSlotPanel();
             expect(screen.getByLabelText('slot-families-select')).toHaveTextContent('Familles : Toutes');
             const options = await openFamilies();
-            expect(options.map(option => option.textContent)).toEqual(['Toutes', 'Jours de la semaine (lun→ven)', 'Jours glissants (today, tomorrow)']);
-            expect(checked(options)).toEqual([true, true, true]);
+            expect(options.map(option => option.textContent)).toEqual(['Toutes les familles', 'Jours de la semaine (lun→ven)', 'Jours glissants (today, tomorrow)']);
+            expect(options.map(option => option.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+            expect(options.some(option => option.querySelector('input[type="checkbox"]'))).toBe(false);
         });
 
-        it('décocher une famille : enregistrée dans la conf et sauvegardée ; Toutes à moitié cochée', async () => {
-            renderSlotPanel();
-            await openFamilies();
-            await userEvent.click(screen.getByRole('option', { name: /Jours de la semaine/ }));
-            await new Promise(resolve => setTimeout(resolve, 0));
-            expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['rollingDays']);
-            expect(mockUpsertUserConfInitiate).toHaveBeenCalled();
-            const toutes = screen.getByRole('option', { name: /Toutes/ }).querySelector('input');
-            expect(toutes.getAttribute('data-indeterminate')).toBe('true');
-            expect(screen.getByLabelText('slot-families-select')).toHaveTextContent('Familles : Jours glissants (today, tomorrow)');
-        });
-
-        it('décocher la dernière famille cochée est refusé', async () => {
-            store.dispatch(setSlotViewFilterConfFamilies({ families: ['rollingDays'] }));
+        it('choisir une famille : seule famille enregistrée dans la conf et sauvegardée', async () => {
             renderSlotPanel();
             await openFamilies();
             await userEvent.click(screen.getByRole('option', { name: /Jours glissants/ }));
+            await new Promise(resolve => setTimeout(resolve, 0));
             expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['rollingDays']);
+            expect(mockUpsertUserConfInitiate).toHaveBeenCalled();
+            expect(screen.getByLabelText('slot-families-select')).toHaveTextContent('Familles : Jours glissants (today, tomorrow)');
         });
 
-        it('Toutes coche toutes les familles', async () => {
+        it('passer d\'une famille à l\'autre : l\'autre famille seule', async () => {
             store.dispatch(setSlotViewFilterConfFamilies({ families: ['rollingDays'] }));
             renderSlotPanel();
             await openFamilies();
-            await userEvent.click(screen.getByRole('option', { name: /Toutes/ }));
+            await userEvent.click(screen.getByRole('option', { name: /Jours de la semaine/ }));
+            expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['weekDays']);
+            expect(screen.getByLabelText('slot-families-select')).toHaveTextContent('Familles : Jours de la semaine (lun→ven)');
+        });
+
+        it('Toutes les familles : les deux familles', async () => {
+            store.dispatch(setSlotViewFilterConfFamilies({ families: ['rollingDays'] }));
+            renderSlotPanel();
+            await openFamilies();
+            await userEvent.click(screen.getByRole('option', { name: /Toutes les familles/ }));
             expect(store.getState().tasks.slotViewFilterConf.families).toEqual(['weekDays', 'rollingDays']);
         });
 

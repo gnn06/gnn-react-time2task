@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '11/12/2026';
+export const RELEASE = '12/12/2026';
 
 const text = `
+12/12/2026
+==========
+- vue ligne : le menu « Familles » devient une liste à choix unique (Toutes les familles, Jours de la semaine, Jours glissants) au lieu de cases à cocher ; combiné à l'interrupteur « Fusion today », il donne toujours les six façons de voir les jours
+
 11/12/2026
 ==========
 - FIX vue ligne, « Voir autour » sans fusion today avec les deux familles : avec un filtre sur today, le jour d'avant (mardi) n'apparaissait pas. Les voisins sont maintenant les créneaux des colonnes d'à côté, un par famille : mardi avant, jeudi et tomorrow empilés après

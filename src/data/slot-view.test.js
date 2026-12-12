@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewPicker, transPathToConf, slotHasImpreciseIcon, daySlotIdsHiddenByFusion, fusedDayLabel } from "./slot-view";
+import { DEFAULT_CONF, isCleanSlotPath, reduceCollapseOnConf, slotViewAdd, slotViewFilter, slotViewFilterSelection, slotViewPicker, transPathToConf, slotHasImpreciseIcon, daySlotIdsHiddenByFusion, fusedDayLabel, LINE_FAMILY_CHOICES, lineFamilyChoice } from "./slot-view";
 import { getSlotsForRow, getHourSlotsForRow } from "./slot-view";
 import { getSlotIdLevel } from "./slot-id";
 
@@ -1708,5 +1708,26 @@ describe('fusedDayLabel — titre des cases jour fusionnées (étape 5 bis)', ()
     test('table vide ou absente (fusion désactivée, week-end) : pas de libellé', () => {
         expect(fusedDayLabel({ id: 'today', path: 'today' }, {})).toBeNull();
         expect(fusedDayLabel({ id: 'mercredi', path: 'this_month this_week mercredi' }, undefined)).toBeNull();
+    });
+});
+
+describe('choix des familles (menu Familles à choix unique, vue ligne)', () => {
+    test('trois choix, dans l\'ordre du menu : les deux familles, weekDays seule, rollingDays seule', () => {
+        expect(Object.keys(LINE_FAMILY_CHOICES)).toEqual(['all', 'weekDays', 'rollingDays']);
+        expect(LINE_FAMILY_CHOICES.all).toEqual(['weekDays', 'rollingDays']);
+        expect(LINE_FAMILY_CHOICES.weekDays).toEqual(['weekDays']);
+        expect(LINE_FAMILY_CHOICES.rollingDays).toEqual(['rollingDays']);
+    });
+
+    test('choix correspondant aux familles enregistrées', () => {
+        expect(lineFamilyChoice(['weekDays', 'rollingDays'])).toBe('all');
+        expect(lineFamilyChoice(['rollingDays', 'weekDays'])).toBe('all');
+        expect(lineFamilyChoice(['weekDays'])).toBe('weekDays');
+        expect(lineFamilyChoice(['rollingDays'])).toBe('rollingDays');
+    });
+
+    test('familles absentes ou vides (conf ancienne) : les deux familles, comme par défaut', () => {
+        expect(lineFamilyChoice(undefined)).toBe('all');
+        expect(lineFamilyChoice([])).toBe('all');
     });
 });
