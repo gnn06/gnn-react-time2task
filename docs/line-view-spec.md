@@ -460,3 +460,7 @@ d'une famille.
 - **11/12/2026** — vue ligne sans en-têtes : plus d'en-tête de colonne « Créneau » ni de titres de ligne (familles,
   « Autres créneaux » et son info-bulle, « Au-dessus », titres de famille dans la cellule du créneau filtré), pour
   gagner de la place ; libellés à rajouter plus tard si besoin.
+- **12/12/2026** — proposition, retenue comme spec à décider plus tard (section « À décider plus tard ») : avec la
+  fusion, le menu Familles est bloqué sur « Toutes » ; sans la fusion, les trois choix restent proposés. Les familles
+  se distingueront par un code couleur ou un filtre de tâches, pas par le choix d'une famille. Non codée : à confirmer
+  à l'usage, en priorité la perte de la vue `rollingDays` seule avec fusion.

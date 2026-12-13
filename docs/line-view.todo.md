@@ -59,9 +59,6 @@ traiter plus tard.
   - *Question à valider à l'usage* : voir les weekDays seuls ou les rollingDays seuls est-il utile ? Si oui, lequel et
     pour quel usage ?
   - **À faire** : coder la liste à choix unique (`families-select.jsx` ; la conf `families` ne change pas).
-  - *Proposition du 12/12/2026* : Familles bloqué sur « Toutes » avec la fusion. Passée en spec à décider plus tard
-    (`docs/line-view-spec.md`, section « À décider plus tard ») ; **point principal à vérifier à l'usage** : la perte
-    de la vue `rollingDays` seule avec fusion.
 - **Évolutions à moyen terme** (le choix ci-dessus est transitoire) :
   - **Fusion today** deviendra un paramètre de l'application, et non plus de la vue.
   - **Masquer une famille** passera par les filtres de tâches : la vue ne gérera que la façon dont les tâches sont
