@@ -7,6 +7,7 @@ import { getBranchHash } from './slot-branch';
 import { appendWithSpace, IDizer } from '../utils/stringUtil';
 import { Slot } from './slot-view';
 import { Branch, FusionWeekday, NormalizedTask, parseNormalized } from './view-tasks';
+import { taskCompareOrder } from './task';
 
 /** Niveau le plus profond auquel une tâche peut créer la case d'un créneau absent de la vue par défaut. */
 const MAX_INJECTED_LEVEL = 2;
@@ -48,6 +49,8 @@ export interface ViewPlacement<T> {
      * opposition aux tâches remontées d'une sous-case absente ou fermée.
      */
     postedByPath: Map<string, T[]>,
+    /** Tâches placées dans aucune case : sans créneau ou au créneau illisible (aucune alternative). */
+    unplaced: T[],
 }
 
 /**
@@ -73,14 +76,44 @@ export function placeTasks<T>(grid: Slot[], tasks: NormalizedTask<T>[], fusionWe
     const byPathCache = new Map<string, Slot>();
     const index = (slots: Slot[]) => slots.forEach(slot => { byPathCache.set(slot.path, slot); index(slot.inner); });
     index(withCells);
+    const unplaced: T[] = [];
     for (const { task, alternatives } of tasks) {
         const placed = alternatives.flatMap(alternative => deepestCells(withCells, alternative, cellBranch)
             .map(path => ({ path, posted: isBranchEqualDeep(alternative, cellBranch(byPathCache.get(path) as Slot)) })));
         new Set(placed.map(({ path }) => path)).forEach(path => add(tasksByPath, path, task));
         new Set(placed.filter(({ posted }) => posted).map(({ path }) => path)).forEach(path => add(postedByPath, path, task));
+        if (placed.length === 0) unplaced.push(task);
     }
-    return { grid: withCells, tasksByPath, postedByPath };
+    return { grid: withCells, tasksByPath, postedByPath, unplaced };
 }
+
+/** Zone « Autres créneaux » : ses tâches, et leur répartition sur les colonnes de la vue. */
+export interface ViewOthers<T> {
+    /** Dans l'ordre des tâches. */
+    tasks: T[],
+    /** Une liste par colonne : les tâches réparties en boucle (1re colonne, 2e… puis de nouveau la 1re). */
+    cells: T[][],
+}
+
+/**
+ * Zone « Autres créneaux » (cf. docs/line-view-spec.md, docs/slot-view-spec.md), règle commune aux trois vues : toute
+ * tâche qui passe le filtre et n'est dans aucune case affichée y va, une seule fois. Ce sont les tâches non placées, et
+ * celles qu'une case non affichée porte (une tâche multiple y va si l'une de ses cases n'est pas affichée).
+ * @param isShown la case `path` affiche-t-elle la tâche ? (vue ligne : la case du créneau filtré n'affiche que les
+ *   tâches posées sur elle)
+ * @param columns nombre de colonnes de la vue (au moins une)
+ */
+export function layoutOthers<T>({ tasksByPath, unplaced }: ViewPlacement<T>,
+    isShown: (path: string, task: T) => boolean, columns: number): ViewOthers<T> {
+    const hidden = [...tasksByPath.entries()].flatMap(([path, tasks]) => tasks.filter(task => !isShown(path, task)));
+    const tasks = [...new Set([...unplaced, ...hidden])].sort(taskCompareOrder);
+    const count = Math.max(columns, 1);
+    return { tasks, cells: Array.from({ length: count }, (_, column) => tasks.filter((_task, i) => i % count === column)) };
+}
+
+/** Chemins des cases affichées par des lignes de cellules (vues arbre et liste). */
+export const rowsPaths = (rows: { cells: { slots: Pick<Slot, 'path'>[] }[] }[]): Set<string> =>
+    new Set(rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path))));
 
 /** Une case ou l'une de ses sous-cases porte une tâche. */
 export const hasTasks = (slot: Slot, tasksByPath: Map<string, unknown[]>): boolean =>

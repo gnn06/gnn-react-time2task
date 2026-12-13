@@ -8,12 +8,12 @@
 import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot, weekRollingDays } from './slot-view';
 import { FusionWeekday } from './view-tasks';
-import { placeTasks, ViewPlacement } from './view-placement';
+import { layoutOthers, placeTasks, ViewOthers, ViewPlacement } from './view-placement';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
 import { IDizer } from '../utils/stringUtil';
 import { Branch, displayedAlternatives, NormalizedTask, parseNormalized } from './view-tasks';
-import { filterSlotExpr, taskCompareOrder } from './task';
+import { filterSlotExpr } from './task';
 import { makeFilterCombine } from './filter-engine';
 import { isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++';
 
@@ -362,13 +362,10 @@ export interface LineRow {
 }
 
 /** Zone « Autres créneaux » (fallback) : tâches placées dans aucune case affichée. */
-export interface LineOthers<T> {
+/** Zone « Autres créneaux » de la vue ligne (calcul commun aux vues : layoutOthers). */
+export interface LineOthers<T> extends ViewOthers<T> {
     /** Id du créneau filtré quand il est seul (libellé de la zone) ; null avec un filtre à plusieurs créneaux. */
     filterSlotId: string | null,
-    /** Chaque tâche une seule fois, dans l'ordre des tâches. */
-    tasks: T[],
-    /** Une cellule par colonne du tableau (au moins une) : tâches réparties dans l'ordre, en boucle sur les colonnes. */
-    cells: T[][],
 }
 
 /** Case du créneau filtré : ses tâches posées directement, au-dessus des cases du niveau affiché. */
@@ -434,7 +431,8 @@ function indexSlots(slots: Slot[], byPath = new Map<string, Slot>()): Map<string
  * affichée vont dans la zone, une seule fois ; dans la case du créneau filtré (case de la chaîne, où remontent les
  * tâches sans case), seules les tâches posées exactement sur elle restent, les tâches remontées vont dans la zone.
  */
-export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement<T>, cells: LineCells, around: LineAround | null = null): LineLayout<T> {
+export function layoutLine<T>(placement: ViewPlacement<T>, cells: LineCells, around: LineAround | null = null): LineLayout<T> {
+    const { grid, tasksByPath, postedByPath } = placement;
     const byPath = indexSlots(grid);
     const aroundPaths = around ? [...around.parents, ...around.before, ...around.after] : [];
     // Les cases de « Voir autour » sont affichées : leurs tâches ne vont pas dans la zone « Autres créneaux ».
@@ -445,12 +443,9 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
         const slot = path ? byPath.get(path) : undefined;
         return slot && path ? { slot: { ...slot, inner: [] }, count: tasksByPath.get(path)?.length ?? 0 } : null;
     };
-    const otherTasks = [...new Set([...tasksByPath.entries()]
-        .flatMap(([path, tasks]) => path === filteredSlot?.path ? tasks.filter(task => !filteredTasks.includes(task))
-            : displayed.has(path) ? [] : tasks))].sort(taskCompareOrder);
-    const otherColumns = Math.max(cells.columns, 1);
-    const otherCells: T[][] = Array.from({ length: otherColumns }, (_, column) =>
-        otherTasks.filter((_task, i) => i % otherColumns === column));
+    // La case du créneau filtré n'affiche que les tâches posées sur elle : les tâches remontées vont dans la zone.
+    const others = layoutOthers(placement, (path, task) =>
+        path === filteredSlot?.path ? filteredTasks.includes(task) : displayed.has(path), cells.columns);
     const rows: LineRow[] = cells.rows.map(row => ({
             key: row.key,
             titleKey: row.titleKey,
@@ -477,8 +472,7 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
         rows,
         others: cells.filterSlotIds.length === 0 ? null : {
             filterSlotId: cells.filterSlotIds.length === 1 ? cells.filterSlotIds[0] : null,
-            tasks: otherTasks,
-            cells: otherCells,
+            ...others,
         },
         filtered: filteredSlot && cells.level !== null
             ? { slot: { ...filteredSlot, inner: [] }, title: FILTERED_TITLE[cells.level], tasks: filteredTasks } : null,

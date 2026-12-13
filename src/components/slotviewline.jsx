@@ -1,5 +1,4 @@
 import Slot from "./slot";
-import TaskInSlot from "./task-in-slot";
 import { DashedTable, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
@@ -8,7 +7,7 @@ import LineAround from "./line-around";
 import LineFilteredSlot from "./line-filtered-slot";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import LinePreview from "./line-preview";
-import LineOthersHeader from "./line-others-header";
+import OthersRows from "./others-rows";
 
 const NO_TASKS = [];
 
@@ -50,16 +49,8 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
                 <DashedCell key={cell.testId} data-testid={cell.testId}>
                     {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />)}
                 </DashedCell>))}
-            {/* Zone « Autres créneaux » : sa puce sur toute la largeur, puis une cellule par colonne, comme les lignes des
-                familles, sans trait entre la puce et les cellules (divide-y le trace en bas ou en haut selon la version
-                de Tailwind : les deux bordures sont annulées). Pas de réordonnancement : les tâches viennent de
-                créneaux différents, réparties en amont (layoutLine). */}
-            <DashedCell style={{ ...span, borderBottomWidth: 0 }} className="pb-0"><LineOthersHeader count={others.tasks.length} /></DashedCell>
-            {others.cells.map((cellTasks, i) =>
-                <DashedCell key={`others-${i}`} data-testid={`line-others-${i}`} style={{ borderTopWidth: 0 }}>
-                    {/* mr-1 : même marge droite que la case (Slot) des autres lignes. */}
-                    <div className="mr-1">{cellTasks.map(task => <TaskInSlot key={task.id} task={task} showSlotExpr />)}</div>
-                </DashedCell>)}
+            {/* Zone « Autres créneaux » (commune aux vues), sous les lignes des familles. */}
+            <OthersRows others={others} testIdPrefix="line" />
         </DashedTable>
     );
 }

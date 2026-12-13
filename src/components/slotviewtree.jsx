@@ -3,7 +3,8 @@ import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { normalizeTasks } from "../data/view-tasks";
 import { buildTreeGrid, layoutTree } from "../data/tree-view";
-import { placeTasks } from "../data/view-placement";
+import { layoutOthers, placeTasks, rowsPaths } from "../data/view-placement";
+import OthersRows from "./others-rows";
 import { rowLabel } from "./level-label";
 
 const NO_TASKS = [];
@@ -20,8 +21,12 @@ const NO_TASKS = [];
  */
 export default function SlotViewTree({ tasks, conf, snapDates, filterSlots, fusionWeekday }) {
     const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots });
-    const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, fusionWeekday), normalized, fusionWeekday);
+    const placement = placeTasks(buildTreeGrid(conf, fusionWeekday), normalized, fusionWeekday);
+    const { grid, tasksByPath } = placement;
     const { columns, rows } = layoutTree(grid, tasksByPath, getCurrentWeekdayId(snapDates));
+    // Zone « Autres créneaux » (mêmes règles que la vue ligne) : les tâches dans aucune case affichée.
+    const shown = rowsPaths(rows);
+    const others = layoutOthers(placement, path => shown.has(path), columns.length);
     const numCols = Math.max(columns.length, 1);
     const spanAll = { gridColumn: `span ${numCols}` };
 
@@ -39,6 +44,7 @@ export default function SlotViewTree({ tasks, conf, snapDates, filterSlots, fusi
                             {cell.slots.map((slot, j) => <div key={slot.path} className={j > 0 ? "mt-2" : ""}>{renderSlot(slot)}</div>)}
                         </DashedCell>)),
             ])}
+            <OthersRows others={others} rowHeaders testIdPrefix="tree" />
         </DashedTable>
     );
 }

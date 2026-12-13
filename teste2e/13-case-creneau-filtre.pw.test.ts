@@ -57,7 +57,7 @@ test.describe('Vue ligne — case du créneau filtré', () => {
             await expect(page.locator(`[data-slot-path="${W} today matin"]`).getByText(tMatin)).toBeVisible();
             await expect(page.getByTestId(/^line-others-\d+$/).getByText(tSans)).toHaveCount(0);
             // Zone « Autres créneaux » nommée par sa puce, même vide.
-            await expect(page.getByTestId('line-others-header')).toContainText('Autres créneaux');
+            await expect(page.getByTestId('others-header')).toContainText('Autres créneaux');
 
             // Case au-dessus de matin, une fois l'animation de dépliage terminée.
             const matin = page.locator(`[data-slot-path="${W} today matin"]`);

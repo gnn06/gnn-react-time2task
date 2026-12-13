@@ -292,6 +292,11 @@ describe('zone « Autres créneaux » (fallback) : tâches placées dans aucune 
         expect(others(layout)).toEqual([]);
     });
 
+    test('FIX tâche sans créneau ou au créneau illisible (filtre par expression) : dans la zone', () => {
+        const { layout } = run([W], [task('vide', ''), task('illisible', 'xyz')], 3, wed);
+        expect(others(layout)).toEqual(['vide', 'illisible']);
+    });
+
     test('tâche placée dans une case affichée : pas dans la zone', () => {
         const { layout } = run([W], [task('t', `${W} lundi`)], 3, wed);
         expect(others(layout)).toEqual([]);

@@ -149,11 +149,13 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - **Toute tâche qui passe le filtre est visible dans la vue ligne.** Une tâche qui n'est placée dans aucune
   case affichée va dans la zone **« Autres créneaux »**.
 - Ces tâches sont, à l'étape 1 :
+  - les tâches sans créneau ou au créneau illisible (filtre par expression, qui neutralise le filtre créneau) ;
   - les tâches d'une famille non cochée (famille `weekDays` seule, sans fusion, tâche `today`) ;
   - les jours glissants sans colonne (today ou tomorrow un week-end, jour courant inconnu, jour décalé hors de
     la semaine filtrée).
 - Le placement n'est pas modifié : les tâches sont placées comme dans les autres vues (étape C), puis la mise
-  en page sépare celles qui sont dans une case affichée de toutes les autres. Une tâche placée dans plusieurs
+  en page sépare celles qui sont dans une case affichée de toutes les autres (tâches non placées comprises). Règle
+  commune aux trois vues (`docs/slot-view-spec.md`, Autres créneaux). Une tâche placée dans plusieurs
   cases n'apparaît dans la zone que si l'une de ses cases n'est pas affichée, une seule fois.
 - La zone est **toujours affichée**, même vide, dès qu'un filtre créneau est actif.
 - Quand aucune case ne correspond aux familles cochées (filtre `next_week`, famille `rollingDays` seule), le
@@ -167,7 +169,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - **Libellé** : une puce grise **« Autres créneaux »** suivie du nombre de tâches de la zone (`Autres créneaux · 3`), en
   tête de la zone, sur toute sa largeur, au-dessus de ses cellules (pas de séparation entre la puce et les cellules).
   Même aspect qu'une puce repliée, sans chevron ni repli. Info-bulle : « Tâches du filtre qui ne sont dans aucune case
-  affichée (famille masquée, jour hors de la semaine, créneau moins précis) ».
+  affichée (sans créneau, famille masquée, jour hors de la semaine, créneau moins précis) », commune aux trois vues.
 - La puce est toujours affichée, comme la zone, avec `0` quand la zone est vide.
 - Partout où la zone existe : vue simple (sur toutes les colonnes), « Voir autour » (dans la colonne du créneau
   filtré), aperçu sans filtre (grisé, `0`).
@@ -512,3 +514,6 @@ d'une famille.
 - **13/12/2026** — zone « Autres créneaux » : puce grise « Autres créneaux · n » en tête de la zone, avec info-bulle,
   toujours affichée (vue simple, « Voir autour », aperçu sans filtre) ; vide, la zone était presque invisible (retour
   à l'usage). Remplace, pour cette zone, l'absence de titre décidée le 11/12/2026.
+- **13/12/2026** — zone « Autres créneaux » étendue aux vues arbre et liste, avec les mêmes règles (calcul commun) ;
+  FIX : les tâches sans créneau ou au créneau illisible (non placées) échappaient à la zone, avec un filtre par
+  expression ; info-bulle commune aux trois vues.

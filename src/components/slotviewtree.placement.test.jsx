@@ -113,6 +113,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : mois-suivant,mois-suivant-sem",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -151,6 +153,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -188,6 +192,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -213,6 +219,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "next_month : ",
             "# Mois",
             "next_month + 1 : nm1",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -233,6 +241,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -262,6 +272,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -282,6 +294,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -319,6 +333,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -357,6 +373,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -404,6 +422,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -445,6 +465,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -483,6 +505,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -526,6 +550,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });
@@ -571,6 +597,8 @@ describe('SlotViewTree — placement (non-régression)', () => {
             "this_month following_week : ",
             "# Mois",
             "next_month : ",
+            "# ",
+            "# ",
           ]
         `);
     });

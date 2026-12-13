@@ -5,7 +5,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Slot from "./slot";
 import TaskInSlot from "./task-in-slot";
 import LineFilteredSlot from "./line-filtered-slot";
-import LineOthersHeader from "./line-others-header";
+import OthersHeader from "./others-header";
 import SlotCrumb, { EXPAND_MS } from "./slot-crumb";
 import { DashedCell } from "./dashed-table";
 import { fusedDayLabel } from "../data/slot-view";
@@ -130,7 +130,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, initial
             {/* Zone « Autres créneaux », sous le créneau filtré : sa puce, puis ses cellules. */}
             {hasBefore && <DashedCell style={{ gridColumn: 1 }} />}
             <DashedCell style={{ gridColumn: filteredColumn }}>
-                <LineOthersHeader count={others.tasks.length} />
+                <OthersHeader count={others.tasks.length} />
                 <div className="mt-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                     {others.cells.map((cellTasks, i) =>
                         <div key={`others-${i}`} data-testid={`line-others-${i}`}>

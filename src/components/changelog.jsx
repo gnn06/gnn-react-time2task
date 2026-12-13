@@ -6,6 +6,8 @@ export const RELEASE = '13/12/2026';
 const text = `
 13/12/2026
 ==========
+- vues arbre et liste : la zone « Autres créneaux » de la vue ligne arrive en bas des deux vues, avec les mêmes règles (puce avec compteur, toujours affichée, chaque tâche avec son créneau) ; les tâches sans créneau, jusqu'ici absentes du panneau des créneaux, y sont visibles
+- FIX vue ligne : avec un filtre par expression, une tâche sans créneau n'apparaissait nulle part ; elle va maintenant dans la zone « Autres créneaux »
 - vue ligne : la zone « Autres créneaux » est nommée par une puce grise « Autres créneaux » avec le nombre de ses tâches (info-bulle : ce qu'elle contient), toujours affichée, même vide
 - vue ligne sans filtre créneau : au lieu du seul message « Choisir un créneau à filtrer », la vue montre un aperçu grisé de ce qu'elle affiche avec un filtre sur today (fil d'Ariane this_month › this_week, la veille, today, le lendemain, tout déplié, cases vides, dates réelles), avec au centre un message qui invite à choisir un créneau. Les menus Niveau et Familles et les interrupteurs Fusion today et Voir autour sont grisés tant qu'il n'y a pas de filtre
 - vue ligne : avec un filtre sur plusieurs créneaux (Ctrl+clic dans le sélecteur), la vue affiche « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre. » au lieu de ne montrer que le premier créneau

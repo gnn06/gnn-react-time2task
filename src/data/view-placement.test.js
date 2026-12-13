@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { placeTasks } from './view-placement';
+import { layoutOthers, placeTasks, rowsPaths } from './view-placement';
 import { normalizeTasks } from './view-tasks';
 
 /*
@@ -213,5 +213,43 @@ describe('placeTasks — tâches posées exactement sur une case (postedByPath)'
     test('tâche placée dans une sous-case : posée sur la sous-case, pas sur la case', () => {
         const tasks = [{ id: 'h', slotExpr: 'this_week mardi matin' }];
         expect(postedIn(tasks, day('mardi', hours('this_month this_week mardi')))).toEqual([]);
+    });
+});
+
+describe('zone « Autres créneaux » : règle commune aux vues (layoutOthers)', () => {
+    const W = 'this_month this_week';
+    const grid = [cell({ id: 'this_month', path: 'this_month', inner: [week([day('lundi'), day('mardi')])] })];
+    const t = (id, slotExpr, order) => ({ id, slotExpr, order });
+    const place = (tasks) => placeTasks(grid, normalizeTasks(tasks));
+    const ids = (tasks) => tasks.map(task => task.id);
+
+    test('placeTasks : les tâches sans créneau ou au créneau illisible ne sont placées nulle part (unplaced)', () => {
+        const placement = place([t('vide', '', 1), t('illisible', 'xyz', 2), t('lundi', 'lundi', 3)]);
+        expect(ids(placement.unplaced)).toEqual(['vide', 'illisible']);
+    });
+
+    test('tâches non placées et tâches d\'une case non affichée, une seule fois, dans l\'ordre', () => {
+        const placement = place([t('mardi', 'mardi', 3), t('vide', '', 2), t('lundi', 'lundi', 1), t('multi', 'lundi | mardi', 4)]);
+        const others = layoutOthers(placement, path => path !== `${W} mardi`, 2);
+        expect(ids(others.tasks)).toEqual(['vide', 'mardi', 'multi']);
+    });
+
+    test('réparties en boucle sur les colonnes', () => {
+        const placement = place([t('a', '', 1), t('b', '', 2), t('c', '', 3)]);
+        expect(layoutOthers(placement, () => true, 2).cells.map(ids)).toEqual([['a', 'c'], ['b']]);
+    });
+
+    test('au moins une colonne', () => {
+        expect(layoutOthers(place([t('a', '', 1)]), () => true, 0).cells.map(ids)).toEqual([['a']]);
+    });
+
+    test('affichage par tâche : une case affichée peut n\'en montrer qu\'une partie', () => {
+        const placement = place([t('a', 'lundi', 1), t('b', 'lundi', 2)]);
+        expect(ids(layoutOthers(placement, (path, task) => task.id === 'a', 1).tasks)).toEqual(['b']);
+    });
+
+    test('chemins affichés par des lignes de cellules (arbre, liste)', () => {
+        const rows = [{ cells: [{ slots: [{ path: 'a' }] }, { slots: [] }] }, { cells: [{ slots: [{ path: 'b' }, { path: 'c' }] }] }];
+        expect([...rowsPaths(rows)]).toEqual(['a', 'b', 'c']);
     });
 });

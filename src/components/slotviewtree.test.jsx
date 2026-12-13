@@ -9,6 +9,10 @@ vi.mock('./slot', () => ({
     default: ({ slot }) => <span data-testid="slot" data-path={slot.path}>{slot.path}</span>
 }));
 
+vi.mock('./task-in-slot', () => ({
+    default: ({ task, showSlotExpr }) => <span data-testid="other-task" data-show-slot-expr={String(!!showSlotExpr)}>{task.id}</span>
+}));
+
 import SlotViewTree from './slotviewtree';
 
 const CONF = { collapse: [], remove: [], levelMin: null, levelMaxIncluded: null, view: 'tree' };
@@ -149,5 +153,28 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
         ]} conf={CONF} snapDates={SNAP_SAT} fusionWeekday={{}} />);
         expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         expect(paths()).toContain('today');
+    });
+});
+
+describe('SlotViewTree — zone « Autres créneaux » (mêmes règles que la vue ligne)', () => {
+    const zoneCells = () => screen.getAllByTestId(/^tree-others-\d+$/);
+
+    test('toujours affichée, même vide : puce « Autres créneaux · 0 » puis une cellule par colonne, en bas', () => {
+        render(<SlotViewTree tasks={[{ id: 't1', slotExpr: 'this_week mardi' }]} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-header')).toHaveTextContent('Autres créneaux');
+        expect(screen.getByTestId('others-count')).toHaveTextContent('0');
+        expect(zoneCells()).toHaveLength(5);
+        const lastSlot = screen.getAllByTestId('slot').at(-1);
+        expect(lastSlot.compareDocumentPosition(screen.getByTestId('others-header')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByTestId('others-header').compareDocumentPosition(zoneCells()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('tâches sans créneau ou au créneau illisible : dans la zone, réparties en boucle, avec leur créneau', () => {
+        const tasks = [{ id: 'vide', slotExpr: '', order: 1 }, { id: 'illisible', slotExpr: 'xyz', order: 2 }, { id: 'mardi', slotExpr: 'this_week mardi', order: 3 }];
+        render(<SlotViewTree tasks={tasks} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-count')).toHaveTextContent('2');
+        expect(screen.getByTestId('tree-others-0')).toHaveTextContent('vide');
+        expect(screen.getByTestId('tree-others-1')).toHaveTextContent('illisible');
+        expect(screen.getAllByTestId('other-task').every(el => el.getAttribute('data-show-slot-expr') === 'true')).toBe(true);
     });
 });

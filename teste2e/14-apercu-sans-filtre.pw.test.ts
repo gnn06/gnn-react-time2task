@@ -46,7 +46,7 @@ test.describe('Vue ligne — aperçu sans filtre créneau', () => {
         await expect(preview.locator(`[data-slot-path="${W}"]`)).toBeVisible();
         // Sans tâche, même celles qui passent le filtre.
         await expect(preview.getByText(tMardi)).toHaveCount(0);
-        await expect(preview.getByTestId('line-others-count')).toHaveText('0');
+        await expect(preview.getByTestId('others-count')).toHaveText('0');
 
         await expect(page.getByLabel('slot-level-max-select')).toHaveAttribute('aria-disabled', 'true');
         await expect(page.getByLabel('slot-families-select')).toHaveAttribute('aria-disabled', 'true');

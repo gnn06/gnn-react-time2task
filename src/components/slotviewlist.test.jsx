@@ -13,6 +13,10 @@ vi.mock('./slot', () => ({
     )
 }));
 
+vi.mock('./task-in-slot', () => ({
+    default: ({ task, showSlotExpr }) => <span data-testid="other-task" data-show-slot-expr={String(!!showSlotExpr)}>{task.id}</span>
+}));
+
 import SlotViewList from './slotviewlist';
 
 beforeAll(() => {
@@ -302,5 +306,28 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
         render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={{}} />);
         expect(paths()).toContain('this_month this_week mercredi');
         expect(rowKeys()).toContain('weekdays-jour');
+    });
+});
+
+describe('SlotViewList — zone « Autres créneaux » (mêmes règles que la vue ligne)', () => {
+    const zoneCells = () => screen.getAllByTestId(/^list-others-\d+$/);
+
+    test('toujours affichée, même vide : puce « Autres créneaux · 0 » puis une cellule par colonne, en bas', () => {
+        render(<SlotViewList tasks={[{ id: 't1', slotExpr: 'this_week mardi' }]} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-header')).toHaveTextContent('Autres créneaux');
+        expect(screen.getByTestId('others-count')).toHaveTextContent('0');
+        expect(zoneCells()).toHaveLength(3);
+        const lastSlot = screen.getAllByTestId('slot').at(-1);
+        expect(lastSlot.compareDocumentPosition(screen.getByTestId('others-header')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByTestId('others-header').compareDocumentPosition(zoneCells()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('tâches sans créneau ou au créneau illisible : dans la zone, réparties en boucle, avec leur créneau', () => {
+        const tasks = [{ id: 'vide', slotExpr: '', order: 1 }, { id: 'illisible', slotExpr: 'xyz', order: 2 }, { id: 'mardi', slotExpr: 'this_week mardi', order: 3 }];
+        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-count')).toHaveTextContent('2');
+        expect(screen.getByTestId('list-others-0')).toHaveTextContent('vide');
+        expect(screen.getByTestId('list-others-1')).toHaveTextContent('illisible');
+        expect(screen.getAllByTestId('other-task').every(el => el.getAttribute('data-show-slot-expr') === 'true')).toBe(true);
     });
 });

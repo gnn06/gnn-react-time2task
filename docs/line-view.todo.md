@@ -93,7 +93,6 @@ traiter plus tard.
 
 # todo
 
-- propager le fallback aux deux autres vues
 
 # Historique
 
@@ -113,3 +112,5 @@ traiter plus tard.
   today grisés sans filtre, le 13/12/2026, branche `feat/line-view-no-filter`.
 - Zone « Autres créneaux » nommée par une puce « Autres créneaux · n » avec info-bulle, toujours affichée (vue simple,
   « Voir autour », aperçu sans filtre), le 13/12/2026, branche `feat/line-view-others-label`.
+- Zone « Autres créneaux » propagée aux vues arbre et liste, mêmes règles, calcul commun (`layoutOthers`) ; FIX tâches
+  sans créneau absentes de la zone (filtre par expression), le 13/12/2026, branche `feat/views-others-zone`.

@@ -103,6 +103,19 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - Les lignes du type principal (weekDay ou rollingDay) sont toujours visibles. Celles du type secondaire ne sont visibles que si nécessaire.
 - Le mode liste ignore le repli : ses cases n'ont pas de bouton de repli (le repli n'existe qu'en mode arbre).
 
+### Autres créneaux (fallback)
+
+- Les vues arbre et liste ont la zone **« Autres créneaux »** de la vue ligne, avec les **mêmes règles**
+  (`docs/line-view-spec.md`, sections Autres créneaux et Disposition) : toute tâche qui passe le filtre et n'est dans
+  aucune case affichée y va ; zone toujours affichée, même vide ; en bas, sous toutes les lignes ; une cellule par
+  colonne (arbre : les colonnes jour ; liste : Past, Present, Future), tâches réparties en boucle dans l'ordre ; cellules
+  sans fond de case ; chaque carte affiche son créneau ; pas une cible de dépôt ; puce « Autres créneaux · n » avec
+  info-bulle, en tête de la zone, sur toute la largeur.
+- Dans ces vues, la remontée et l'injection placent toute tâche lisible : la zone reçoit en pratique les tâches **sans
+  créneau** ou au **créneau illisible**.
+- La colonne des titres de ligne reste vide pour la zone : la puce la nomme.
+- Calcul commun aux trois vues (`layoutOthers`, `src/data/view-placement.ts`).
+
 ### Mise en forme (secondaire)
 
 > Règles de présentation pure : elles règlent l'agencement visuel, jamais la visibilité d'une tâche ni sa position temporelle/hiérarchique.
@@ -143,6 +156,8 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - **05/12/2026** — tâche multiple dont un créneau contient un autre (`this_week | this_week mardi`) : expression hors limite, normalisée à l'enregistrement (cf. `docs/slot-model-spec.md`, règle 6) ; les vues n'ont pas à la gérer.
 - **05/12/2026** — le mode liste n'affiche plus le bouton de repli, qu'il ignorait (le bouton n'avait aucun effet).
 - **05/12/2026** — « aussi sur : … » ne cite plus les créneaux désactivés d'une tâche qui en garde un actif (ils ne sont affichés nulle part).
+- **13/12/2026** — zone « Autres créneaux » de la vue ligne étendue aux vues arbre et liste, avec les mêmes règles :
+  les tâches sans créneau ou au créneau illisible, absentes jusqu'ici du panneau des créneaux, y sont visibles.
 
 ---
 
