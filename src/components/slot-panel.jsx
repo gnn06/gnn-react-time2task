@@ -9,7 +9,7 @@ import { setFilterSlot, setSlotViewFilterConf, setSlotViewFilterConfLevel, setSl
 import FamiliesSelect from "./families-select";
 import { SLOTIDS_BY_LEVEL } from "../data/slot-id";
 import { DEFAULT_CONF } from "../data/slot-view";
-import { lineAroundDisabledReason, lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
+import { isLinePreview, lineAroundDisabledReason, lineDisplayedLevel, lineFilterLevel, lineLevelChoices } from "../data/line-view";
 import { saveUserConfThunk } from "../features/userConfThunk";
 import { useMenuHint } from "../hooks/useMenuHint";
 
@@ -42,8 +42,13 @@ export default function SlotPanel({tasks, around = null})  {
         : filterLevel === null ? "Familles : sans effet sans filtre créneau"
         : !lineShowsDays ? "Familles : sans effet au niveau semaine ou mois (une seule famille)"
         : "Familles de créneaux affichées";
-    const mergeTodayDisabled = filterLevel !== null && !lineShowsDays;
-    const mergeTodayHint = mergeTodayDisabled ? "Fusion today : sans effet au niveau semaine ou mois" : MERGE_TODAY_HINT;
+    // Vue ligne sans filtre créneau : aperçu figé (étape 3), que Niveau et Fusion today ne changent pas.
+    const preview = isLinePreview(conf.view, filterPaths ?? []);
+    const levelDisabled = preview;
+    const levelTitle = preview ? "Niveau : sans effet sans filtre créneau" : "Choisir le niveau le plus profond inclus dans la vue.";
+    const mergeTodayDisabled = preview || (filterLevel !== null && !lineShowsDays);
+    const mergeTodayHint = preview ? "Fusion today : sans effet sans filtre créneau"
+        : mergeTodayDisabled ? "Fusion today : sans effet au niveau semaine ou mois" : MERGE_TODAY_HINT;
     const aroundDisabledReason = lineAroundDisabledReason(conf.view, filterPaths ?? []);
     const levelHint = useMenuHint();
     const familiesMenuHint = useMenuHint();
@@ -100,8 +105,8 @@ export default function SlotPanel({tasks, around = null})  {
                     <MenuItem value="list" >List</MenuItem>
                     <MenuItem value="line" >Ligne</MenuItem>
                 </Select>
-                <Tooltip title="Choisir le niveau le plus profond inclus dans la vue."  placement="top" {...levelHint.tooltip}>
-                    <Select size="small" value={levelValue} onChange={onChangeLevelMax} {...levelHint.select} SelectDisplayProps={{ "aria-label":"slot-level-max-select"}}>
+                <Tooltip title={levelTitle}  placement="top" {...levelHint.tooltip}>
+                    <Select size="small" value={levelValue} onChange={onChangeLevelMax} disabled={levelDisabled} {...levelHint.select} SelectDisplayProps={{ "aria-label":"slot-level-max-select"}}>
                         {levelChoices.map(level => <MenuItem key={level} value={level}>{LEVEL_LABELS[level]}</MenuItem>)}
                     </Select>
                 </Tooltip>

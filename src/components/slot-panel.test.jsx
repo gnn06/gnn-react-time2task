@@ -280,6 +280,24 @@ describe('SlotPanel', () => {
             expect(screen.getByLabelText('merge-today-switch')).toBeDisabled();
         });
 
+        it('vue ligne sans filtre créneau (aperçu) : Niveau, Familles, Fusion today et Voir autour grisés, Vue actif', () => {
+            store.dispatch(setSlotViewFilterConfView({ view: 'line' }));
+            store.dispatch(setFilterSlot(''));
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-view-select')).not.toHaveAttribute('aria-disabled');
+            expect(screen.getByLabelText('slot-level-max-select')).toHaveAttribute('aria-disabled', 'true');
+            expect(screen.getByLabelText('slot-families-select')).toHaveAttribute('aria-disabled', 'true');
+            expect(screen.getByLabelText('merge-today-switch')).toBeDisabled();
+            expect(screen.getByLabelText('around-switch')).toBeDisabled();
+        });
+
+        it('vue arbre sans filtre créneau : Niveau et Fusion today actifs', () => {
+            store.dispatch(setFilterSlot(''));
+            renderSlotPanel();
+            expect(screen.getByLabelText('slot-level-max-select')).not.toHaveAttribute('aria-disabled');
+            expect(screen.getByLabelText('merge-today-switch')).toBeEnabled();
+        });
+
         it('vue arbre : Fusion today reste actif', () => {
             renderSlotPanel();
             expect(screen.getByLabelText('merge-today-switch')).toBeEnabled();

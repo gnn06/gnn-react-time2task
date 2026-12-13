@@ -1,4 +1,4 @@
-# Spécifications fonctionnelles — Vue ligne (étape 1 : filtrage, étape 2 : voir autour)
+# Spécifications fonctionnelles — Vue ligne (étape 1 : filtrage, étape 2 : voir autour, étape 3 : aperçu sans filtre)
 
 La **vue ligne** est une troisième disposition des tâches, à côté du mode arbre et du mode liste
 (`docs/slot-view-spec.md`). Elle **suit le filtre créneau** : elle n'affiche que les créneaux contenus
@@ -8,8 +8,9 @@ Elle ne change rien au **placement** des tâches. Les tâches vont dans les cré
 mêmes règles que les deux autres vues (remontée, fusion today, tâche multiple). La seule question
 propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
-> Étape 1 = le cas filtré. Étape 2 = « Voir autour » (section du même nom). L'étape 3 et les points reportés sont
-> listés en fin de document (Hors périmètre) et dans `docs/line-view.todo.md`.
+> Étape 1 = le cas filtré. Étape 2 = « Voir autour » (section du même nom). Étape 3 = aucun filtre créneau (section
+> « Aperçu sans filtre »). Les points reportés sont listés en fin de document (Hors périmètre) et dans
+> `docs/line-view.todo.md`.
 >
 > Maquettes : tableau Whimsical « Vue ligne — idéation ».
 
@@ -199,7 +200,9 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - **Un contrôle sans effet est grisé**, jamais masqué, avec une info-bulle qui explique pourquoi :
   - Familles : grisé en vue arbre et en vue liste, et en vue ligne sans filtre créneau ou si le niveau affiché
     a moins de deux familles (semaine, mois) ;
-  - Fusion today : grisé si le niveau affiché est semaine ou mois ;
+  - Niveau : grisé en vue ligne sans filtre créneau (« Niveau : sans effet sans filtre créneau ») ;
+  - Fusion today : grisé si le niveau affiché est semaine ou mois, et en vue ligne sans filtre créneau (« Fusion
+    today : sans effet sans filtre créneau ») ;
   - Voir autour : grisé hors vue ligne, sans filtre créneau et avec un filtre à plusieurs créneaux (cf. section
     « Voir autour »).
 - Une info-bulle est masquée tant que le menu de son contrôle est ouvert (sinon elle recouvre les options).
@@ -323,6 +326,33 @@ frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical «
   (`placeTasks`, commun aux vues) distingue les tâches posées exactement sur une case (`postedByPath`) des tâches
   remontées ; `layoutLine` met les premières dans la case, les secondes dans la zone « Autres créneaux ».
 
+### Aperçu sans filtre (étape 3)
+
+Sans filtre créneau, la vue ligne n'a rien à détailler. Plutôt qu'un écran vide, elle montre un **aperçu** de ce qu'elle
+affiche avec un filtre, pour faire voir son intérêt. Maquette : artefact « Vue ligne sans filtre » (13/12/2026).
+
+- Un **message par-dessus l'aperçu**, au centre, dans un encadré net (non grisé) : « Choisir un créneau à filtrer. La vue
+  ligne détaille un créneau (une semaine, un jour…) en cases côte à côte. Choisir un créneau dans le filtre pour la
+  remplir. » Il masque une partie de l'aperçu (choix assumé après essai d'un bandeau au-dessus, jugé trop terne).
+- L'**aperçu** : la vue que donnerait le filtre **`today`**, au **niveau jour**, avec les **deux familles**,
+  la **fusion today** et **« Voir autour »**. Ces réglages sont **figés** : ils ne dépendent pas de la conf, et les
+  contrôles ne changent pas l'aperçu.
+- **Aucune tâche** : toutes les cases sont vides. Les puces des parents et des frères n'ont pas de compteur.
+- Parents et frères voisins sont **dépliés** (fil d'Ariane `this_month › this_week`, la veille, le lendemain). La zone
+  « Autres créneaux » est présente, vide. Pas de case « Sans jour » : le niveau affiché est celui du filtre.
+- **Dates réelles** : celles du today stocké, comme la vue filtrée. Aucune règle propre : l'aperçu est la vue réelle de
+  ce filtre, quel que soit le jour (bouts de semaine : un seul voisin ; week-end : ce que donnent les règles
+  existantes, sans message particulier, cf. point Week-end de `docs/line-view.todo.md`).
+- **Grisé**, pour montrer que la vue est factice : rien n'y réagit (pas de dépôt, pas de bouton cible, pas de repli).
+  Les puces des parents et des frères sont des puces neutres (bleues, sans compteur ni icône de repli).
+- Barre de contrôles : Niveau, Familles, Fusion today et Voir autour sont grisés (cf. Barre de contrôles) ; seul le menu
+  Vue reste actif.
+- Écartées : une vue racine « toutes les dates » (colonnes des mois, logique mais inutile en pratique) et un filtre
+  implicite (la vue ne suivrait plus le filtre réel, incohérence entre les vues).
+
+**Calcul** (`src/data/line-view.ts`) : `linePreview` applique le pipeline de la vue (`lineCells`, `lineAround`,
+`placeTasks`, `layoutLine`) au filtre et à la conf figés, sans tâche.
+
 ### Écart connu
 
 - Le filtre générique « tâche imprécise » (`isImprecise`, `src/data/task.js`) lit aussi
@@ -392,7 +422,6 @@ d'une famille.
 
 ## Hors périmètre
 
-- **Étape 3** : aucun filtre créneau actif.
 - **Filtre à plusieurs créneaux** : non pris en charge (message, cf. Créneaux affichés). À trancher plus tard,
   probablement avec la révision de la fusion today (futur paramètre de l'application), qui dira s'il faut pouvoir
   choisir deux créneaux. Si oui : union des cases de chaque créneau, dans l'ordre chronologique (même niveau supposé,
@@ -470,3 +499,7 @@ d'une famille.
 - **13/12/2026** — filtre à plusieurs créneaux : non pris en charge, la vue ligne affiche un message au lieu de la
   grille (plus de « premier créneau seul », qui rangeait à tort les tâches du second créneau dans « Autres
   créneaux »). Prise en charge à trancher plus tard, sans doute avec la révision de la fusion today.
+- **13/12/2026** — étape 3, aucun filtre créneau : aperçu grisé de la vue « filtre `today`, niveau jour, deux familles,
+  fusion, Voir autour », parents et voisins dépliés, cases vides, dates réelles, message par-dessus au centre (un bandeau
+  au-dessus a été essayé, jugé trop terne) ; Niveau et
+  Fusion today grisés sans filtre en vue ligne. Écartées : vue racine « toutes les dates », filtre implicite.

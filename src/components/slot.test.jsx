@@ -115,3 +115,19 @@ describe('Slot — icône cible du filtre créneau', () => {
         expect(targetButton().className).toMatch(/invisible/);
     });
 });
+
+describe('Slot — lecture seule (aperçu sans filtre de la vue ligne)', () => {
+    const slot = { id: 'mardi', path: 'this_month this_week mardi', inner: [] };
+
+    test('par défaut : bouton cible et zone de dépôt', () => {
+        renderSlot(slot);
+        expect(screen.getByRole('button')).toBeInTheDocument();
+        expect(screen.getByText('Déposer ici !')).toBeInTheDocument();
+    });
+
+    test('readOnly : ni bouton cible, ni zone de dépôt', () => {
+        renderSlot(slot, [], { readOnly: true });
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.queryByText('Déposer ici !')).not.toBeInTheDocument();
+    });
+});

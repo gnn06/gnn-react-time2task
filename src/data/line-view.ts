@@ -8,7 +8,7 @@
 import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot, weekRollingDays } from './slot-view';
 import { FusionWeekday } from './view-tasks';
-import { ViewPlacement } from './view-placement';
+import { placeTasks, ViewPlacement } from './view-placement';
 import { slotPathComplete } from './slot-expr';
 import { getBranchHash } from './slot-branch';
 import { IDizer } from '../utils/stringUtil';
@@ -68,6 +68,14 @@ export function lineAroundDisabledReason(view: string, filterSlots: string[]): s
     if (filterSlots.length === 0) return 'Voir autour : sans effet sans filtre créneau';
     if (filterSlots.length > 1) return 'Voir autour : sans effet avec un filtre à plusieurs créneaux';
     return null;
+}
+
+/**
+ * Aperçu sans filtre (étape 3, cf. docs/line-view-spec.md) : en vue ligne, sans filtre créneau, la vue montre un aperçu
+ * grisé au lieu d'un écran vide. Point d'application unique de cette condition (vue et barre de contrôles).
+ */
+export function isLinePreview(view: string, filterSlots: string[]): boolean {
+    return view === 'line' && filterSlots.length === 0;
 }
 
 const ROW_TITLE: Record<number, Record<LineFamily, string>> = {
@@ -482,4 +490,30 @@ export function layoutLine<T>({ grid, tasksByPath, postedByPath }: ViewPlacement
             after: around.after.map(aroundSlot).filter((slot): slot is LineAroundSlot => slot !== null),
         },
     };
+}
+
+/** Filtre et conf figés de l'aperçu sans filtre : `today`, niveau jour, deux familles (fusion et Voir autour en plus). */
+const PREVIEW_FILTER = ['today'];
+const PREVIEW_CONF: LineCellsConf = { levelMaxIncluded: DAY_LEVEL, families: LINE_FAMILIES };
+
+export interface LinePreview {
+    layout: LineLayout<never>,
+    tasksByPath: Map<string, never[]>,
+    /** Chemins des puces dépliées : parents et frères voisins. */
+    expanded: string[],
+}
+
+/**
+ * Aperçu sans filtre (étape 3, cf. docs/line-view-spec.md) : la vue que donnerait le filtre `today` au niveau jour, avec
+ * les deux familles, la fusion today et « Voir autour », sans tâche. Même pipeline que la vue filtrée, aucune règle
+ * propre : bouts de semaine et week-end suivent les règles existantes.
+ * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates))
+ * @param fusionWeekday jour de fusion du today stocké (getFusionWeekday(snapDates)), quel que soit l'interrupteur
+ */
+export function linePreview(currentWeekday: string | null, fusionWeekday: FusionWeekday): LinePreview {
+    const cells = lineCells(PREVIEW_FILTER, PREVIEW_CONF, currentWeekday, fusionWeekday);
+    const around = lineAround(PREVIEW_FILTER, PREVIEW_CONF, currentWeekday, fusionWeekday);
+    const placement = placeTasks<never>(buildLineGrid(cells, around), [], fusionWeekday);
+    const expanded = around ? [...around.parents, ...around.before, ...around.after] : [];
+    return { layout: layoutLine(placement, cells, around), tasksByPath: placement.tasksByPath, expanded };
 }

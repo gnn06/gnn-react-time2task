@@ -6,6 +6,7 @@ export const RELEASE = '13/12/2026';
 const text = `
 13/12/2026
 ==========
+- vue ligne sans filtre créneau : au lieu du seul message « Choisir un créneau à filtrer », la vue montre un aperçu grisé de ce qu'elle affiche avec un filtre sur today (fil d'Ariane this_month › this_week, la veille, today, le lendemain, tout déplié, cases vides, dates réelles), avec au centre un message qui invite à choisir un créneau. Les menus Niveau et Familles et les interrupteurs Fusion today et Voir autour sont grisés tant qu'il n'y a pas de filtre
 - vue ligne : avec un filtre sur plusieurs créneaux (Ctrl+clic dans le sélecteur), la vue affiche « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre. » au lieu de ne montrer que le premier créneau
 
 12/12/2026

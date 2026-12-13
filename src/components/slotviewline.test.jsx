@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event';
 // Slot dépend de Redux/dnd/api : stub. On teste la seule responsabilité de SlotViewLine, la mise en forme des lignes
 // calculées (créneaux affichés et placement couverts au niveau data, line-view.test.js).
 vi.mock('./slot', () => ({
-    default: ({ slot, placedTasks }) => (
-        <span data-testid="slot" data-path={slot.path} data-tasks={placedTasks.map(t => t.id).join(',')}>{slot.path}</span>
+    default: ({ slot, placedTasks, readOnly }) => (
+        <span data-testid="slot" data-path={slot.path} data-tasks={placedTasks.map(t => t.id).join(',')} data-readonly={String(!!readOnly)}>{slot.path}</span>
     )
 }));
 
@@ -138,10 +138,21 @@ describe('SlotViewLine', () => {
         expect(paths().at(-1)).toBe('this_month following_week + 1');
     });
 
-    test('sans filtre créneau : un message invite à en choisir un', () => {
-        render(<SlotViewLine tasks={[]} filterSlots={[]} />);
-        expect(screen.queryAllByTestId('slot')).toHaveLength(0);
-        expect(screen.getByText(/Choisir un créneau/)).toBeInTheDocument();
+    test('sans filtre créneau : aperçu grisé, message par-dessus de la vue today (fusion, Voir autour), cases en lecture seule', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week lundi' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={[]} snapDates={SNAP_WED} />);
+        // Message par-dessus l'aperçu, hors de la zone grisée (lisible, non masqué aux lecteurs d'écran).
+        const message = screen.getByTestId('line-preview-message');
+        expect(message).toHaveTextContent('Choisir un créneau à filtrer');
+        expect(screen.getByTestId('line-preview')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByTestId('line-preview')).not.toContainElement(message);
+        expect(screen.queryByText(/Aperçu : aucun filtre créneau/)).not.toBeInTheDocument();
+        // Parents et frères dépliés, puis la case today fusionnée ; aucune tâche, même si des tâches passent le filtre.
+        expect(paths()).toEqual(['this_month', 'this_month this_week', 'this_month this_week mardi',
+            'this_month this_week today', 'this_month this_week tomorrow']);
+        expect(screen.getAllByTestId('slot').map(el => el.getAttribute('data-tasks'))).toEqual(['', '', '', '', '']);
+        expect(screen.getAllByTestId('slot').every(el => el.getAttribute('data-readonly') === 'true')).toBe(true);
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
     test('filtre à plusieurs créneaux : un message dit que la vue ne prend qu\'un créneau, pas de grille', () => {

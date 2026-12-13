@@ -3,10 +3,11 @@ import TaskInSlot from "./task-in-slot";
 import { DashedTable, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
 import { placeTasks } from "../data/view-placement";
-import { buildLineGrid, layoutLine, lineAroundScope, lineCells, lineShiftedSlots } from "../data/line-view";
+import { buildLineGrid, isLinePreview, layoutLine, lineAroundScope, lineCells, lineShiftedSlots } from "../data/line-view";
 import LineAround from "./line-around";
 import LineFilteredSlot from "./line-filtered-slot";
 import { getCurrentWeekdayId } from "../data/slot-date";
+import LinePreview from "./line-preview";
 
 const NO_TASKS = [];
 
@@ -20,6 +21,8 @@ const NO_TASKS = [];
  * @param around « Voir autour » (cf. useLineAround) : parents et frères voisins du créneau filtré ; null sans l'option
  */
 export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], fusionWeekday, around = null }) {
+    // Aucun filtre créneau (étape 3) : aperçu grisé d'une vue figée, sans tâche (cf. docs/line-view-spec.md).
+    if (isLinePreview('line', filterSlots)) return <LinePreview snapDates={snapDates} />;
     // Filtre à plusieurs créneaux : non pris en charge par la vue ligne (décision du 13/12/2026, à revoir avec la
     // révision de la fusion today, cf. docs/line-view-spec.md, Hors périmètre).
     if (filterSlots.length > 1) return <div className="p-2">La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre.</div>;
@@ -31,8 +34,6 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
     const layout = layoutLine(placement, cells, around);
     const { columns, rows, others, filtered } = layout;
 
-    // Aucun filtre (étape 3 de la spec) hors périmètre : la vue ligne suit le filtre créneau.
-    if (!others) return <div className="p-2">Choisir un créneau à filtrer pour afficher la vue ligne.</div>;
     // « Voir autour » : l'état déplié est remis à zéro à chaque changement de filtre (key).
     if (layout.around) return <LineAround key={filterSlots.join('|')} layout={layout} tasksByPath={tasksByPath} fusionWeekday={fusionWeekday} />;
     // Sans case pour les familles cochées, le tableau est réduit à la zone « Autres créneaux » (une colonne).

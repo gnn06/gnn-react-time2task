@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildLineGrid, filterLineAround, layoutLine, lineAround, lineAroundDisabledReason, lineAroundScope, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, lineShiftedSlots } from './line-view';
+import { buildLineGrid, filterLineAround, isLinePreview, layoutLine, lineAround, lineAroundDisabledReason, lineAroundScope, lineCells, lineDisplayedLevel, lineLevelChoices, lineFilterLevel, linePreview, lineShiftedSlots } from './line-view';
 import { normalizeTasks } from './view-tasks';
 import { placeTasks } from './view-placement';
 
@@ -786,5 +786,46 @@ describe('« Voir autour » : mise en page des parents et des frères voisins', 
         expect(layout.around.parents.map(({ slot, count }) => [slot.path, count])).toEqual([['this_month', 0], [W, 0], [`${W} mardi`, 1]]);
         expect(layout.around.after[0].count).toBe(1);
         expect(layout.others.tasks).toEqual([]);
+    });
+});
+
+describe('aperçu sans filtre (étape 3) : vue figée « filtre today, niveau jour, deux familles, fusion, Voir autour », sans tâche', () => {
+    const W = 'this_month this_week';
+    const pathsOf = (slots) => slots.map(({ slot }) => slot.path);
+
+    test('aperçu seulement en vue ligne, sans filtre créneau', () => {
+        expect(isLinePreview('line', [])).toBe(true);
+        expect(isLinePreview('line', [`${W} today`])).toBe(false);
+        expect(isLinePreview('tree', [])).toBe(false);
+        expect(isLinePreview('list', [])).toBe(false);
+    });
+
+    test('today = mercredi : parents, veille et lendemain fusionnés, case today fusionnée', () => {
+        const { layout } = linePreview('mercredi', 'mercredi');
+        expect(layout.around.filtered).toBe(`${W} today`);
+        expect(pathsOf(layout.around.parents)).toEqual(['this_month', W]);
+        expect(pathsOf(layout.around.before)).toEqual([`${W} mardi`]);
+        expect(pathsOf(layout.around.after)).toEqual([`${W} tomorrow`]);
+        expect(layout.around.groups.flatMap(({ rows }) => rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)))))
+            .toEqual([`${W} today`]);
+    });
+
+    test('sans tâche : compteurs à zéro, zone « Autres créneaux » présente et vide, pas de case « Sans jour »', () => {
+        const { layout, tasksByPath } = linePreview('mercredi', 'mercredi');
+        expect([...layout.around.parents, ...layout.around.before, ...layout.around.after].map(({ count }) => count)).toEqual([0, 0, 0, 0]);
+        expect(layout.others.tasks).toEqual([]);
+        expect(layout.filtered).toBeNull();
+        expect([...tasksByPath.values()].flat()).toEqual([]);
+    });
+
+    test('bouts de semaine : un seul voisin (lundi : pas de veille ; vendredi : pas de lendemain)', () => {
+        expect(linePreview('lundi', 'lundi').layout.around.before).toEqual([]);
+        expect(pathsOf(linePreview('lundi', 'lundi').layout.around.after)).toEqual([`${W} tomorrow`]);
+        expect(pathsOf(linePreview('vendredi', 'vendredi').layout.around.before)).toEqual([`${W} jeudi`]);
+        expect(linePreview('vendredi', 'vendredi').layout.around.after).toEqual([]);
+    });
+
+    test('paths des puces à déplier : parents et frères', () => {
+        expect(linePreview('mercredi', 'mercredi').expanded).toEqual(['this_month', W, `${W} mardi`, `${W} tomorrow`]);
     });
 });

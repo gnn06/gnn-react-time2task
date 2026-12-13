@@ -21,15 +21,16 @@ import { useFusionWeekday } from "../hooks/useFusionWeekday";
 /**
  * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (cf. placeTasks, docs/vue-refactor.md)
  * @param collapsible affiche le bouton de repli ; seule la vue tree applique le repli (cf. docs/slot-view-spec.md)
+ * @param readOnly case factice (aperçu sans filtre de la vue ligne) : ni cible de dépôt, ni bouton cible
  */
-export default function Slot({slot, placedTasks, collapsible = false}) {
+export default function Slot({slot, placedTasks, collapsible = false, readOnly = false}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
     const filterPaths = useSelector(state => state.tasks.currentFilter.slots);
     const fusionWeekday = useFusionWeekday();
     const { data: snapDates, isSuccess: snapDatesReady } = useGetSnapDatesQuery();
-    const { isOver, setNodeRef: setNodeRefDrop, active } = useDroppable({ id: slot?.path ?? "" })
+    const { isOver, setNodeRef: setNodeRefDrop, active } = useDroppable({ id: slot?.path ?? "", disabled: readOnly })
 
     if (!slot) return null;
 
@@ -79,18 +80,18 @@ export default function Slot({slot, placedTasks, collapsible = false}) {
             <div className={"group " + slotStyle} data-slot-path={slot.path}>
                 <div className="flex flex-row">
                     <SlotTitle slot={slot} label={fusedDayLabel(slot, fusionWeekday)} date={(snapDatesReady && getDisplayDate(slot, snapDates)) || ""} dateInline={isDateShownInTitle(slot)}/>
-                    <IconButton className={targetClassName} onClick={onSlot}><TargetIcon /></IconButton>
+                    {!readOnly && <IconButton className={targetClassName} onClick={onSlot}><TargetIcon /></IconButton>}
                     {collapsible && <CollapseButton slot={slot}/>}
                 </div>
                 
                 {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}
                 <SortedTaskList tasks={tasksInSlot} slot={slot} showImpreciseIcon={showImpreciseIcon} />
-                <div {...dropProps}  >
+                {!readOnly && <div {...dropProps}  >
                     <div className="" >
                         { level <= 2 && "Déposer une tâche ici !" }
                         { level > 2  && "Déposer ici !" }
                     </div>
-                </div>
+                </div>}
             </div>
     </React.Fragment>
 }

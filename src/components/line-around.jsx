@@ -28,9 +28,11 @@ const crumbWidth = (label) => label.length * 8 + 70;
  * « Autres créneaux » sous le créneau filtré. Mise en forme seule : tout est calculé en amont (layoutLine).
  * L'état déplié est local : il n'est pas enregistré, et le parent remonte le composant à chaque changement de filtre
  * (key) pour le remettre à zéro.
+ * @param initialExpanded chemins dépliés au montage (aperçu sans filtre : parents et frères)
+ * @param readOnly vue factice (aperçu sans filtre) : puces sans repli ni compteur, cases sans dépôt ni bouton cible
  */
-export default function LineAround({ layout, tasksByPath, fusionWeekday }) {
-    const [expanded, setExpanded] = useState(() => new Set());
+export default function LineAround({ layout, tasksByPath, fusionWeekday, initialExpanded = [], readOnly = false }) {
+    const [expanded, setExpanded] = useState(() => new Set(initialExpanded));
     const isOpen = (path) => expanded.has(path);
     const toggle = (path) => setExpanded(prev => {
         const next = new Set(prev);
@@ -73,9 +75,9 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday }) {
             {neighbors.map(({ slot, count }) => {
                 const open = isOpen(slot.path);
                 return <div key={slot.path} className="mb-1">
-                    <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={open} onToggle={() => toggle(slot.path)} />
+                    <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={open} collapsible={!readOnly} onToggle={() => toggle(slot.path)} />
                     <Collapse in={open} timeout={EXPAND_MS} unmountOnExit>
-                        <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} /></div>
+                        <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} readOnly={readOnly} /></div>
                     </Collapse>
                 </div>;
             })}
@@ -90,12 +92,12 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday }) {
                     <div className="flex flex-row items-center gap-1">
                         {around.parents.map(({ slot, count }, i) => <span key={slot.path} className="inline-flex items-center gap-1">
                             {i > 0 && <ChevronRightIcon fontSize="small" color="disabled" />}
-                            <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={isOpen(slot.path)} onToggle={() => toggle(slot.path)} />
+                            <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={isOpen(slot.path)} collapsible={!readOnly} onToggle={() => toggle(slot.path)} />
                         </span>)}
                     </div>
                     {around.parents.map(({ slot }) =>
                         <Collapse key={slot.path} in={isOpen(slot.path)} timeout={EXPAND_MS} unmountOnExit>
-                            <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} /></div>
+                            <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} readOnly={readOnly} /></div>
                         </Collapse>)}
                 </DashedCell>
             </>}
@@ -116,7 +118,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday }) {
                         {isFiltered && filtered ? <LineFilteredSlot filtered={filtered} crumbPrefix={crumb} /> : crumb}
                         <div className="mt-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                             {groupRows.flatMap(row => row.cells.map(cell => <div key={cell.testId} data-testid={cell.testId}>
-                                {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} />)}
+                                {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} readOnly={readOnly} />)}
                             </div>))}
                         </div>
                     </div>;
