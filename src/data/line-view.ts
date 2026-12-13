@@ -61,7 +61,7 @@ export function lineDisplayedLevel(levelMaxIncluded: number | null, filterLevel:
 /** Clé du titre de ligne (cf. ROW_TITLES de level-label) par niveau et par famille. */
 /**
  * « Voir autour » (cf. docs/line-view-spec.md) : raison pour laquelle l'interrupteur est grisé, ou null s'il est actif.
- * Option propre à la vue ligne, qui demande un seul créneau filtré (filtre multiple : à décider, cf. line-view.todo.md).
+ * Option propre à la vue ligne, qui demande un seul créneau filtré (filtre multiple : à décider, cf. Hors périmètre de la spec).
  */
 export function lineAroundDisabledReason(view: string, filterSlots: string[]): string | null {
     if (view !== 'line') return 'Voir autour : vue ligne seulement';

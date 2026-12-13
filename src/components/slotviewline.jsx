@@ -21,7 +21,7 @@ const NO_TASKS = [];
  */
 export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], fusionWeekday, around = null }) {
     // Filtre à plusieurs créneaux : non pris en charge par la vue ligne (décision du 13/12/2026, à revoir avec la
-    // révision de la fusion today, cf. docs/line-view.todo.md).
+    // révision de la fusion today, cf. docs/line-view-spec.md, Hors périmètre).
     if (filterSlots.length > 1) return <div className="p-2">La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre.</div>;
     const scope = around ? lineAroundScope(around, fusionWeekday) : undefined;
     const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots, scope });

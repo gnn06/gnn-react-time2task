@@ -3,19 +3,10 @@
 Points identifiés pendant l'idéation, le mock (supprimé le 11/12/2026), le développement et l'usage de l'app, à
 traiter plus tard.
 
-> Deux numérotations coexistent : les **étapes du plan** de développement de l'étape 1 de la spec (1 à 5),
-> et les **étapes de la spec** (1 = cas filtré, 2 = voir autour, 3 = aucun filtre).
+> Les étapes sont celles de la spec (1 = cas filtré, 2 = voir autour, 3 = aucun filtre).
 >
 > *(retour à l'usage)* : point issu de la page Notion « Retravailler les vues » (backlog « évolutions »,
 > 07/12/2026), dont le contenu a été reporté ici puis vidé.
-
-## Filtre à plusieurs créneaux (à trancher plus tard)
-
-- *Décision du 13/12/2026* : non pris en charge, la vue ligne affiche un message (étape 5 du plan close ainsi).
-- *À trancher* : la révision de la fusion today (`mergeToday`, futur paramètre de l'application) décidera
-  probablement s'il faut pouvoir choisir deux créneaux. Si oui : union des cases de chaque créneau, dans l'ordre
-  chronologique (créneaux de même niveau supposés ; niveaux différents à étudier), et « Voir autour » à désactiver
-  ou à étendre à chaque créneau (grisé aujourd'hui).
 
 ## Étapes suivantes de la spec
 

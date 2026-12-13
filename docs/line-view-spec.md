@@ -45,7 +45,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Filtre à plusieurs créneaux (`currentFilter.slots` est une liste) : **non pris en charge**. La vue ligne
   n'affiche ni cases ni zone, seulement le message « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un
   dans le filtre. » Avec la fusion today, `today` et le weekday fusionné restent un seul créneau (équivalence du
-  sélecteur). La prise en charge est à trancher plus tard (cf. `docs/line-view.todo.md`).
+  sélecteur). La prise en charge est à trancher plus tard (cf. Hors périmètre).
 - Niveau semaine : les trois semaines nommées (`this_week`, `next_week`, `following_week`) sont affichées vides
   comprises ; les semaines décalées seulement si une tâche y est placée (section « Semaines décalées »).
 
@@ -393,8 +393,11 @@ d'une famille.
 ## Hors périmètre
 
 - **Étape 3** : aucun filtre créneau actif.
-- **Filtre à plusieurs créneaux** (message pour l'instant), **largeur de la grille**, **week-end**,
-  **filtre à créneaux de niveaux différents**, **mois décalés** (`next_month + n`) : cf. `docs/line-view.todo.md`.
+- **Filtre à plusieurs créneaux** : non pris en charge (message, cf. Créneaux affichés). À trancher plus tard,
+  probablement avec la révision de la fusion today (futur paramètre de l'application), qui dira s'il faut pouvoir
+  choisir deux créneaux. Si oui : union des cases de chaque créneau, dans l'ordre chronologique (même niveau supposé,
+  niveaux différents à étudier), et « Voir autour » à désactiver ou à étendre à chaque créneau.
+- **Largeur de la grille**, **week-end**, **mois décalés** (`next_month + n`) : cf. `docs/line-view.todo.md`.
 
 ---
 
