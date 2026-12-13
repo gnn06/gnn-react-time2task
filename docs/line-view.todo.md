@@ -63,12 +63,6 @@ traiter plus tard.
   - *À décider* : enregistrer la valeur au clic même si elle est déjà affichée (`onClick` sur l'option), ou
     garder ce comportement (la valeur enregistrée sert d'abord aux vues arbre et liste).
 
-## Zone « Autres créneaux »
-
-- **Libellé** : il faut rajouter un libellé, un en-tête pour nommer la zone « Autres créneaux ». Aujourd'hui elle n'a
-  pas de titre (spec, section Disposition : « sans en-têtes ») et ne se reconnaît qu'à ses cellules sans fond ; vide,
-  elle est presque invisible (constaté sur la maquette de l'aperçu sans filtre, 13/12/2026).
-
 ## Largeur de la grille
 
 - **Constats** :
@@ -117,3 +111,5 @@ traiter plus tard.
 - Étape 3 de la spec, aucun filtre créneau : aperçu grisé de la vue « filtre today, niveau jour, fusion, Voir autour »,
   parents et voisins dépliés (puces neutres), sans tâche, dates réelles, message par-dessus au centre ; Niveau et Fusion
   today grisés sans filtre, le 13/12/2026, branche `feat/line-view-no-filter`.
+- Zone « Autres créneaux » nommée par une puce « Autres créneaux · n » avec info-bulle, toujours affichée (vue simple,
+  « Voir autour », aperçu sans filtre), le 13/12/2026, branche `feat/line-view-others-label`.

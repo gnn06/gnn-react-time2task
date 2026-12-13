@@ -6,8 +6,13 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 /** Durée des animations de dépliage de la vue ligne (colonne qui s'élargit, contenu qui se déroule). */
 export const EXPAND_MS = 300;
 
+/** Pastille du nombre de tâches d'une puce. */
+export function CountBadge({ count, testId }) {
+    return <span data-testid={testId} className="ml-1 px-1.5 rounded-full bg-gray-200 text-gray-600 text-xs">{count}</span>;
+}
+
 function Count({ id, count }) {
-    return <span data-testid={`around-count-${id}`} className="ml-1 px-1.5 rounded-full bg-gray-200 text-gray-600 text-xs">{count}</span>;
+    return <CountBadge testId={`around-count-${id}`} count={count} />;
 }
 
 /**

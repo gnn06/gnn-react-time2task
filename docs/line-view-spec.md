@@ -164,8 +164,13 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   colonne, la 2e dans la 2e… puis de nouveau la 1re colonne. Elles n'ont pas de colonne propre.
 - Les cellules de la zone n'ont **pas le fond des cases** (pas de `Slot`) : on voit d'un coup d'œil que ces tâches
   n'ont pas de case affichée.
-- Pas de titre (cf. Disposition) : la zone se reconnaît à ses cellules sans fond et au créneau affiché sur chaque
-  carte.
+- **Libellé** : une puce grise **« Autres créneaux »** suivie du nombre de tâches de la zone (`Autres créneaux · 3`), en
+  tête de la zone, sur toute sa largeur, au-dessus de ses cellules (pas de séparation entre la puce et les cellules).
+  Même aspect qu'une puce repliée, sans chevron ni repli. Info-bulle : « Tâches du filtre qui ne sont dans aucune case
+  affichée (famille masquée, jour hors de la semaine, créneau moins précis) ».
+- La puce est toujours affichée, comme la zone, avec `0` quand la zone est vide.
+- Partout où la zone existe : vue simple (sur toutes les colonnes), « Voir autour » (dans la colonne du créneau
+  filtré), aperçu sans filtre (grisé, `0`).
 - Dans la zone, chaque tâche affiche son créneau (`this_week`, `lundi`, `today`), pour qu'on comprenne pourquoi
   elle y est. Les cartes des autres cases ne changent pas.
 - Les tâches posées **au-dessus** du créneau filtré (`this_week` quand le filtre est `mercredi`) n'arrivent
@@ -175,9 +180,10 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 ### Disposition
 
 - Les cases sont dans la même enveloppe que les vues arbre et liste (`DashedTable`), une ligne par famille, mais
-  **sans en-têtes** : ni en-tête de colonne (« Créneau »), ni titres de ligne (familles, « Autres créneaux »,
-  « Au-dessus »), pour gagner de la place. Les cases et les puces portent le nom de leur créneau. Des libellés pourront
-  être rajoutés plus tard si l'usage montre qu'il en manque.
+  **sans en-têtes** : ni en-tête de colonne (« Créneau »), ni titres de ligne (familles, « Au-dessus »), pour gagner
+  de la place. Les cases et les puces portent le nom de leur créneau. Exception : la zone « Autres créneaux » a sa puce
+  (cf. section du même nom), car l'usage a montré qu'elle était difficile à repérer. D'autres libellés pourront être
+  rajoutés si l'usage montre qu'il en manque.
 - Une seule famille au niveau affiché (semaine, mois) : une seule ligne.
 - Aux niveaux jour et heure, une colonne vide sur toutes les lignes est retirée (famille `rollingDays` seule : les
   colonnes `today`, `tomorrow`, pas lundi…vendredi).
@@ -503,3 +509,6 @@ d'une famille.
   fusion, Voir autour », parents et voisins dépliés, cases vides, dates réelles, message par-dessus au centre (un bandeau
   au-dessus a été essayé, jugé trop terne) ; Niveau et
   Fusion today grisés sans filtre en vue ligne. Écartées : vue racine « toutes les dates », filtre implicite.
+- **13/12/2026** — zone « Autres créneaux » : puce grise « Autres créneaux · n » en tête de la zone, avec info-bulle,
+  toujours affichée (vue simple, « Voir autour », aperçu sans filtre) ; vide, la zone était presque invisible (retour
+  à l'usage). Remplace, pour cette zone, l'absence de titre décidée le 11/12/2026.

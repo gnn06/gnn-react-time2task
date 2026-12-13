@@ -38,11 +38,10 @@ describe('SlotViewLine', () => {
         ]);
     });
 
-    test('sans en-têtes : ni « Créneau », ni titres de ligne (familles, Autres créneaux)', () => {
+    test('sans en-têtes : ni « Créneau », ni titres de ligne (familles)', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }} snapDates={SNAP_WED} />);
         expect(screen.queryByText('Créneau')).not.toBeInTheDocument();
         expect(screen.queryByText(/weekDays|rollingDays/)).not.toBeInTheDocument();
-        expect(screen.queryByText('Autres créneaux')).not.toBeInTheDocument();
     });
 
     test('les tâches placées sont passées à leur case', () => {
@@ -85,6 +84,27 @@ describe('SlotViewLine', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
         expect(zoneCells()).toHaveLength(5);
         expect(screen.getAllByTestId(/^line-\w+-\d+$/).at(-1)).toBe(zoneCells().at(-1));
+    });
+
+    test('zone « Autres créneaux » : puce « Autres créneaux · 0 » en tête, sur toute la largeur, même vide', () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        const header = screen.getByTestId('line-others-header');
+        expect(header).toHaveTextContent('Autres créneaux');
+        expect(screen.getByTestId('line-others-count')).toHaveTextContent('0');
+        expect(header.closest('[style]')).toHaveStyle({ gridColumn: 'span 5' });
+        expect(header.compareDocumentPosition(zoneCells()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('zone « Autres créneaux » : le compteur donne le nombre de tâches de la zone', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week today' }, { id: 't2', slotExpr: 'this_month this_week tomorrow' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        expect(screen.getByTestId('line-others-count')).toHaveTextContent('2');
+    });
+
+    test('zone « Autres créneaux » : info-bulle sur la puce', async () => {
+        render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} />);
+        await userEvent.hover(screen.getByTestId('line-others-header'));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Tâches du filtre qui ne sont dans aucune case affichée');
     });
 
     test('zone « Autres créneaux » : reçoit la tâche remontée (famille non cochée), avec son créneau', () => {
@@ -147,6 +167,7 @@ describe('SlotViewLine', () => {
         expect(screen.getByTestId('line-preview')).toHaveAttribute('aria-hidden', 'true');
         expect(screen.getByTestId('line-preview')).not.toContainElement(message);
         expect(screen.queryByText(/Aperçu : aucun filtre créneau/)).not.toBeInTheDocument();
+        expect(screen.getByTestId('line-others-count')).toHaveTextContent('0');
         // Parents et frères dépliés, puis la case today fusionnée ; aucune tâche, même si des tâches passent le filtre.
         expect(paths()).toEqual(['this_month', 'this_month this_week', 'this_month this_week mardi',
             'this_month this_week today', 'this_month this_week tomorrow']);
@@ -259,7 +280,16 @@ describe('SlotViewLine — « Voir autour »', () => {
         const around = { filtered: W, parents: ['this_month'], before: [], after: ['this_month next_week'] };
         render(<SlotViewLine tasks={[]} filterSlots={[W]} conf={BOTH} snapDates={SNAP} around={around} />);
         expect(screen.getAllByTestId(`around-crumb-${W}`)).toHaveLength(1);
-        expect(screen.queryByText(/weekDays|rollingDays|Créneau|Au-dessus|Autres créneaux/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/weekDays|rollingDays|Créneau|Au-dessus/)).not.toBeInTheDocument();
+    });
+
+    test('zone « Autres créneaux » : puce dans la colonne du créneau filtré, au-dessus de la zone', () => {
+        const around = { filtered: `${W} mardi`, parents: ['this_month', W], before: [`${W} lundi`], after: [`${W} mercredi`] };
+        render(<SlotViewLine tasks={[]} filterSlots={[`${W} mardi`]} conf={{ levelMaxIncluded: 3, families: ['weekDays'] }} around={around} />);
+        const header = screen.getByTestId('line-others-header');
+        expect(header).toHaveTextContent('Autres créneaux');
+        expect(header.compareDocumentPosition(screen.getByTestId('line-others-0')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(header.closest('[style]')).toHaveStyle({ gridColumn: '2' });
     });
 
     test('sans voisinage : rendu habituel, sans puce', () => {
