@@ -12,8 +12,6 @@ traiter plus tard.
 
 - **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche
   `feat/line-view-filtered-slot-tasks`). Reste :
-  - **style** : `LineFilteredSlot` reprend le fond de `Slot` au lieu d'ajouter à `Slot` des options (pas de dépôt,
-    pas de bouton cible) ; écart commenté, à harmoniser si `Slot` est découpé (titre, liste, zone de dépôt) ;
   - **icône « imprécise » des vues arbre et liste** : le placement calcule maintenant les tâches posées exactement
     sur chaque case (`postedByPath`, `src/data/view-placement.ts`) ; ce calcul pourrait remplacer celui fait dans le
     composant (`isSlotEqual` dans `sorted-task-list.jsx`, sans fusion today).
@@ -114,3 +112,6 @@ traiter plus tard.
   « Voir autour », aperçu sans filtre), le 13/12/2026, branche `feat/line-view-others-label`.
 - Zone « Autres créneaux » propagée aux vues arbre et liste, mêmes règles, calcul commun (`layoutOthers`) ; FIX tâches
   sans créneau absentes de la zone (filtre par expression), le 13/12/2026, branche `feat/views-others-zone`.
+- Style de `LineFilteredSlot` (fond recopié de `Slot`) : point abandonné le 13/12/2026, le découpage de `Slot` qu'il
+  demandait (titre, date, icône imprécise, sélection propres à la case) coûtait trop pour un rendu identique ; écart
+  gardé et commenté dans le code, à harmoniser si `Slot` est découpé pour une autre raison.
