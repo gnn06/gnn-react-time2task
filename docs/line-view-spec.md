@@ -351,6 +351,44 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 ---
 
+## À décider plus tard
+
+Règles proposées, **pas encore en vigueur ni codées** : elles seront confirmées ou abandonnées selon l'usage. Le code
+suit les sections précédentes.
+
+### Familles bloqué sur « Toutes » avec la fusion (proposition du 12/12/2026)
+
+**Intention** : le menu Familles choisit une **mise en page** (une ligne ou deux), pas des tâches à masquer. Pour
+distinguer visuellement les deux familles, on passe par un code couleur ou par un filtre de tâches, pas par le choix
+d'une famille.
+
+**Règles**
+
+- Avec la fusion, le menu Familles est **bloqué sur « Toutes »** : grisé, avec une info-bulle qui dit pourquoi.
+- Sans la fusion, les trois choix restent proposés là où le niveau affiché a deux familles.
+- Aux niveaux semaine et mois, rien ne change : Familles y est déjà grisé (une seule famille).
+
+| Filtre | Niveau affiché | Sans fusion | Avec fusion |
+|---|---|---|---|
+| `this_month` | Mois ou Semaine | grisé (une famille) | grisé (une famille) |
+| `this_week` | Semaine | grisé (une famille) | grisé (une famille) |
+| `this_week` | Jour | 3 choix | « Toutes » seulement |
+| `today` | Jour ou Heure | 3 choix | « Toutes » seulement |
+
+**Points ouverts**
+
+- **⚠ Point principal à vérifier à l'usage** : la règle **supprime la vue `rollingDays` seule avec fusion** (filtre
+  `this_week`, niveau Jour : reste de la semaine, today → vendredi, avec « Autres créneaux » comme zone de retard),
+  seul usage sans équivalent. Avant de coder la règle, confirmer à l'usage que cette vue ne manque pas ; sinon,
+  prévoir de la retrouver autrement (filtre de tâches « pas encore passé »…).
+- Conf enregistrée (`families`) : ramenée à « Toutes » **à l'affichage**, sans réécriture, comme le niveau
+  (`levelMaxIncluded`) ; couper la fusion retrouve le choix d'avant. *À confirmer.*
+- Code couleur : utile surtout avec la fusion (la case `today/mercredi` mélange les deux familles) ; la forme
+  d'origine de chaque alternative est déjà connue (`displayedAlternatives`). Forme à choisir : couleur de carte,
+  pastille, libellé du créneau d'origine.
+
+---
+
 ## Hors périmètre
 
 - **Voir autour avec un filtre à plusieurs créneaux** : cf. `docs/line-view.todo.md`.
