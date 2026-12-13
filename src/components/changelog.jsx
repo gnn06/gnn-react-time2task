@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '12/12/2026';
+export const RELEASE = '13/12/2026';
 
 const text = `
+13/12/2026
+==========
+- vue ligne : avec un filtre sur plusieurs créneaux (Ctrl+clic dans le sélecteur), la vue affiche « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre. » au lieu de ne montrer que le premier créneau
+
 12/12/2026
 ==========
 - vue ligne : le menu « Familles » devient une liste à choix unique (Toutes les familles, Jours de la semaine, Jours glissants) au lieu de cases à cocher ; combiné à l'interrupteur « Fusion today », il donne toujours les six façons de voir les jours

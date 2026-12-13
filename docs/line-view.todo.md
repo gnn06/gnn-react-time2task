@@ -9,17 +9,13 @@ traiter plus tard.
 > *(retour à l'usage)* : point issu de la page Notion « Retravailler les vues » (backlog « évolutions »,
 > 07/12/2026), dont le contenu a été reporté ici puis vidé.
 
-## Étape 5 du plan (reste à faire pour clore l'étape 1 de la spec)
+## Filtre à plusieurs créneaux (à trancher plus tard)
 
-Étapes 1 à 4 du plan faites (vue branchée, niveau affiché, familles, fusion + barre de contrôles).
-
-- **Filtres à plusieurs créneaux** :
-  - **cases** : afficher l'union des cases de chaque créneau filtré, dans l'ordre chronologique, en supposant
-    qu'ils sont tous du même niveau. Aujourd'hui seul le premier créneau est pris (`lineCells`, commentaire
-    TEMPORAIRE dans `src/data/line-view.ts`). Le cas de créneaux de niveaux différents reste à étudier ensuite :
-    quel niveau retenir, quelles cases afficher ;
-  - **Voir autour** : désactiver l'option, ou prendre parents et voisins de chaque créneau. En attendant,
-    l'interrupteur est grisé.
+- *Décision du 13/12/2026* : non pris en charge, la vue ligne affiche un message (étape 5 du plan close ainsi).
+- *À trancher* : la révision de la fusion today (`mergeToday`, futur paramètre de l'application) décidera
+  probablement s'il faut pouvoir choisir deux créneaux. Si oui : union des cases de chaque créneau, dans l'ordre
+  chronologique (créneaux de même niveau supposés ; niveaux différents à étudier), et « Voir autour » à désactiver
+  ou à étendre à chaque créneau (grisé aujourd'hui).
 
 ## Étapes suivantes de la spec
 
@@ -58,7 +54,7 @@ traiter plus tard.
     l'application (ci-dessous).
   - *Question à valider à l'usage* : voir les weekDays seuls ou les rollingDays seuls est-il utile ? Si oui, lequel et
     pour quel usage ?
-  - **À faire** : coder la liste à choix unique (`families-select.jsx` ; la conf `families` ne change pas).
+  - Liste à choix unique codée le 12/12/2026 (`families-select.jsx` ; la conf `families` ne change pas).
 - **Évolutions à moyen terme** (le choix ci-dessus est transitoire) :
   - **Fusion today** deviendra un paramètre de l'application, et non plus de la vue.
   - **Masquer une famille** passera par les filtres de tâches : la vue ne gérera que la façon dont les tâches sont
@@ -120,3 +116,5 @@ traiter plus tard.
 - Case du créneau filtré « Sans heure » / « Sans jour » au-dessus des cases, repliable, en fil d'Ariane après la
   puce du créneau filtré avec « Voir autour » ; puces sans dépôt, le 10/12/2026, branche
   `feat/line-view-filtered-slot-tasks`.
+- Filtre à plusieurs créneaux : message « un seul créneau » au lieu du premier créneau seul, le 13/12/2026, branche
+  `feat/line-view-single-slot`.

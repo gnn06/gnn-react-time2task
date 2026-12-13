@@ -42,9 +42,10 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   `rollingDays` → `today` n'est affiché que si today stocké = mercredi.
 - L'ordre des colonnes suit l'ordre chronologique du niveau (`lundi` → `vendredi`, `matin` → `aprem`,
   `this_week` → `next_week` → `following_week`).
-- Filtre à plusieurs créneaux (`currentFilter.slots` est une liste) : **hypothèse**, ils sont tous du même
-  niveau. La vue affiche l'union des créneaux de chacun, dans l'ordre chronologique. **Pas encore implémenté** :
-  aujourd'hui seul le premier créneau filtré est pris (cf. `docs/line-view.todo.md`).
+- Filtre à plusieurs créneaux (`currentFilter.slots` est une liste) : **non pris en charge**. La vue ligne
+  n'affiche ni cases ni zone, seulement le message « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un
+  dans le filtre. » Avec la fusion today, `today` et le weekday fusionné restent un seul créneau (équivalence du
+  sélecteur). La prise en charge est à trancher plus tard (cf. `docs/line-view.todo.md`).
 - Niveau semaine : les trois semaines nommées (`this_week`, `next_week`, `following_week`) sont affichées vides
   comprises ; les semaines décalées seulement si une tâche y est placée (section « Semaines décalées »).
 
@@ -140,7 +141,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   `today`) ; elle reçoit les tâches `today` et `mercredi` sans heure.
 - Pas de case quand le niveau affiché est celui du filtre (les tâches sont déjà dans la case du créneau filtré), ni
   quand aucune case ne correspond aux familles cochées (tableau réduit à la zone « Autres créneaux »).
-- Filtre à plusieurs créneaux : la case du premier créneau seul, comme les cases affichées (cf. Créneaux affichés).
+- Filtre à plusieurs créneaux : pas de case, la vue affiche un message (cf. Créneaux affichés).
 
 ### Autres créneaux (fallback)
 
@@ -214,8 +215,8 @@ frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical «
 - C'est une **option propre à la vue ligne**, enregistrée dans la conf utilisateur comme les autres options de vue
   (`slotViewFilterConf`).
 - Grisé, avec une info-bulle qui dit pourquoi : « Voir autour : vue ligne seulement », « Voir autour : sans effet
-  sans filtre créneau », « Voir autour : sans effet avec un filtre à plusieurs créneaux ». Le filtre à plusieurs
-  créneaux est grisé en attendant de traiter le filtre multiple (cf. `docs/line-view.todo.md`). Actif, l'info-bulle
+  sans filtre créneau », « Voir autour : sans effet avec un filtre à plusieurs créneaux ». Avec un filtre à
+  plusieurs créneaux, la vue ligne n'affiche qu'un message (cf. Créneaux affichés). Actif, l'info-bulle
   est « Afficher les parents et les frères voisins du créneau filtré ».
 - Désactivé, la vue est exactement celle des sections précédentes.
 
@@ -391,9 +392,8 @@ d'une famille.
 
 ## Hors périmètre
 
-- **Voir autour avec un filtre à plusieurs créneaux** : cf. `docs/line-view.todo.md`.
 - **Étape 3** : aucun filtre créneau actif.
-- **Filtre à plusieurs créneaux** (premier créneau seul pour l'instant), **largeur de la grille**, **week-end**,
+- **Filtre à plusieurs créneaux** (message pour l'instant), **largeur de la grille**, **week-end**,
   **filtre à créneaux de niveaux différents**, **mois décalés** (`next_month + n`) : cf. `docs/line-view.todo.md`.
 
 ---
@@ -464,3 +464,6 @@ d'une famille.
   fusion, le menu Familles est bloqué sur « Toutes » ; sans la fusion, les trois choix restent proposés. Les familles
   se distingueront par un code couleur ou un filtre de tâches, pas par le choix d'une famille. Non codée : à confirmer
   à l'usage, en priorité la perte de la vue `rollingDays` seule avec fusion.
+- **13/12/2026** — filtre à plusieurs créneaux : non pris en charge, la vue ligne affiche un message au lieu de la
+  grille (plus de « premier créneau seul », qui rangeait à tort les tâches du second créneau dans « Autres
+  créneaux »). Prise en charge à trancher plus tard, sans doute avec la révision de la fusion today.

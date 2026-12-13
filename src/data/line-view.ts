@@ -4,7 +4,7 @@
 //
 // Les cases affichées sont calculées une fois, en amont (lineCells) : la grille (B) et la mise en page (D) en dérivent.
 //
-// TEMPORAIRE (étape 4 du plan) : premier créneau filtré seul ; filtre multiple à l'étape 5.
+// Un seul créneau filtré : la vue ligne ne prend pas en charge le filtre à plusieurs créneaux (message dans SlotViewLine).
 import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot, weekRollingDays } from './slot-view';
 import { FusionWeekday } from './view-tasks';

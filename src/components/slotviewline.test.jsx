@@ -143,6 +143,15 @@ describe('SlotViewLine', () => {
         expect(screen.queryAllByTestId('slot')).toHaveLength(0);
         expect(screen.getByText(/Choisir un créneau/)).toBeInTheDocument();
     });
+
+    test('filtre à plusieurs créneaux : un message dit que la vue ne prend qu\'un créneau, pas de grille', () => {
+        const tasks = [{ id: 't1', slotExpr: 'this_month this_week lundi' }];
+        render(<SlotViewLine tasks={tasks} filterSlots={['this_month this_week lundi', 'this_month this_week mardi']}
+            conf={{ levelMaxIncluded: 3 }} snapDates={SNAP_WED} />);
+        expect(screen.queryAllByTestId('slot')).toHaveLength(0);
+        expect(screen.queryAllByTestId(/^line-others-\d+$/)).toHaveLength(0);
+        expect(screen.getByText(/n'affiche qu'un seul créneau/)).toBeInTheDocument();
+    });
 });
 
 describe('SlotViewLine — « Voir autour »', () => {
