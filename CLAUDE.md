@@ -60,6 +60,7 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 - **Tests Playwright** : lancer automatiquement la suite complète en fin d'évolution, une fois `npx tsc --noEmit` et `npx vitest run` verts, sans demander confirmation ; toujours contre la base dev (cf. règle Supabase)
 - **Tests Playwright pendant les itérations** : après chaque retour ou petite étape, ne lancer que les fichiers E2E concernés par le changement (ex. `npx playwright test teste2e/12-voir-autour.pw.test.ts`) ; la suite complète (environ 7 min) est réservée à la fin de l'évolution, avant la fusion
 - **Plan** : ne pas marquer ✅ FAIT sans confirmation explicite
+- **Fichiers todo** (`docs/*.todo.md`) : un point terminé est retiré de la liste ; une trace équivalente (quoi, date, branche) est ajoutée à la section « Historique » du même fichier
 - **Docs** : ne les modifier que sur demande ou si une décision d'architecture change (les specs, elles, se mettent à jour à chaque évolution qui change une règle)
 - **Supabase** : clé `anon` uniquement ; jamais de `service_role` dans le dépôt ni dans un `.env.*` ; les E2E ciblent la base dev (`icxyfpyfuamawldilhih`), jamais la prod
 - **Spécifications** : source de vérité = les fichiers `docs/*-spec.md` du dépôt, versionnés avec le code (vue des slots : `docs/slot-view-spec.md` ; vue table : `docs/table-spec.md` ; drag and drop : `docs/drag-and-drop-spec.md` ; modèle des slots : `docs/slot-model-spec.md`). Pas de copie dans Notion (qui ne garde que le backlog) : les mettre à jour dans le dépôt, en fin d'évolution
