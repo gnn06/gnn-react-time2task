@@ -8,14 +8,6 @@ traiter plus tard.
 > *(retour à l'usage)* : point issu de la page Notion « Retravailler les vues » (backlog « évolutions »,
 > 07/12/2026), dont le contenu a été reporté ici puis vidé.
 
-## Étapes suivantes de la spec
-
-- **Case du créneau filtré** (« Sans heure », « Sans jour ») : implémentée (branche
-  `feat/line-view-filtered-slot-tasks`). Reste :
-  - **icône « imprécise » des vues arbre et liste** : le placement calcule maintenant les tâches posées exactement
-    sur chaque case (`postedByPath`, `src/data/view-placement.ts`) ; ce calcul pourrait remplacer celui fait dans le
-    composant (`isSlotEqual` dans `sorted-task-list.jsx`, sans fusion today).
-
 ## Menus Niveau et Familles
 
 - **Utilité du niveau** *(retour à l'usage)* : le choix du niveau n'est vraiment utile que pour les jours.
@@ -115,3 +107,6 @@ traiter plus tard.
 - Style de `LineFilteredSlot` (fond recopié de `Slot`) : point abandonné le 13/12/2026, le découpage de `Slot` qu'il
   demandait (titre, date, icône imprécise, sélection propres à la case) coûtait trop pour un rendu identique ; écart
   gardé et commenté dans le code, à harmoniser si `Slot` est découpé pour une autre raison.
+- Icône « imprécise » calculée au placement (`impreciseTasksAt`, à partir de `postedByPath`) au lieu de `isSlotEqual`
+  dans `sorted-task-list.jsx` ; FIX tâche today fusionnée et tâche désactivée sans icône, le 13/12/2026, branche
+  `feat/imprecise-icon-posted`.

@@ -12,7 +12,7 @@ import { selectSlot, setFilterSlot } from "../features/taskSlice";
 import { SortedTaskList } from "./sorted-task-list";
 import { taskCompareOrder } from "../data/task";
 import { SlotPath } from "../data/slot-path";
-import { slotHasImpreciseIcon, fusedDayLabel } from "../data/slot-view";
+import { fusedDayLabel } from "../data/slot-view";
 import { isSlotEqual } from "../data/slot-expr";
 import { getDisplayDate, isDateShownInTitle } from "../data/slot-date";
 import { useGetSnapDatesQuery } from "../features/apiSlice";
@@ -22,8 +22,9 @@ import { useFusionWeekday } from "../hooks/useFusionWeekday";
  * @param placedTasks tâches déjà placées dans la case par le pipeline des vues (cf. placeTasks, docs/vue-refactor.md)
  * @param collapsible affiche le bouton de repli ; seule la vue tree applique le repli (cf. docs/slot-view-spec.md)
  * @param readOnly case factice (aperçu sans filtre de la vue ligne) : ni cible de dépôt, ni bouton cible
+ * @param impreciseTasks tâches posées sur la case, à marquer « imprécises » (impreciseTasksAt, calculé au placement)
  */
-export default function Slot({slot, placedTasks, collapsible = false, readOnly = false}) {
+export default function Slot({slot, placedTasks, collapsible = false, readOnly = false, impreciseTasks = []}) {
     const dispatch = useDispatch();
     const selectedTaskLst = useSelector(state => state.tasks.selectedTaskId)
     const selected = useSelector(state => state.tasks.selectedSlotId).some(slotId => slotId === (slot?.id));
@@ -74,7 +75,6 @@ export default function Slot({slot, placedTasks, collapsible = false, readOnly =
                     + ((active !== null || isSlotEqual(slot.path, tmpPath)) ? "visible" : "invisible group-hover:visible")
     }
     const level = new SlotPath(slot.path).getLevel();
-    const showImpreciseIcon = slotHasImpreciseIcon(slot.path, level);
 
     return <React.Fragment>        
             <div className={"group " + slotStyle} data-slot-path={slot.path}>
@@ -85,7 +85,7 @@ export default function Slot({slot, placedTasks, collapsible = false, readOnly =
                 </div>
                 
                 {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}
-                <SortedTaskList tasks={tasksInSlot} slot={slot} showImpreciseIcon={showImpreciseIcon} />
+                <SortedTaskList tasks={tasksInSlot} impreciseTasks={impreciseTasks} />
                 {!readOnly && <div {...dropProps}  >
                     <div className="" >
                         { level <= 2 && "Déposer une tâche ici !" }

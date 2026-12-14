@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
-import { layoutOthers, placeTasks, rowsPaths } from './view-placement';
+import { impreciseTasksAt, layoutOthers, placeTasks, rowsPaths } from './view-placement';
+import { buildTreeGrid } from './tree-view';
 import { normalizeTasks } from './view-tasks';
 
 /*
@@ -251,5 +252,42 @@ describe('zone « Autres créneaux » : règle commune aux vues (layoutOthers)',
     test('chemins affichés par des lignes de cellules (arbre, liste)', () => {
         const rows = [{ cells: [{ slots: [{ path: 'a' }] }, { slots: [] }] }, { cells: [{ slots: [{ path: 'b' }, { path: 'c' }] }] }];
         expect([...rowsPaths(rows)]).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('marqueur d\'imprécision : tâches posées sur la case (impreciseTasksAt)', () => {
+    const W = 'this_month this_week';
+    const CONF = { collapse: [], remove: [], levelMin: null, levelMaxIncluded: null };
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const imprecise = (tasks, path, fusionWeekday = null) => {
+        const placement = placeTasks(buildTreeGrid(CONF, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
+        return impreciseTasksAt(placement, path).map(task => task.id);
+    };
+
+    test('tâche posée sur la case : imprécise ; tâche remontée d\'une sous-case : non', () => {
+        expect(imprecise([t('w', 'this_week'), t('l', 'lundi')], W)).toEqual(['w']);
+        expect(imprecise([t('l', 'lundi'), t('lm', 'lundi matin')], `${W} lundi`)).toEqual(['l']);
+    });
+
+    test('FIX fusion today (mercredi) : une tâche today est posée sur la case mercredi', () => {
+        expect(imprecise([t('td', 'today'), t('me', 'mercredi')], `${W} mercredi`, 'mercredi')).toEqual(['td', 'me']);
+    });
+
+    test('FIX tâche entièrement désactivée : posée sur sa case', () => {
+        expect(imprecise([t('d', 'disable lundi')], `${W} lundi`)).toEqual(['d']);
+    });
+
+    test('tâche multiple : posée sur chacune de ses cases', () => {
+        expect(imprecise([t('m', 'lundi | mardi')], `${W} mardi`)).toEqual(['m']);
+    });
+
+    test('pas de marqueur au niveau heure ni hors de this_month this_week', () => {
+        expect(imprecise([t('h', 'lundi matin')], `${W} lundi matin`)).toEqual([]);
+        expect(imprecise([t('n', 'next_week')], 'this_month next_week')).toEqual([]);
+        expect(imprecise([t('m', 'next_month')], 'next_month')).toEqual([]);
+    });
+
+    test('mois courant : marqueur', () => {
+        expect(imprecise([t('m', 'this_month')], 'this_month')).toEqual(['m']);
     });
 });

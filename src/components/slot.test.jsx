@@ -131,3 +131,20 @@ describe('Slot — lecture seule (aperçu sans filtre de la vue ligne)', () => {
         expect(screen.queryByText('Déposer ici !')).not.toBeInTheDocument();
     });
 });
+
+describe('Slot — marqueur d\'imprécision : les tâches données par impreciseTasks (calculées au placement)', () => {
+    const slot = { id: 'mercredi', path: 'this_month this_week mercredi', inner: [] };
+    const task = (id, slotExpr) => ({ id, title: id, slotExpr, status: 'A faire', order: 1 });
+    const icons = () => screen.queryAllByTestId('FileDownloadOffIcon');
+
+    test('tâche today posée sur la case mercredi fusionnée : marqueur', () => {
+        const today = task('td', 'today');
+        renderSlot(slot, [today], { impreciseTasks: [today] });
+        expect(icons()).toHaveLength(1);
+    });
+
+    test('tâche remontée (absente de impreciseTasks) : pas de marqueur, même si son créneau égale la case', () => {
+        renderSlot(slot, [task('me', 'this_week mercredi')], { impreciseTasks: [] });
+        expect(icons()).toHaveLength(0);
+    });
+});

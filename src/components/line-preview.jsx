@@ -13,10 +13,10 @@ import { getCurrentWeekdayId, getFusionWeekday } from "../data/slot-date";
  */
 export default function LinePreview({ snapDates }) {
     const fusionWeekday = getFusionWeekday(snapDates);
-    const { layout, tasksByPath, expanded } = linePreview(getCurrentWeekdayId(snapDates), fusionWeekday);
+    const { layout, placement, expanded } = linePreview(getCurrentWeekdayId(snapDates), fusionWeekday);
     return <div className="relative inline-block">
         <div data-testid="line-preview" aria-hidden="true" className="opacity-50 pointer-events-none select-none">
-            <LineAround layout={layout} tasksByPath={tasksByPath} fusionWeekday={fusionWeekday} initialExpanded={expanded} readOnly />
+            <LineAround layout={layout} placement={placement} fusionWeekday={fusionWeekday} initialExpanded={expanded} readOnly />
         </div>
         {/* Hors de la zone grisée : le message reste net. */}
         <div className="absolute inset-0 grid place-items-center p-2">

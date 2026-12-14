@@ -69,7 +69,12 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 ### Distinction imprécis / remonté
 
 - Les tâches imprécises et remontées sont distinguables visuellement.
+- Une tâche est imprécise dans une case quand elle est **posée** sur cette case (l'un de ses créneaux est égal à la
+  case), par opposition à une tâche remontée d'une sous-case. La comparaison porte sur les créneaux tels que la vue les
+  place : fusion today appliquée (une tâche `today` est posée sur la case `mercredi` quand today = mercredi), créneau
+  désactivé d'une tâche entièrement désactivée compris (`disable lundi` est posée sur `lundi`).
 - Le marqueur d'imprécision n'apparaît que sous `this_month`, hors niveau heure.
+- Calcul en amont, une fois, à partir du placement (`impreciseTasksAt`, `src/data/view-placement.ts`).
 
 ### Date affichée
 
@@ -158,6 +163,8 @@ Le **vocabulaire** ci-dessous définit les termes du modèle (sans trancher de c
 - **05/12/2026** — « aussi sur : … » ne cite plus les créneaux désactivés d'une tâche qui en garde un actif (ils ne sont affichés nulle part).
 - **13/12/2026** — zone « Autres créneaux » de la vue ligne étendue aux vues arbre et liste, avec les mêmes règles :
   les tâches sans créneau ou au créneau illisible, absentes jusqu'ici du panneau des créneaux, y sont visibles.
+- **13/12/2026** — marqueur d'imprécision calculé à partir du placement (tâches posées sur la case) : FIX une tâche
+  `today` dans la case de son weekday fusionné, et une tâche entièrement désactivée, n'avaient pas le marqueur.
 
 ---
 

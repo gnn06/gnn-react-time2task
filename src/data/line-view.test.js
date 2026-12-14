@@ -816,7 +816,7 @@ describe('aperçu sans filtre (étape 3) : vue figée « filtre today, niveau jo
     });
 
     test('sans tâche : compteurs à zéro, zone « Autres créneaux » présente et vide, pas de case « Sans jour »', () => {
-        const { layout, tasksByPath } = linePreview('mercredi', 'mercredi');
+        const { layout, placement: { tasksByPath } } = linePreview('mercredi', 'mercredi');
         expect([...layout.around.parents, ...layout.around.before, ...layout.around.after].map(({ count }) => count)).toEqual([0, 0, 0, 0]);
         expect(layout.others.tasks).toEqual([]);
         expect(layout.filtered).toBeNull();

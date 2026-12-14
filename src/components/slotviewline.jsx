@@ -1,7 +1,7 @@
 import Slot from "./slot";
 import { DashedTable, DashedCell } from "./dashed-table";
 import { normalizeTasks } from "../data/view-tasks";
-import { placeTasks } from "../data/view-placement";
+import { impreciseTasksAt, placeTasks } from "../data/view-placement";
 import { buildLineGrid, isLinePreview, layoutLine, lineAroundScope, lineCells, lineShiftedSlots } from "../data/line-view";
 import LineAround from "./line-around";
 import LineFilteredSlot from "./line-filtered-slot";
@@ -35,7 +35,7 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
     const { columns, rows, others, filtered } = layout;
 
     // « Voir autour » : l'état déplié est remis à zéro à chaque changement de filtre (key).
-    if (layout.around) return <LineAround key={filterSlots.join('|')} layout={layout} tasksByPath={tasksByPath} fusionWeekday={fusionWeekday} />;
+    if (layout.around) return <LineAround key={filterSlots.join('|')} layout={layout} placement={placement} fusionWeekday={fusionWeekday} />;
     // Sans case pour les familles cochées, le tableau est réduit à la zone « Autres créneaux » (une colonne).
     const span = { gridColumn: `span ${Math.max(columns, 1)}` };
 
@@ -47,7 +47,7 @@ export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [],
             {filtered && <DashedCell style={span}><LineFilteredSlot key={filterSlots.join('|')} filtered={filtered} /></DashedCell>}
             {rows.flatMap(row => row.cells.map(cell =>
                 <DashedCell key={cell.testId} data-testid={cell.testId}>
-                    {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />)}
+                    {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} impreciseTasks={impreciseTasksAt(placement, slot.path)} />)}
                 </DashedCell>))}
             {/* Zone « Autres créneaux » (commune aux vues), sous les lignes des familles. */}
             <OthersRows others={others} testIdPrefix="line" />

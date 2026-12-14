@@ -6,6 +6,7 @@ export const RELEASE = '13/12/2026';
 const text = `
 13/12/2026
 ==========
+- FIX vues arbre, liste et ligne : l'icône « imprécise » manquait sur une tâche today rangée dans la case de son jour avec la fusion today (today/mercredi), et sur une tâche entièrement désactivée ; elle est maintenant calculée au placement des tâches
 - vues arbre et liste : la zone « Autres créneaux » de la vue ligne arrive en bas des deux vues, avec les mêmes règles (puce avec compteur, toujours affichée, chaque tâche avec son créneau) ; les tâches sans créneau, jusqu'ici absentes du panneau des créneaux, y sont visibles
 - FIX vue ligne : avec un filtre par expression, une tâche sans créneau n'apparaissait nulle part ; elle va maintenant dans la zone « Autres créneaux »
 - vue ligne : la zone « Autres créneaux » est nommée par une puce grise « Autres créneaux » avec le nombre de ses tâches (info-bulle : ce qu'elle contient), toujours affichée, même vide

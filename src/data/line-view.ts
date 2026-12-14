@@ -492,7 +492,7 @@ const PREVIEW_CONF: LineCellsConf = { levelMaxIncluded: DAY_LEVEL, families: LIN
 
 export interface LinePreview {
     layout: LineLayout<never>,
-    tasksByPath: Map<string, never[]>,
+    placement: ViewPlacement<never>,
     /** Chemins des puces dépliées : parents et frères voisins. */
     expanded: string[],
 }
@@ -509,5 +509,5 @@ export function linePreview(currentWeekday: string | null, fusionWeekday: Fusion
     const around = lineAround(PREVIEW_FILTER, PREVIEW_CONF, currentWeekday, fusionWeekday);
     const placement = placeTasks<never>(buildLineGrid(cells, around), [], fusionWeekday);
     const expanded = around ? [...around.parents, ...around.before, ...around.after] : [];
-    return { layout: layoutLine(placement, cells, around), tasksByPath: placement.tasksByPath, expanded };
+    return { layout: layoutLine(placement, cells, around), placement, expanded };
 }

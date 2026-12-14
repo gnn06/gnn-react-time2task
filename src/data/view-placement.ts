@@ -5,7 +5,7 @@ import { getSlotIdLevel } from './slot-id';
 import { isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++';
 import { getBranchHash } from './slot-branch';
 import { appendWithSpace, IDizer } from '../utils/stringUtil';
-import { Slot } from './slot-view';
+import { Slot, slotHasImpreciseIcon } from './slot-view';
 import { Branch, FusionWeekday, NormalizedTask, parseNormalized } from './view-tasks';
 import { taskCompareOrder } from './task';
 
@@ -118,3 +118,13 @@ export const rowsPaths = (rows: { cells: { slots: Pick<Slot, 'path'>[] }[] }[]):
 /** Une case ou l'une de ses sous-cases porte une tâche. */
 export const hasTasks = (slot: Slot, tasksByPath: Map<string, unknown[]>): boolean =>
     (tasksByPath.get(slot.path)?.length ?? 0) > 0 || slot.inner.some(child => hasTasks(child, tasksByPath));
+
+/**
+ * Marqueur d'imprécision (cf. docs/slot-view-spec.md, Distinction imprécis / remonté) : tâches posées sur la case
+ * (postedByPath : créneaux normalisés, fusion today et créneaux désactivés compris), par opposition aux tâches remontées
+ * d'une sous-case. Seulement sous this_month this_week (et le mois courant), hors niveau heure.
+ */
+export function impreciseTasksAt<T>({ postedByPath }: ViewPlacement<T>, path: string): T[] {
+    const level = getSlotIdLevel(IDizer(path)?.at(-1) ?? '');
+    return slotHasImpreciseIcon(path, level) ? postedByPath.get(path) ?? [] : [];
+}

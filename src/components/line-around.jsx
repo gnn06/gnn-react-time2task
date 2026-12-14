@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { Collapse } from "@mui/material";
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 
@@ -9,6 +9,7 @@ import OthersHeader from "./others-header";
 import SlotCrumb, { EXPAND_MS } from "./slot-crumb";
 import { DashedCell } from "./dashed-table";
 import { fusedDayLabel } from "../data/slot-view";
+import { impreciseTasksAt } from "../data/view-placement";
 import { IDizer } from "../utils/stringUtil";
 
 const NO_TASKS = [];
@@ -32,7 +33,7 @@ const crumbWidth = (label) => label.length * 8 + 70;
  * @param initialExpanded chemins dépliés au montage (aperçu sans filtre : parents et frères)
  * @param readOnly vue factice (aperçu sans filtre) : puces sans repli ni compteur, cases sans dépôt ni bouton cible
  */
-export default function LineAround({ layout, tasksByPath, fusionWeekday, initialExpanded = [], readOnly = false }) {
+export default function LineAround({ layout, placement, fusionWeekday, initialExpanded = [], readOnly = false }) {
     const [expanded, setExpanded] = useState(() => new Set(initialExpanded));
     const isOpen = (path) => expanded.has(path);
     const toggle = (path) => setExpanded(prev => {
@@ -40,7 +41,8 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, initial
         if (next.has(path)) next.delete(path); else next.add(path);
         return next;
     });
-    const tasksAt = (path) => tasksByPath.get(path) ?? NO_TASKS;
+    const tasksAt = (path) => placement.tasksByPath.get(path) ?? NO_TASKS;
+    const slotAt = (slot) => <Slot slot={slot} placedTasks={tasksAt(slot.path)} impreciseTasks={impreciseTasksAt(placement, slot.path)} readOnly={readOnly} />;
     const { around, columns, others, filtered } = layout;
 
     // Colonnes : frères repliés = largeur de la plus large de leurs puces (0fr) ; dès qu'un frère y est déplié = une
@@ -78,7 +80,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, initial
                 return <div key={slot.path} className="mb-1">
                     <SlotCrumb id={slot.path} label={slotLabel(slot, fusionWeekday)} count={count} open={open} collapsible={!readOnly} onToggle={() => toggle(slot.path)} />
                     <Collapse in={open} timeout={EXPAND_MS} unmountOnExit>
-                        <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} readOnly={readOnly} /></div>
+                        <div className="mt-1">{slotAt(slot)}</div>
                     </Collapse>
                 </div>;
             })}
@@ -98,7 +100,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, initial
                     </div>
                     {around.parents.map(({ slot }) =>
                         <Collapse key={slot.path} in={isOpen(slot.path)} timeout={EXPAND_MS} unmountOnExit>
-                            <div className="mt-1"><Slot slot={slot} placedTasks={tasksAt(slot.path)} readOnly={readOnly} /></div>
+                            <div className="mt-1">{slotAt(slot)}</div>
                         </Collapse>)}
                 </DashedCell>
             </>}
@@ -119,7 +121,7 @@ export default function LineAround({ layout, tasksByPath, fusionWeekday, initial
                         {isFiltered && filtered ? <LineFilteredSlot filtered={filtered} crumbPrefix={crumb} /> : crumb}
                         <div className="mt-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${filteredColumns}, minmax(0, 1fr))` }}>
                             {groupRows.flatMap(row => row.cells.map(cell => <div key={cell.testId} data-testid={cell.testId}>
-                                {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksAt(slot.path)} readOnly={readOnly} />)}
+                                {cell.slots.map(slot => <React.Fragment key={slot.path}>{slotAt(slot)}</React.Fragment>)}
                             </div>))}
                         </div>
                     </div>;

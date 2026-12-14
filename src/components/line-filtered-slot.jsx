@@ -33,7 +33,7 @@ export default function LineFilteredSlot({ filtered, crumbPrefix = null }) {
         <Collapse in={open} timeout={EXPAND_MS} unmountOnExit>
             <div className="mt-1 rounded p-1 m-0 mr-1 bg-blue-200" data-slot-path={filtered.slot.path} data-testid="line-filtered">
                 <SlotTitle slot={filtered.slot} label={filtered.title} />
-                <SortedTaskList tasks={tasks} slot={filtered.slot} />
+                <SortedTaskList tasks={tasks} />
             </div>
         </Collapse>
     </div>;

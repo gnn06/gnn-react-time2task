@@ -6,7 +6,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 // overflow). Le placement des tâches est couvert par slotviewtree.placement.test.jsx et,
 // au niveau data, par tree-view.test.js (placeTasks) et view-tasks.test.js (normalizeTasks).
 vi.mock('./slot', () => ({
-    default: ({ slot }) => <span data-testid="slot" data-path={slot.path}>{slot.path}</span>
+    default: ({ slot, impreciseTasks = [] }) => <span data-testid="slot" data-path={slot.path} data-imprecise={impreciseTasks.map(t => t.id).join(',')}>{slot.path}</span>
 }));
 
 vi.mock('./task-in-slot', () => ({
@@ -176,5 +176,20 @@ describe('SlotViewTree — zone « Autres créneaux » (mêmes règles que la vu
         expect(screen.getByTestId('tree-others-0')).toHaveTextContent('vide');
         expect(screen.getByTestId('tree-others-1')).toHaveTextContent('illisible');
         expect(screen.getAllByTestId('other-task').every(el => el.getAttribute('data-show-slot-expr') === 'true')).toBe(true);
+    });
+});
+
+describe('SlotViewTree — marqueur d\'imprécision (tâches posées sur la case, calculées au placement)', () => {
+    const imprecise = (path) => screen.getAllByTestId('slot').find(el => el.getAttribute('data-path') === path)?.getAttribute('data-imprecise');
+
+    test('FIX fusion today : la tâche today est marquée dans la case mercredi ; une tâche remontée ne l\'est pas', () => {
+        const tasks = [{ id: 'td', slotExpr: 'today' }, { id: 'tm', slotExpr: 'today matin' }];
+        render(<SlotViewTree tasks={tasks} conf={{ ...CONF, levelMaxIncluded: 4 }} snapDates={SNAP_WED} fusionWeekday="mercredi" />);
+        expect(imprecise('this_month this_week mercredi')).toBe('td');
+    });
+
+    test('FIX tâche entièrement désactivée : marquée dans sa case', () => {
+        render(<SlotViewTree tasks={[{ id: 'd', slotExpr: 'disable lundi' }]} conf={CONF} snapDates={SNAP_WED} />);
+        expect(imprecise('this_month this_week lundi')).toBe('d');
     });
 });

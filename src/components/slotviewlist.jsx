@@ -3,7 +3,7 @@ import Slot from "./slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { normalizeTasks } from "../data/view-tasks";
-import { layoutOthers, placeTasks, rowsPaths } from "../data/view-placement";
+import { impreciseTasksAt, layoutOthers, placeTasks, rowsPaths } from "../data/view-placement";
 import OthersRows from "./others-rows";
 import { buildListGrid, layoutList } from "../data/list-view";
 import { rowLabel } from "./level-label";
@@ -41,7 +41,7 @@ export default function SlotViewList({ tasks, conf, snapDates, filterSlots, fusi
                         <DashedCell key={cell.testId} data-testid={cell.testId}>
                             {cell.slots.map((slot, i) =>
                                 <div key={slot.path} className={i > 0 ? "mt-2" : ""}>
-                                    <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />
+                                    <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} impreciseTasks={impreciseTasksAt(placement, slot.path)} />
                                 </div>)}
                         </DashedCell>
                     ))}

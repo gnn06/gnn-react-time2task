@@ -3,7 +3,7 @@ import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { normalizeTasks } from "../data/view-tasks";
 import { buildTreeGrid, layoutTree } from "../data/tree-view";
-import { layoutOthers, placeTasks, rowsPaths } from "../data/view-placement";
+import { impreciseTasksAt, layoutOthers, placeTasks, rowsPaths } from "../data/view-placement";
 import OthersRows from "./others-rows";
 import { rowLabel } from "./level-label";
 
@@ -30,7 +30,7 @@ export default function SlotViewTree({ tasks, conf, snapDates, filterSlots, fusi
     const numCols = Math.max(columns.length, 1);
     const spanAll = { gridColumn: `span ${numCols}` };
 
-    const renderSlot = slot => <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} collapsible />;
+    const renderSlot = slot => <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} impreciseTasks={impreciseTasksAt(placement, slot.path)} collapsible />;
 
     return (
         <DashedTable columns={numCols}>
