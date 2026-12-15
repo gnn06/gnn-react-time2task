@@ -88,6 +88,9 @@ traiter plus tard.
   créneaux »), en arbre (colonne de débordement), en liste (case `rollingDays`) et dans la table. Même comportement
   que `tomorrow` un vendredi, accepté en attendant, mais c'est le scénario du tri du lundi matin (corbeille du
   vendredi et du week-end). **À trancher** avec la gestion des jours de week-end.
+  Nuance (cas d'usage Notion « Use case », relus le 15/12/2026) : le lundi matin, on planifie surtout la semaine,
+  avec le filtre `this_week`, où la corbeille est visible dans « Autres créneaux ». Le cas gênant se limite donc au
+  filtre `today`.
 
 # todo
 
