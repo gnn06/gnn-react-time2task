@@ -31,8 +31,6 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 en étape 4, étapes 2 et 3 séparées).
 
-0. **Prérequis** : `feat/line-view-around` fusionnée dans `develop`, puis `feat/yesterday` remise à jour depuis
-   `develop` (« Voir autour » est nécessaire à l'étape 3).
 1. **Lire et écrire `today - 1`** : le parser accepte `- 1`, `branchToExpr` l'écrit ; validité (`- 1` seulement, sur
    `today` seulement) ; tri. *Visible* : une tâche saisie à la main en `today - 1` s'enregistre et apparaît en tête
    de la table ; dans les vues, elle va dans « Autres créneaux » ou remonte à `this_week`.
@@ -61,3 +59,5 @@ en étape 4, étapes 2 et 3 séparées).
 # Historique
 
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
+- Étape 0 (prérequis) : `feat/line-view-around` fusionnée dans `develop` en avance rapide, `feat/yesterday` rebasée sur
+  `develop`, le 15/12/2026.
