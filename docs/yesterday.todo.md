@@ -28,7 +28,8 @@ comme telles et on les réaffecte ou on les supprime.
 ## Feuille de route
 
 Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **après** l'affichage, pour ne pas produire
-de `today - 1` sur des données réelles avant que les vues sachent les montrer.
+de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
+en étape 4, étapes 2 et 3 séparées).
 
 0. **Prérequis** : `feat/line-view-around` fusionnée dans `develop`, puis `feat/yesterday` remise à jour depuis
    `develop` (« Voir autour » est nécessaire à l'étape 3).
