@@ -29,7 +29,7 @@ comme telles et on les réaffecte ou on les supprime.
 
 Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **après** l'affichage, pour ne pas produire
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
-en étape 4, étapes 2 et 3 séparées).
+après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
 1. **Lire et écrire `today - 1`** : le parser accepte `- 1`, `branchToExpr` l'écrit ; validité (`- 1` seulement, sur
    `today` seulement) ; tri. *Visible* : une tâche saisie à la main en `today - 1` s'enregistre et apparaît en tête
@@ -40,12 +40,18 @@ en étape 4, étapes 2 et 3 séparées).
 3. **Fusion et « Voir autour »** : équivalence avec le weekday de la veille (`rollingDayWeekday`, `rollingDayAt`),
    case `today - 1/mardi` même vide, filtre `mardi` ↔ `today - 1`, voisin de gauche dans « Voir autour ».
    *Visible* : filtre `today` + « Voir autour » montre la corbeille à gauche.
-4. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
+4. **Glisser-déposer depuis la corbeille** (ajouté après relecture des cas d'usage Notion « Use case » : « le
+   matin, je retire les tâches de la veille », « je peux réaffecter à `this_week` ») : déposer une tâche `today - 1`
+   sur une case remplace `today - 1` par le créneau de la case, le reste de l'expression étant traité comme pour les
+   autres créneaux (`docs/drag-and-drop-spec.md`). À vérifier : le décalage d'un jour au sein de sa famille (`mardi`
+   déposé sur `today` → `lundi`) ne doit ni garder le `- 1` ni produire `today - 2`. *Visible* : une tâche de la
+   corbeille déposée sur `today`, `tomorrow`, un weekday ou `this_week` y passe.
+5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
    faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
    Cible fonctionnelle atteinte.
-5. **Alias `yesterday`** : `yesterday` = `today - 1` (comme `tomorrow`), forme unique `yesterday` (`_branchAlias`),
+6. **Alias `yesterday`** : `yesterday` = `today - 1` (comme `tomorrow`), forme unique `yesterday` (`_branchAlias`),
    libellés (`yesterday/mardi`). *Visible* : les cases et la table affichent `yesterday`.
-6. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
+7. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
 
 ## Hors cible, pour plus tard
 
