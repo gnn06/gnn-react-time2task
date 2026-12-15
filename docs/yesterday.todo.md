@@ -32,7 +32,14 @@ de `today - 1` sur des données réelles avant que les vues sachent les montrer.
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
 1. **Lire et écrire `today - 1`** : le parser accepte `- 1`, `branchToExpr` l'écrit ; validité (`- 1` seulement, sur
-   `today` seulement) ; tri. *Visible* : une tâche saisie à la main en `today - 1` s'enregistre et apparaît en tête
+   `today` seulement) ; tri. Ajouts après relecture de la page Notion « Liste Fonctionnalités » :
+   - **filtre** : le filtre `this_week` ramène les tâches `this_month this_week today - 1` (vérifier que
+     `isBranchEqualOrInclude` gère le décalage) ; le filtre par expression lit `today - 1` ;
+   - **vraie date** : la date de `today - 1` est celle de la veille (J-1), cohérente avec la fusion (`today - 1/mardi`),
+     même si la corbeille contient des jours plus anciens. Bug latent : `getDate` (`src/data/slot-date.js`) ne lit
+     que les décalages `+` et rendrait la date de today.
+
+   *Visible* : une tâche saisie à la main en `today - 1` s'enregistre et apparaît en tête
    de la table ; dans les vues, elle va dans « Autres créneaux » ou remonte à `this_week`.
 2. **Cases sans fusion** : case `today - 1` alignée sur `tomorrow` (vue ligne : si non vide, colonne de la veille ;
    arbre : débordement le week-end ; liste : case `rollingDays` ; heures `today - 1 · aprem`). *Visible* : la tâche
@@ -46,6 +53,9 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
    autres créneaux (`docs/drag-and-drop-spec.md`). À vérifier : le décalage d'un jour au sein de sa famille (`mardi`
    déposé sur `today` → `lundi`) ne doit ni garder le `- 1` ni produire `today - 2`. *Visible* : une tâche de la
    corbeille déposée sur `today`, `tomorrow`, un weekday ou `this_week` y passe.
+   **Sélecteur de créneau ouvert sur une tâche de la corbeille** (ajout après relecture de « Liste
+   Fonctionnalités ») : le sélecteur ne propose pas `today - 1` ; la sélection apparaît vide et tout choix remplace
+   `today - 1`, comme le glisser-déposer.
 5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
    faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
    Cible fonctionnelle atteinte.
