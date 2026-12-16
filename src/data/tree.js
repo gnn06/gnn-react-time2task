@@ -1,4 +1,4 @@
-import { branchAppendEnd, getBranchTail } from "./slot-branch";
+import { branchAppendEnd, formatShift, getBranchTail } from "./slot-branch";
 
 export function branchToTree(branch) {
     if (branch === undefined) return undefined
@@ -48,13 +48,33 @@ export function treetoBranch(tree) {
     }
 }
 
+/** Id d'un nœud, décalage compris : { value: 'tomorrow', shift: 1 } → 'tomorrow + 1'. */
+const treeNodeId = (node) => node.shift ? `${node.value} ${formatShift(node.shift)}` : node.value
+
+/**
+ * Arbre sans les créneaux à décalage négatif (la veille, today - 1), ni les ancêtres qui ne portaient qu'eux :
+ * `this_month this_week today - 1` → rien ; `this_month this_week today - 1 vendredi` → `this_month this_week vendredi`.
+ * @param tree arbre (cf. branchToTree), ou tableau d'arbres (multi)
+ * @returns l'arbre élagué (tableau pour un tableau), null s'il ne reste rien
+ */
+export function treeRemoveNegativeShift(tree) {
+    if (Array.isArray(tree)) {
+        const kept = tree.map(treeRemoveNegativeShift).filter(item => item !== null)
+        return kept.length > 0 ? kept : null
+    }
+    if (tree.shift < 0) return null
+    if (tree.child.length === 0) return tree
+    const child = treeRemoveNegativeShift(tree.child)
+    return child === null ? null : { ...tree, child }
+}
+
 export function treeAdd(tree, path) {
     let currentLevel = tree;
     const branch = path.IDs
 
     for (const node of branch) {
-        // Vérifier si le noeud existe déjà
-        let existingNode = currentLevel.child.find(child => child.value === node);
+        // Vérifier si le noeud existe déjà (décalage compris : tomorrow + 1 n'est pas tomorrow)
+        let existingNode = currentLevel.child.find(child => treeNodeId(child) === node);
 
         if (!existingNode) {
             // Si le noeud n'existe pas, l'ajouter

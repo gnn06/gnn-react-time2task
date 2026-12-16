@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { Parser } from './parser'
 import { branchToExpr, getBranchHash, branchComplete, branchApplyDayEquivalence } from './slot-branch'
-import { slotCompare, isSlotEqualOrInclude, slotPathComplete } from './slot-expr'
+import { slotCompare, isSlotEqualOrInclude, slotPathComplete, slotExprAdd } from './slot-expr'
+import { exprToSelection, selectionToExpr, selectionToggle } from './slot-selection'
+import { treeToSelection } from './selection-tree'
+import { branchToTree } from './tree'
 import { getDate } from './slot-date'
 import { IDizer } from '../utils/stringUtil'
 import { getSlotIdIndex } from './slot-id'
@@ -133,5 +136,51 @@ describe('variantes : lecture du signe', () => {
         ]
         expect(getTaskNextSlotLabel({ slotExpr: 'today - 1', status: 'A faire' }, snapDates)).toBeNull()
         expect(getTaskNextSlotLabel({ slotExpr: 'today - 1 aprem', status: 'A faire' }, snapDates)).toBeNull()
+    })
+})
+
+describe('dépôt d\'une tâche de la corbeille sur une case (slotExprAdd) : la case remplace today - 1', () => {
+    test.each([
+        ['today - 1', 'this_month this_week today', 'this_month this_week today'],
+        ['today - 1', 'today', 'today'],
+        ['today - 1', 'this_month this_week tomorrow', 'this_month this_week tomorrow'],
+        ['today - 1', 'this_month this_week jeudi', 'this_month this_week jeudi'],
+        ['today - 1', 'this_month this_week', 'this_month this_week'],
+        ['today - 1', 'this_month next_week', 'this_month next_week'],
+        ['today - 1 aprem', 'this_month this_week tomorrow', 'this_month this_week tomorrow'],
+        ['this_week today - 1 vendredi', 'this_month this_week today', 'this_month this_week vendredi today'],
+    ])('%s déposée sur %s → %s', (expr, dest, expected) => {
+        expect(slotExprAdd(expr, dest)).toBe(expected)
+    })
+
+    test('variante : un jour décalé n\'est plus confondu avec son ancre (tomorrow + 1 déposée sur tomorrow)', () => {
+        expect(slotExprAdd('tomorrow + 1', 'this_month this_week tomorrow')).toBe('this_month this_week tomorrow + 1 tomorrow')
+    })
+
+    test('déposer sur la case de la corbeille : ajout, comme sur toute case', () => {
+        expect(slotExprAdd('today', 'this_month this_week today - 1')).toBe('this_month this_week today today - 1')
+    })
+})
+
+describe('sélecteur de créneau ouvert sur une tâche de la corbeille', () => {
+    test('la sélection apparaît vide', () => {
+        expect([...exprToSelection('today - 1').keys()]).toEqual([])
+        expect([...exprToSelection('today - 1 aprem').keys()]).toEqual([])
+    })
+
+    test('les autres créneaux restent sélectionnés', () => {
+        expect([...exprToSelection('this_week today - 1 vendredi').keys()]).toEqual(['this_month this_week vendredi'])
+    })
+
+    test('tout choix remplace today - 1', () => {
+        const selection = selectionToggle(exprToSelection('today - 1'), 'this_month this_week jeudi')
+        expect(selectionToExpr(selection)).toBe('this_month this_week jeudi')
+    })
+
+    test('variante : la sélection lit et écrit le signe d\'un décalage', () => {
+        const selection = new Map([['this_month this_week today - 1', { selected: true }]])
+        expect(selectionToExpr(selection)).toBe('this_month this_week today - 1')
+        expect(treeToSelection(branchToTree(branchComplete(parse('today - 1'), 1))).map(([key]) => key))
+            .toEqual(['this_month this_week today - 1'])
     })
 })

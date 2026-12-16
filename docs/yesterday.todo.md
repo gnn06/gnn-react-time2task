@@ -31,9 +31,6 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-3. **Fusion et « Voir autour »** : équivalence avec le weekday de la veille (`rollingDayWeekday`, `rollingDayAt`),
-   case `today - 1/mardi` même vide, filtre `mardi` ↔ `today - 1`, voisin de gauche dans « Voir autour ».
-   *Visible* : filtre `today` + « Voir autour » montre la corbeille à gauche.
 4. **Glisser-déposer depuis la corbeille** (ajouté après relecture des cas d'usage Notion « Use case » : « le
    matin, je retire les tâches de la veille », « je peux réaffecter à `this_week` ») : déposer une tâche `today - 1`
    sur une case remplace `today - 1` par le créneau de la case, le reste de l'expression étant traité comme pour les
@@ -64,6 +61,9 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape 3, fusion today de la veille (`today - 1/mardi`, case même vide en vue ligne, voisin de gauche dans « Voir
+  autour », filtre `mardi` ↔ `today - 1`), validée le 16/12/2026, branche `feat/yesterday`. E2E adaptés : en liste,
+  `mardi` est fusionné avec la veille ; les tests qui s'en servaient comme jour passé ordinaire utilisent `lundi`.
 - Étape 2, cases `today - 1` sans fusion (vue ligne : colonne de la veille si non vide ; arbre : colonne de la veille,
   débordement le lundi ; liste : Past de la ligne rollingDays si non vide), validée le 16/12/2026, branche
   `feat/yesterday`. Décision prise en cours : en liste, la veille ne s'affiche que si elle porte une tâche, comme les

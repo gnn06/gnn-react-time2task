@@ -1,6 +1,7 @@
 import { insideOrEqual as arrayInsideOrEqual, insideStrict } from "../utils/arrayUtil";
 import { IDizer } from "../utils/stringUtil";
 import { SlotPath } from "./slot-path";
+import { formatShift } from "./slot-branch";
 
 // Construit la forêt complète (toutes les racines) à partir de la selection.
 export function selectionToForest(dataMap) {
@@ -23,11 +24,12 @@ export function selectionToForest(dataMap) {
                 }
             } else {
                 let newNode;
-                const [result, id, plus, shift] = /(\S+)(\s+\+\s+(\d+))?/.exec(idShifted)
+                const [, id, sign, shiftValue] = /(\S+)(?:\s+([+-])\s+(\d+))?/.exec(idShifted)
+                const shift = shiftValue && (sign === '-' ? -1 : 1) * parseInt(shiftValue)
                 if (index === parts.length - 1) {
-                    newNode = { value: id, child: [], disable: disable, ...(repetition !== undefined && {repetition: repetition}), ...(shift && {shift: parseInt(shift) })};
+                    newNode = { value: id, child: [], disable: disable, ...(repetition !== undefined && {repetition: repetition}), ...(shift && { shift })};
                 } else {
-                    newNode = { value: id, child: [], ...(shift && {shift: parseInt(shift) }) };
+                    newNode = { value: id, child: [], ...(shift && { shift }) };
                 }
                 currentLevel.push(newNode);
                 currentLevel = newNode.child;
@@ -52,7 +54,7 @@ export function treeToSelection(tree, currentString = '') {
     function _makeID(tree) {
         let result = tree.value
         if (tree.shift) {
-            result += " + " + tree.shift
+            result += " " + formatShift(tree.shift)
         }
         return result
     }
