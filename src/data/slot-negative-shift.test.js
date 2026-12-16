@@ -10,7 +10,7 @@ import { IDizer } from '../utils/stringUtil'
 import { getSlotIdIndex } from './slot-id'
 import { getTaskNextSlotLabel } from './task'
 
-// Décalage négatif (`today - 1`, corbeille de la veille) : cf. docs/yesterday.todo.md, étape 1.
+// Décalage négatif (`today - 1`, la veille) : cf. docs/yesterday.todo.md.
 
 const parse = (expr) => new Parser().parse(expr)
 
@@ -139,7 +139,7 @@ describe('variantes : lecture du signe', () => {
     })
 })
 
-describe('dépôt d\'une tâche de la corbeille sur une case (slotExprAdd) : la case s\'ajoute, comme pour toute tâche', () => {
+describe('dépôt d\'une tâche today - 1 sur une case (slotExprAdd) : la case s\'ajoute, comme pour toute tâche', () => {
     test.each([
         ['today - 1', 'this_month this_week today', 'this_month this_week today - 1 today'],
         ['today - 1', 'this_month this_week tomorrow', 'this_month this_week today - 1 tomorrow'],
@@ -154,24 +154,26 @@ describe('dépôt d\'une tâche de la corbeille sur une case (slotExprAdd) : la 
         expect(slotExprAdd('tomorrow + 1', 'this_month this_week tomorrow')).toBe('this_month this_week tomorrow + 1 tomorrow')
     })
 
-    test('déposer sur la case de la corbeille : ajout, comme sur toute case', () => {
+    test('déposer sur la case today - 1 : ajout, comme sur toute case', () => {
         expect(slotExprAdd('today', 'this_month this_week today - 1')).toBe('this_month this_week today today - 1')
     })
 })
 
-describe('sélecteur de créneau ouvert sur une tâche de la corbeille', () => {
-    test('la sélection apparaît vide', () => {
-        expect([...exprToSelection('today - 1').keys()]).toEqual([])
-        expect([...exprToSelection('today - 1 aprem').keys()]).toEqual([])
+describe('sélecteur de créneau ouvert sur une tâche today - 1 : today - 1 est sélectionné', () => {
+    test('la sélection contient today - 1, avec ses sous-créneaux et les autres créneaux', () => {
+        expect([...exprToSelection('today - 1').keys()]).toEqual(['this_month this_week today - 1'])
+        expect([...exprToSelection('today - 1 aprem').keys()]).toEqual(['this_month this_week today - 1 aprem'])
+        expect([...exprToSelection('this_week today - 1 vendredi').keys()])
+            .toEqual(['this_month this_week today - 1', 'this_month this_week vendredi'])
     })
 
-    test('les autres créneaux restent sélectionnés', () => {
-        expect([...exprToSelection('this_week today - 1 vendredi').keys()]).toEqual(['this_month this_week vendredi'])
+    test('cliquer today - 1 le décoche', () => {
+        expect(selectionToExpr(selectionToggle(exprToSelection('today - 1'), 'this_month this_week today - 1'))).toBe('')
     })
 
-    test('tout choix remplace today - 1', () => {
+    test('choisir un autre créneau l\'ajoute, comme pour toute tâche', () => {
         const selection = selectionToggle(exprToSelection('today - 1'), 'this_month this_week jeudi')
-        expect(selectionToExpr(selection)).toBe('this_month this_week jeudi')
+        expect(selectionToExpr(selection)).toBe('this_month this_week today - 1 jeudi')
     })
 
     test('variante : la sélection lit et écrit le signe d\'un décalage', () => {

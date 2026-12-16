@@ -256,7 +256,7 @@ describe('fusion today, jours décalés (today stocké = mercredi)', () => {
     });
 });
 
-describe('corbeille de la veille (today - 1) dans la vue tree', () => {
+describe('la veille (today - 1) dans la vue tree', () => {
     const t = (id, slotExpr) => ({ id, slotExpr });
     const layout = (tasks, { fusionWeekday, currentWeekday = 'mercredi' } = {}) => {
         const { grid, tasksByPath } = placeTasks(buildTreeGrid(CONF, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);

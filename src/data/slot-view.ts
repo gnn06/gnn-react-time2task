@@ -174,7 +174,7 @@ const rollingDaySlot = (day: string): Slot => ({
 });
 
 /**
- * Jours glissants qui ont une case dans les vues tree et list : la veille (`today - 1`, corbeille de la veille), puis
+ * Jours glissants qui ont une case dans les vues tree et list : la veille (`today - 1`), puis
  * today et tomorrow. Le picker ne propose pas la veille (cf. relativePresentDayPickerSlots).
  */
 export function rollingDaySlots(): Slot[] {

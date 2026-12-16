@@ -1,6 +1,6 @@
 import { Parser } from './parser';
 import { branchComplete, branchToExpr } from './slot-branch';
-import { branchToTree, treeRemoveNegativeShift, treetoBranch } from './tree';
+import { branchToTree, treetoBranch } from './tree';
 import {
   selectionToForest, treeToSelection,
   selectionAdd, selectionShift,
@@ -34,9 +34,7 @@ function cleanValue(val) {
 export function exprToSelection(expr) {
   let result = parser.parse(expr);
   if (result === undefined) return new Map();
-  // la corbeille (today - 1) n'est pas proposée par le sélecteur : elle n'est pas sélectionnée, tout choix la remplace
-  result = treeRemoveNegativeShift(branchToTree(branchComplete(result, 1)));
-  if (result === null) return new Map();
+  result = branchToTree(branchComplete(result, 1));
   result = treeToSelection(result);
   return new Map(result.map(([key, val]) => [key, cleanValue(val)]));
 }

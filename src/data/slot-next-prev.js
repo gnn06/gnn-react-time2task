@@ -74,7 +74,7 @@ function getNextPrevBranch(branch, slotPath, comparison) {
         const base   = dayNode.value[0]
         const shift  = dayNode.shift ?? 0
         const offset = (base === 'tomorrow' ? 1 : 0) + shift
-        if (offset < 0) return null  // jour passé (today - 1, corbeille de la veille) : pas de prochain slot
+        if (offset < 0) return null  // jour passé (today - 1, la veille) : pas de prochain slot
         if (offset === 0 && comparison !== 'inclusive') return null  // = aujourd'hui, mode strict
         const dayLabel = shift ? `${base} ${formatShift(shift)}` : base
         const hour = dayNode.value.find(v => typeof v === 'string' && getSlotIdLevel(v) === 4)

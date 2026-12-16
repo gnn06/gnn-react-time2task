@@ -91,6 +91,33 @@ describe('SlotSelectDialog — today/tomorrow dans le picker', () => {
     })
 })
 
+describe('SlotSelectDialog — créneau today - 1 (la veille)', () => {
+    const YESTERDAY = 'this_month this_week today - 1'
+
+    test('today - 1 n\'est pas proposé à une tâche qui ne le porte pas', () => {
+        renderDialog('today')
+        expect(document.querySelector(`[data-slot-path="${YESTERDAY}"]`)).not.toBeInTheDocument()
+    })
+
+    test('tâche today - 1 : la case today - 1 est affichée, cochée, une seule fois', () => {
+        renderDialog('today - 1')
+        const nodes = document.querySelectorAll(`[data-slot-path="${YESTERDAY}"]`)
+        expect(nodes).toHaveLength(1)
+        expect(nodes[0].className).toContain('bg-blue-400')
+    })
+
+    test('décocher today - 1 puis confirmer : la tâche n\'a plus de créneau', async () => {
+        const onConfirm = vi.fn()
+        const user = userEvent.setup()
+        renderDialog('today - 1', onConfirm)
+
+        await user.click(document.querySelector(`[data-slot-path="${YESTERDAY}"]`))
+        await user.click(screen.getByRole('button', { name: /confirm/i }))
+
+        expect(onConfirm).toHaveBeenCalledWith('')
+    })
+})
+
 describe('SlotSelectDialog — bouton répétition today/tomorrow vs weekday', () => {
     test('bouton répétition visible sur today, absent sur mardi', () => {
         renderDialog('mardi')

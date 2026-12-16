@@ -80,16 +80,16 @@ traiter plus tard.
 - **Piste retenue** : les tâches du week-end remontent par bubbling (vers `this_week`).
 - **À étudier** : ce qui s'affiche au niveau Day avec la famille `rollingDays`, ce que devient la
   fusion, et le lien avec le fallback.
-- **Corbeille de la veille le lundi** (idéation `today - 1` / `yesterday`, 15/12/2026) : `today - 1` est aligné
+- **La veille (`today - 1`) le lundi** (idéation `today - 1` / `yesterday`, 15/12/2026) : `today - 1` est aligné
   sur `tomorrow`. Le lundi, la veille tombe un dimanche : pas de colonne, pas d'équivalent sous fusion. Avec le
-  filtre `today`, la corbeille n'est donc pas visible dans la vue ligne : le filtre l'exclut (elle n'atteint pas
+  filtre `today`, `today - 1` n'est donc pas visible dans la vue ligne : le filtre l'exclut (elle n'atteint pas
   « Autres créneaux »), et « Voir autour » ne la montre pas (pas de voisin avant `lundi`, et un parent ne montre que
   ses tâches posées directement). Elle n'est visible qu'avec le filtre `this_week` ou sans filtre (« Autres
   créneaux »), en arbre (colonne de débordement), en liste (case `rollingDays`) et dans la table. Même comportement
-  que `tomorrow` un vendredi, accepté en attendant, mais c'est le scénario du tri du lundi matin (corbeille du
+  que `tomorrow` un vendredi, accepté en attendant, mais c'est le scénario du tri du lundi matin (`today - 1` du
   vendredi et du week-end). **À trancher** avec la gestion des jours de week-end.
   Nuance (cas d'usage Notion « Use case », relus le 15/12/2026) : le lundi matin, on planifie surtout la semaine,
-  avec le filtre `this_week`, où la corbeille est visible dans « Autres créneaux ». Le cas gênant se limite donc au
+  avec le filtre `this_week`, où `today - 1` est visible dans « Autres créneaux ». Le cas gênant se limite donc au
   filtre `today`.
 
 # todo

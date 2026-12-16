@@ -135,8 +135,7 @@ export function isSlotNested(slotExpr, otherSlotExpr, fusionWeekday = undefined)
 const parser = new Parser()
 
 /**
- * Expression d'une tâche déposée sur une case : la case est ajoutée aux créneaux de la tâche, y compris pour une tâche
- * de la corbeille (today - 1 est gardé, cf. docs/drag-and-drop-spec.md).
+ * Expression d'une tâche déposée sur une case : la case est ajoutée aux créneaux de la tâche.
  */
 export function slotExprAdd(origBranch, branchToAdd) {
     const branch = parser.parse(origBranch)

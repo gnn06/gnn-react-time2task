@@ -835,7 +835,7 @@ describe('aperçu sans filtre (étape 3) : vue figée « filtre today, niveau jo
     });
 });
 
-describe('corbeille de la veille (today - 1), today stocké = mercredi', () => {
+describe('la veille (today - 1), today stocké = mercredi', () => {
     const wed = { currentWeekday: 'mercredi' };
     const task = (id, slotExpr) => ({ id, slotExpr });
     const others = (layout) => layout.others.tasks.map(t => t.id);
@@ -886,12 +886,12 @@ describe('corbeille de la veille (today - 1), today stocké = mercredi', () => {
         expect(rowsOf(layout).weekDays.filter(path => path?.includes('today - 1'))).toEqual([]);
     });
 
-    test('« Voir autour », filtre today, fusion : la corbeille est le voisin de gauche, même vide', () => {
+    test('« Voir autour », filtre today, fusion : today - 1 est le voisin de gauche, même vide', () => {
         const around = lineAround([`${W} today`], { levelMaxIncluded: null, families: ['weekDays', 'rollingDays'], shiftedSlots: [] }, 'mercredi', 'mercredi');
         expect(around).toMatchObject({ before: [`${W} today - 1`], after: [`${W} tomorrow`] });
     });
 
-    test('« Voir autour », filtre today, sans fusion : la corbeille est voisine si elle porte une tâche', () => {
+    test('« Voir autour », filtre today, sans fusion : today - 1 est voisin s\'il porte une tâche', () => {
         const normalized = normalizeTasks([task('a', 'today - 1')]);
         const around = lineAround([`${W} today`], { levelMaxIncluded: null, families: ['weekDays', 'rollingDays'], shiftedSlots: lineShiftedSlots(normalized) }, 'mercredi', null);
         expect(around.before).toEqual([`${W} today - 1`, `${W} mardi`]);

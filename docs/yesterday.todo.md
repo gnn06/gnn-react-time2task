@@ -1,11 +1,11 @@
-# Corbeille de la veille (`today - 1`, puis `yesterday`) — feuille de route
+# La veille (`today - 1`, puis `yesterday`) — feuille de route
 
 Issu de l'idéation du 15/12/2026 (branche `feat/yesterday`). La spec n'est pas encore écrite : elle sera rédigée
 dans les `docs/*-spec.md` à partir des décisions ci-dessous.
 
 ## Besoin
 
-Le matin, après un « Démarrer Jour », les tâches `today` de la veille passent dans une corbeille. On les voit
+Le matin, après un « Démarrer Jour », les tâches `today` de la veille passent en `today - 1`, un créneau comme un autre. On les voit
 comme telles et on les réaffecte ou on les supprime.
 
 ## Décisions de l'idéation
@@ -21,7 +21,7 @@ comme telles et on les réaffecte ou on les supprime.
 | Tri | `today - 1` < `today` < `tomorrow` |
 | Fusion today | `today - 1` équivaut au weekday de la veille (`today` = mercredi → `mardi`), à aucun si la veille tombe le week-end |
 | Vues | Alignées sur `tomorrow` : vue ligne, case seulement si non vide (comme `tomorrow + n`), case affichée même vide sous fusion ; arbre, colonne de débordement le week-end ; liste, case `rollingDays` |
-| Lundi | Accepté en l'état : avec le filtre `today`, la corbeille n'est pas visible dans la vue ligne (cf. `docs/line-view.todo.md`, Week-end) |
+| Lundi | Accepté en l'état : avec le filtre `today`, `today - 1` n'est pas visible dans la vue ligne (cf. `docs/line-view.todo.md`, Week-end) |
 | Sélecteur de créneau | `today - 1` n'est pas proposé ; on le voit avec la vue ligne et « Voir autour » |
 | Cible | `yesterday` = alias de `today - 1`, comme `tomorrow` = `today + 1` |
 
@@ -31,16 +31,17 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-4. **Glisser-déposer depuis la corbeille** (ajouté après relecture des cas d'usage Notion « Use case » : « le
+4. **Glisser-déposer d'une tâche `today - 1`** (ajouté après relecture des cas d'usage Notion « Use case » : « le
    matin, je retire les tâches de la veille », « je peux réaffecter à `this_week` ») : déposer une tâche `today - 1`
    sur une case **ajoute** le créneau de la case, comme pour toute tâche ; `today - 1` est gardé (décision du
    16/12/2026, qui remplace « la case remplace `today - 1` » : une seule règle de dépôt). À vérifier : le décalage d'un
    jour au sein de sa famille (`mardi` déposé sur `today` → `lundi`) ne doit ni garder le `- 1` ni produire `today - 2`.
-   *Visible* : une tâche de la corbeille déposée sur `today`, `tomorrow`, un weekday ou `this_week` y reçoit ce
+   *Visible* : une tâche `today - 1` déposée sur `today`, `tomorrow`, un weekday ou `this_week` y reçoit ce
    créneau.
-   **Sélecteur de créneau ouvert sur une tâche de la corbeille** (ajout après relecture de « Liste
-   Fonctionnalités ») : le sélecteur ne propose pas `today - 1` ; la sélection apparaît vide et tout choix remplace
-   `today - 1`. **À trancher** depuis que le dépôt ajoute : garder ce remplacement ou proposer `today - 1`.
+   **Sélecteur de créneau ouvert sur une tâche `today - 1`** (ajout après relecture de « Liste
+   Fonctionnalités ») : le sélecteur ne propose pas `today - 1` à une tâche qui ne le porte pas ; sur une tâche qui
+   le porte, la case `today - 1` est affichée cochée, comme tout créneau sélectionné, et se décoche (décision du
+   16/12/2026 : `today - 1` est un créneau comme un autre, pas une corbeille).
 5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
    faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
    Cible fonctionnelle atteinte.
@@ -52,9 +53,9 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 
 - **`this_week - 1`** (plancher du roulement semaine). Points ouverts : une tâche `this_week mardi` deviendrait
   `this_week - 1 mardi` (garder ou retirer le jour ?) ; une tâche `this_month this_week today - 1` ne doit pas
-  devenir `this_week - 1 today - 1` (la corbeille jour reste attachée à la semaine courante ?).
-- **Jours de week-end**, dont la corbeille du lundi (`docs/line-view.todo.md`, Week-end).
-- **Peut-être** une règle propre aux heures de la corbeille (`today - 1 aprem` → `today - 1`), écartée pour
+  devenir `this_week - 1 today - 1` (`today - 1` reste attaché à la semaine courante ?).
+- **Jours de week-end**, dont `today - 1` le lundi (`docs/line-view.todo.md`, Week-end).
+- **Peut-être** une règle propre aux heures de `today - 1` (`today - 1 aprem` → `today - 1`), écartée pour
   l'instant.
 
 # Historique
