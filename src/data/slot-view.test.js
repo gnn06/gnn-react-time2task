@@ -1654,14 +1654,14 @@ describe('slotViewPicker — injecte les ancres relatifPresent sous this_week', 
 describe('daySlotIdsHiddenByFusion — cases retirées par la fusion today (étapes 3-4)', () => {
     const WED = 'mercredi';
     test('rollingDays conservée : retire les weekdays équivalents', () => {
-        expect(daySlotIdsHiddenByFusion(WED, 'rollingDays')).toEqual(['mercredi', 'jeudi']);
+        expect(daySlotIdsHiddenByFusion(WED, 'rollingDays')).toEqual(['mardi', 'mercredi', 'jeudi']);
     });
     test('weekDays conservée : retire les jours roulants équivalents', () => {
-        expect(daySlotIdsHiddenByFusion(WED, 'weekDays')).toEqual(['today', 'tomorrow']);
+        expect(daySlotIdsHiddenByFusion(WED, 'weekDays')).toEqual(['today - 1', 'today', 'tomorrow']);
     });
     test('vendredi (table partielle) : seul le jour couvert est retiré', () => {
-        expect(daySlotIdsHiddenByFusion('vendredi', 'rollingDays')).toEqual(['vendredi']);
-        expect(daySlotIdsHiddenByFusion('vendredi', 'weekDays')).toEqual(['today']);
+        expect(daySlotIdsHiddenByFusion('vendredi', 'rollingDays')).toEqual(['jeudi', 'vendredi']);
+        expect(daySlotIdsHiddenByFusion('vendredi', 'weekDays')).toEqual(['today - 1', 'today']);
     });
     test('table vide ou absente : rien n\'est retiré', () => {
         expect(daySlotIdsHiddenByFusion({}, 'rollingDays')).toEqual([]);
@@ -1729,5 +1729,27 @@ describe('choix des familles (menu Familles à choix unique, vue ligne)', () => 
     test('familles absentes ou vides (conf ancienne) : les deux familles, comme par défaut', () => {
         expect(lineFamilyChoice(undefined)).toBe('all');
         expect(lineFamilyChoice([])).toBe('all');
+    });
+});
+
+describe('fusion today : la veille (today - 1)', () => {
+    const EQ = 'mercredi';
+    test('titre des cases fusionnées : today - 1/mardi (liste, vue ligne, arbre)', () => {
+        expect(fusedDayLabel({ id: 'today - 1', path: 'today - 1' }, EQ)).toBe('today - 1/mardi');
+        expect(fusedDayLabel({ id: 'today - 1', path: 'this_month this_week today - 1' }, EQ)).toBe('today - 1/mardi');
+        expect(fusedDayLabel({ id: 'mardi', path: 'this_month this_week mardi' }, EQ)).toBe('today - 1/mardi');
+    });
+    test('lundi : la veille tombe un dimanche, mardi n\'est pas fusionné', () => {
+        expect(fusedDayLabel({ id: 'mardi', path: 'this_month this_week mardi' }, 'lundi')).toBe('tomorrow/mardi');
+        expect(fusedDayLabel({ id: 'today - 1', path: 'today - 1' }, 'lundi')).toBeNull();
+    });
+    test('cases retirées : la veille et son weekday', () => {
+        expect(daySlotIdsHiddenByFusion(EQ, 'rollingDays')).toEqual(['mardi', 'mercredi', 'jeudi']);
+        expect(daySlotIdsHiddenByFusion(EQ, 'weekDays')).toEqual(['today - 1', 'today', 'tomorrow']);
+    });
+    test('le sélecteur de filtre ne propose pas today - 1 : mardi reste mardi sous fusion', () => {
+        const thisWeek = slotViewPicker(DEFAULT_CONF, EQ).flatMap(m => m.inner ?? []).find(w => w.path === 'this_month this_week');
+        expect(thisWeek.inner.map(d => d.id)).not.toContain('today - 1');
+        expect(thisWeek.inner.map(d => d.id)).toContain('mardi');
     });
 });

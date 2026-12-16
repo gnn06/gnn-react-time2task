@@ -82,11 +82,23 @@ describe('filtre', () => {
         expect(isSlotEqualOrInclude('today - 1 aprem', 'today - 1')).toBe(true)
     })
 
-    test('sous fusion (today = mercredi), today - 1 n\'est encore rapproché ni de today ni d\'un weekday (étape 3)', () => {
+    test('fusion (today = mercredi) : today - 1 équivaut à mardi, filtre dans les deux sens', () => {
         expect(isSlotEqualOrInclude('today - 1', 'today', false, 'mercredi')).toBe(false)
+        expect(isSlotEqualOrInclude('today - 1', 'mardi', false, 'mercredi')).toBe(true)
+        expect(isSlotEqualOrInclude('this_week mardi', 'today - 1', false, 'mercredi')).toBe(true)
+        expect(isSlotEqualOrInclude('today - 1 aprem', 'mardi', false, 'mercredi')).toBe(true)
         expect(isSlotEqualOrInclude('today - 1', 'mercredi', false, 'mercredi')).toBe(false)
-        expect(branchApplyDayEquivalence(branchComplete(parse('today - 1')), 'mercredi'))
+    })
+
+    test('fusion : today - 1 remplacé par le weekday de la veille, décalage consommé', () => {
+        expect(branchToExpr(branchApplyDayEquivalence(branchComplete(parse('today - 1 aprem')), 'mercredi')))
+            .toBe('this_month this_week mardi aprem')
+    })
+
+    test('fusion un lundi : la veille tombe un dimanche, today - 1 reste tel quel', () => {
+        expect(branchApplyDayEquivalence(branchComplete(parse('today - 1')), 'lundi'))
             .toEqual(branchComplete(parse('today - 1')))
+        expect(isSlotEqualOrInclude('today - 1', 'lundi', false, 'lundi')).toBe(false)
     })
 })
 

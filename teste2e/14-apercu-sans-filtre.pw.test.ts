@@ -38,11 +38,11 @@ test.describe('Vue ligne — aperçu sans filtre créneau', () => {
         const preview = page.getByTestId('line-preview');
         await expect(preview.getByTestId('around-crumb-this_month')).toBeVisible();
         await expect(preview.getByTestId(`around-crumb-${W}`)).toBeVisible();
-        await expect(preview.getByTestId(`around-crumb-${W} mardi`)).toBeVisible();
+        await expect(preview.getByTestId(`around-crumb-${W} today - 1`)).toContainText('today - 1/mardi');
         await expect(preview.getByTestId(`around-crumb-${W} today`)).toContainText('today/mercredi');
         await expect(preview.getByTestId(`around-crumb-${W} tomorrow`)).toContainText('tomorrow/jeudi');
         // Dépliés : la case de chaque parent et frère est affichée.
-        await expect(preview.locator(`[data-slot-path="${W} mardi"]`)).toBeVisible();
+        await expect(preview.locator(`[data-slot-path="${W} today - 1"]`)).toBeVisible();
         await expect(preview.locator(`[data-slot-path="${W}"]`)).toBeVisible();
         // Sans tâche, même celles qui passent le filtre.
         await expect(preview.getByText(tMardi)).toHaveCount(0);

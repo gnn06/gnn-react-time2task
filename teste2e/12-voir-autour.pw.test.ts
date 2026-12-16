@@ -6,7 +6,7 @@ import { waitForApiIdle, waitForAppReady } from './helpers/api';
 
 // Vue ligne, « Voir autour » (docs/line-view-spec.md) : parents et frères voisins du créneau filtré, repliés par
 // défaut (puce + compteur), dépliés au niveau direct. Today stocké = mercredi, fusion today active : filtre today,
-// voisins mardi et tomorrow/jeudi. Filtre et conf de vue posés en base avant la navigation.
+// voisins today - 1/mardi (la veille) et tomorrow/jeudi. Filtre et conf de vue posés en base avant la navigation.
 // Hypothèse (comme 10-sections-jour) : le compte E2E ne porte pas de tâche non-E2E sur la semaine courante ; les
 // compteurs sont lus avant et après une action plutôt que comparés à une valeur absolue.
 
@@ -53,7 +53,7 @@ test.describe('Vue ligne — Voir autour', () => {
 
         // Puces : parents, voisins ; créneau filtré « today/mercredi » sans compteur.
         await expect(page.getByTestId(`around-crumb-${W}`)).toBeVisible();
-        await expect(page.getByTestId(`around-crumb-${W} mardi`)).toBeVisible();
+        await expect(page.getByTestId(`around-crumb-${W} today - 1`)).toContainText('today - 1/mardi');
         await expect(page.getByTestId(`around-crumb-${W} tomorrow`)).toContainText('tomorrow/jeudi');
         await expect(page.getByTestId(`around-crumb-${W} today`)).toContainText('today/mercredi');
         await expect(page.getByTestId(`around-count-${W} today`)).toHaveCount(0);
@@ -61,11 +61,11 @@ test.describe('Vue ligne — Voir autour', () => {
         // Repliés : leurs tâches ne sont pas affichées ; la tâche du créneau filtré l'est.
         const slots = page.getByTestId('around-filtered');
         await expect(slots.getByText(tToday)).toBeVisible();
-        await expect(page.locator(`[data-slot-path="${W} mardi"]`)).toHaveCount(0);
+        await expect(page.locator(`[data-slot-path="${W} today - 1"]`)).toHaveCount(0);
 
-        // Déplier mardi : une case jour, qui reçoit la tâche de son après-midi.
-        await page.getByLabel(`expand-${W} mardi`, { exact: true }).click();
-        await expect(page.locator(`[data-slot-path="${W} mardi"]`).getByText(tMardi)).toBeVisible();
+        // Déplier la veille (today - 1/mardi) : une case jour, qui reçoit la tâche de mardi après-midi.
+        await page.getByLabel(`expand-${W} today - 1`, { exact: true }).click();
+        await expect(page.locator(`[data-slot-path="${W} today - 1"]`).getByText(tMardi)).toBeVisible();
 
         // Déplier this_week : sa case, avec la tâche posée dessus.
         await page.getByLabel(`expand-${W}`, { exact: true }).click();

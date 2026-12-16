@@ -70,11 +70,11 @@ describe('SlotViewLine', () => {
         expect(paths()).toEqual(['this_month this_week today', 'this_month this_week tomorrow']);
     });
 
-    test('fusion today : today, tomorrow et tomorrow + 1 remplacent leur weekday sur la ligne weekDays, pas de ligne rollingDays', () => {
+    test('fusion today : today - 1, today, tomorrow et tomorrow + 1 remplacent leur weekday sur la ligne weekDays, pas de ligne rollingDays', () => {
         render(<SlotViewLine tasks={[]} filterSlots={['this_month this_week']} conf={{ levelMaxIncluded: 3, families: ['weekDays', 'rollingDays'] }}
             snapDates={SNAP_WED} fusionWeekday={'mercredi'} />);
         expect(screen.queryByTestId(/^line-rollingDays-/)).not.toBeInTheDocument();
-        expect(paths()).toEqual(['this_month this_week lundi', 'this_month this_week mardi', 'this_month this_week today',
+        expect(paths()).toEqual(['this_month this_week lundi', 'this_month this_week today - 1', 'this_month this_week today',
             'this_month this_week tomorrow', 'this_month this_week tomorrow + 1']);
     });
 
@@ -169,7 +169,7 @@ describe('SlotViewLine', () => {
         expect(screen.queryByText(/Aperçu : aucun filtre créneau/)).not.toBeInTheDocument();
         expect(screen.getByTestId('others-count')).toHaveTextContent('0');
         // Parents et frères dépliés, puis la case today fusionnée ; aucune tâche, même si des tâches passent le filtre.
-        expect(paths()).toEqual(['this_month', 'this_month this_week', 'this_month this_week mardi',
+        expect(paths()).toEqual(['this_month', 'this_month this_week', 'this_month this_week today - 1',
             'this_month this_week today', 'this_month this_week tomorrow']);
         expect(screen.getAllByTestId('slot').map(el => el.getAttribute('data-tasks'))).toEqual(['', '', '', '', '']);
         expect(screen.getAllByTestId('slot').every(el => el.getAttribute('data-readonly') === 'true')).toBe(true);

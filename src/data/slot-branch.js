@@ -246,7 +246,7 @@ export function branchGetRelatifParentDayId(branch) {
 }
 
 /**
- * Fusion today : remplace chaque jour glissant (today, tomorrow, today + n, tomorrow + n) par le weekday où il tombe,
+ * Fusion today : remplace chaque jour glissant (today, tomorrow, today + n, tomorrow + n, today - 1) par le weekday où il tombe,
  * pour comparer les créneaux sur le jour réel. Le décalage d'une tête décalée est consommé par le remplacement (le
  * weekday n'en porte pas). Un jour glissant sans weekday (week-end) reste tel quel.
  * @param fusionWeekday weekday de today (cf. getFusionWeekday) ; null = pas de fusion, branche inchangée
@@ -260,12 +260,10 @@ export function branchApplyDayEquivalence(branch, fusionWeekday) {
     const applyItem = (item) => typeof item === 'object' ? branchApplyDayEquivalence(item, fusionWeekday) : (fuse(item) || item)
 
     const [head, ...rest] = branch.value
-    // Choix temporaire (docs/yesterday.todo.md, étape 3 à venir) : une tête à décalage négatif (today - 1) n'est
-    // pas encore rapprochée d'un weekday ; elle est laissée telle quelle pour ne pas être lue comme today.
-    if (branch.shift < 0) return { ...branch, value: [head, ...rest.map(applyItem)] }
-    if (branch.shift > 0) {
-        // tête décalée (today + 2, tomorrow + 1…) : weekday du jour décalé, décalage consommé
-        const headWeekday = typeof head === 'string' && fuse(head) && rollingDayWeekday(`${head} + ${branch.shift}`, fusionWeekday)
+    if (branch.shift) {
+        // tête décalée (today + 2, tomorrow + 1, today - 1…) : weekday du jour décalé, décalage consommé
+        const headWeekday = typeof head === 'string' && ROLLING_DAY_IDS.includes(head)
+            && rollingDayWeekday(`${head} ${formatShift(branch.shift)}`, fusionWeekday)
         if (!headWeekday) return { ...branch, value: [head, ...rest.map(applyItem)] }
         const { shift, ...withoutShift } = branch
         return { ...withoutShift, value: [headWeekday, ...rest.map(applyItem)] }

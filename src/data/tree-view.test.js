@@ -41,9 +41,8 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
     });
 
     test('fusion today : les jours roulants couverts par la table n\'ont pas de case', () => {
-        // today - 1 n'est pas encore fusionnée (étape 3 à venir)
-        expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['today - 1', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
-        expect(ids(node(buildTreeGrid(CONF, 'vendredi'), 'this_month this_week'))[1]).toBe('tomorrow');
+        expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(node(buildTreeGrid(CONF, 'vendredi'), 'this_month this_week'))[0]).toBe('tomorrow');
     });
 
     test('table de fusion vide (week-end, fusion désactivée) : grille identique à sans table', () => {
@@ -284,9 +283,10 @@ describe('corbeille de la veille (today - 1) dans la vue tree', () => {
         expect(rows(l)).toContain('rollingDays: - | - | - | - | - | today - 1');
     });
 
-    test('fusion today (étape 3 à venir) : today - 1 garde sa case, mardi la sienne', () => {
-        const r = rows(layout([t('a', 'today - 1'), t('b', 'this_week mardi')], { fusionWeekday: EQ_WED }));
-        expect(r).toContain('rollingDays: - | today - 1 | - | - | -');
-        expect(r.find(x => x.startsWith('weekDays: ') && x.includes('mardi'))).toContain('this_month this_week mardi');
+    test('fusion today : today - 1 n\'a pas de case, ses tâches vont dans mardi (l\'arbre conserve weekDays)', () => {
+        const l = layout([t('a', 'today - 1'), t('b', 'this_week mardi')], { fusionWeekday: EQ_WED });
+        expect(rows(l).filter(x => x.startsWith('rolling'))).toEqual([]);
+        const { tasksByPath } = placeTasks(buildTreeGrid(CONF, EQ_WED), normalizeTasks([t('a', 'today - 1'), t('b', 'this_week mardi')], { fusionWeekday: EQ_WED }), EQ_WED);
+        expect(tasksByPath.get('this_month this_week mardi').map(x => x.id)).toEqual(['a', 'b']);
     });
 });

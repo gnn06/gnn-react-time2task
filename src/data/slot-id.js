@@ -99,8 +99,8 @@ export function rollingDayWeekday(rollingId, todayWeekday) {
 }
 
 /**
- * Inverse de rollingDayWeekday : jour glissant (forme unique today, tomorrow, tomorrow + n) qui tombe un weekday.
- * null si le weekday est avant today, ou sans jour courant connu (today le week-end compris).
+ * Inverse de rollingDayWeekday : jour glissant (forme unique today - 1, today, tomorrow, tomorrow + n) qui tombe un
+ * weekday. null si le weekday est avant la veille, ou sans jour courant connu (today le week-end compris).
  * @param {string} weekday lundi..vendredi
  * @param {string | null} todayWeekday weekday de today
  * @returns {string | null}
@@ -108,9 +108,9 @@ export function rollingDayWeekday(rollingId, todayWeekday) {
 export function rollingDayAt(weekday, todayWeekday) {
     const todayIdx = SLOTIDS_BY_LEVEL['3'].indexOf(todayWeekday);
     const idx = SLOTIDS_BY_LEVEL['3'].indexOf(weekday);
-    if (todayIdx === -1 || idx === -1 || idx < todayIdx) return null;
+    if (todayIdx === -1 || idx === -1 || idx < todayIdx - 1) return null;
     const offset = idx - todayIdx;
-    return offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `tomorrow + ${offset - 1}`;
+    return offset === -1 ? 'today - 1' : offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `tomorrow + ${offset - 1}`;
 }
 
 /** Séquence de navigation d'un id selon sa famille (fallback legacy pour génériques/inconnus). */

@@ -301,7 +301,7 @@ export function weekdayTense(weekdayId: string, currentWeekday: string | null): 
 
 
 /** Jours glissants fusionnés et leur weekday : [jour glissant, weekday], pour ceux qui tombent lundi..vendredi. */
-/** Jours glissants de la semaine sous fusion : de today à vendredi (today, tomorrow, tomorrow + n). */
+/** Jours glissants de la semaine sous fusion : de la veille à vendredi (today - 1, today, tomorrow, tomorrow + n). */
 export function weekRollingDays(fusionWeekday: string | null | undefined): string[] {
     if (!fusionWeekday) return [];
     return SLOTIDS_BY_LEVEL['3'].map(weekday => rollingDayAt(weekday, fusionWeekday)).filter((id): id is string => id !== null);
@@ -310,9 +310,6 @@ export function weekRollingDays(fusionWeekday: string | null | undefined): strin
 function fusedRollingDays(fusionWeekday: string | null | undefined, rollingIds: string[]): [string, string][] {
     if (!fusionWeekday) return [];
     return rollingIds
-        // Choix temporaire (docs/yesterday.todo.md, étape 3 à venir) : la veille (today - 1) n'est pas encore fusionnée
-        // avec son weekday, comme dans branchApplyDayEquivalence ; chacun garde sa case.
-        .filter(id => !id.includes(' - '))
         .map(id => [id, rollingDayWeekday(id, fusionWeekday)] as [string, string | null])
         .filter((pair): pair is [string, string] => pair[1] !== null);
 }
@@ -321,10 +318,10 @@ function fusedRollingDays(fusionWeekday: string | null | undefined, rollingIds: 
  * Ids des cases jour à retirer quand la fusion today est effective : la famille non conservée perd les jours
  * fusionnés (weekdays équivalents si rollingDays est conservée, jours glissants si weekDays l'est). Pas de fusion
  * (null : désactivée, week-end, dates incohérentes) : rien.
- * @param rollingIds jours glissants qui ont une case dans la vue (today, tomorrow par défaut)
+ * @param rollingIds jours glissants qui ont une case dans la vue (today - 1, today, tomorrow par défaut)
  */
 export function daySlotIdsHiddenByFusion(fusionWeekday: string | null | undefined, keptFamily: 'rollingDays' | 'weekDays',
-        rollingIds: string[] = ['today', 'tomorrow']): string[] {
+        rollingIds: string[] = rollingDaySlots().map(day => day.id)): string[] {
     return fusedRollingDays(fusionWeekday, rollingIds).map(([rolling, weekday]) => keptFamily === 'rollingDays' ? weekday : rolling);
 }
 

@@ -69,19 +69,19 @@ test.describe('Sections jour rollingDays / weekDays', () => {
 
     test('liste, weekDays — seuls les jours Past/Future porteurs de tâche s\'affichent', async ({ page }) => {
         await ouvrirApp(page, 'mercredi');
-        const tMardi    = uniqueTitle('wd-mardi');
+        const tLundi    = uniqueTitle('wd-lundi');
         const tVendredi = uniqueTitle('wd-vendredi');
-        await creerTache(page, tMardi);
-        await affecterCreneau(page, tMardi, WD('mardi'));
+        await creerTache(page, tLundi);
+        await affecterCreneau(page, tLundi, WD('lundi'));
         await creerTache(page, tVendredi);
         await affecterCreneau(page, tVendredi, WD('vendredi'));
         await ouvrirVue(page, 'List');
 
-        // mardi en Past, vendredi en Future
-        await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tMardi);
+        // lundi en Past, vendredi en Future
+        await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD('lundi')}"]`)).toContainText(tLundi);
         await expect(page.getByTestId('lcell-weekdays-jour-future').locator(`[data-slot-path="${WD('vendredi')}"]`)).toContainText(tVendredi);
-        // lundi (Past) vide → masqué ; jeudi (Future) fusionné avec tomorrow → absent
-        await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD('lundi')}"]`)).toHaveCount(0);
+        // mardi (Past) fusionné avec la veille today - 1 → absent ; jeudi (Future) fusionné avec tomorrow → absent
+        await expect(page.getByTestId('lcell-weekdays-jour-past').locator(`[data-slot-path="${WD('mardi')}"]`)).toHaveCount(0);
         await expect(page.getByTestId('lcell-weekdays-jour-future').locator(`[data-slot-path="${WD('jeudi')}"]`)).toHaveCount(0);
     });
 
@@ -178,26 +178,27 @@ test.describe('Sections jour rollingDays / weekDays', () => {
     for (const vue of ['List', 'Tree'] as const) {
         test(`${vue.toLowerCase()}, vérité unique — le filtre statut masque la tâche dans la vue`, async ({ page }) => {
             await ouvrirApp(page, 'mercredi');
-            const tMardi = uniqueTitle('vu-mardi'); // passera "en cours"
-            // vendredi et non jeudi : avec la fusion today (today = mercredi), jeudi rejoint tomorrow en liste
+            // lundi et non mardi, vendredi et non jeudi : avec la fusion today (today = mercredi), mardi rejoint la veille
+            // (today - 1) et jeudi rejoint tomorrow en liste
+            const tLundi = uniqueTitle('vu-lundi'); // passera "en cours"
             const tVendredi = uniqueTitle('vu-vendredi'); // reste "A faire"
-            await creerTache(page, tMardi);
-            await affecterCreneau(page, tMardi, WD('mardi'));
-            await setInlineStatus(page, tMardi, 'en cours');
+            await creerTache(page, tLundi);
+            await affecterCreneau(page, tLundi, WD('lundi'));
+            await setInlineStatus(page, tLundi, 'en cours');
             await creerTache(page, tVendredi);
             await affecterCreneau(page, tVendredi, WD('vendredi'));
             await ouvrirVue(page, vue);
 
             // Avant filtre : les deux tâches sont visibles dans la vue
-            await expect(page.locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tMardi);
+            await expect(page.locator(`[data-slot-path="${WD('lundi')}"]`)).toContainText(tLundi);
             await expect(page.locator(`[data-slot-path="${WD('vendredi')}"]`)).toContainText(tVendredi);
 
             await filtrerParStatut(page, 'en cours');
 
-            // Après filtre : mardi reste (vue + liste des tâches), vendredi disparaît des deux
-            await expect(page.locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tMardi);
+            // Après filtre : lundi reste (vue + liste des tâches), vendredi disparaît des deux
+            await expect(page.locator(`[data-slot-path="${WD('lundi')}"]`)).toContainText(tLundi);
             await expect(page.getByText(tVendredi)).toHaveCount(0);
-            expect(await getTaskRowIndex(page, tMardi)).toBeGreaterThanOrEqual(0);
+            expect(await getTaskRowIndex(page, tLundi)).toBeGreaterThanOrEqual(0);
             expect(await getTaskRowIndex(page, tVendredi)).toBe(-1);
         });
     }
@@ -400,19 +401,20 @@ test.describe('Sections jour rollingDays / weekDays', () => {
     for (const vue of ['List', 'Tree'] as const) {
         test(`${vue.toLowerCase()}, bubbling — réduire le niveau max fait remonter la tâche`, async ({ page }) => {
             await ouvrirApp(page, 'mercredi');
-            const tache = uniqueTitle('bubble-mardi');
+            // lundi et non mardi : avec la fusion today (today = mercredi), mardi rejoint la veille (today - 1) en liste
+            const tache = uniqueTitle('bubble-lundi');
             await creerTache(page, tache);
-            await affecterCreneau(page, tache, WD('mardi'));
+            await affecterCreneau(page, tache, WD('lundi'));
             await ouvrirVue(page, vue);
 
-            // Niveau jour : la tâche est dans la cellule mardi, pas encore sous this_week
-            await expect(page.locator(`[data-slot-path="${WD('mardi')}"]`)).toContainText(tache);
+            // Niveau jour : la tâche est dans la cellule lundi, pas encore sous this_week
+            await expect(page.locator(`[data-slot-path="${WD('lundi')}"]`)).toContainText(tache);
             await expect(page.locator('[data-slot-path="this_month this_week"]')).not.toContainText(tache);
 
             // Niveau semaine : la ligne jour disparaît, la tâche remonte sous this_week (reste visible)
             await setNiveauMax(page, 'Week');
 
-            await expect(page.locator(`[data-slot-path="${WD('mardi')}"]`)).toHaveCount(0);
+            await expect(page.locator(`[data-slot-path="${WD('lundi')}"]`)).toHaveCount(0);
             await expect(page.locator('[data-slot-path="this_month this_week"]')).toContainText(tache);
         });
     }

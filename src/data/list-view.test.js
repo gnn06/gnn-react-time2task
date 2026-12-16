@@ -62,7 +62,7 @@ describe('buildListGrid — étape B de la vue list : cases sans tâches', () =>
 
     test('fusion today : les weekdays équivalents n\'ont pas de case (la vue list conserve rollingDays)', () => {
         const thisWeek = node(buildListGrid(CONF, 'mercredi', EQ_WED), 'this_month this_week');
-        expect(ids(thisWeek)).toEqual(['today - 1', 'today', 'tomorrow', 'lundi', 'mardi', 'vendredi']);
+        expect(ids(thisWeek)).toEqual(['today - 1', 'today', 'tomorrow', 'lundi', 'vendredi']);
     });
 
     test('week-end : tous les weekdays sont passés, aucun n\'a d\'heure', () => {
@@ -170,9 +170,9 @@ describe('corbeille de la veille (today - 1) dans la vue list', () => {
         expect(place([t('a', 'today - 1 aprem')]).tasksByPath.get('today - 1').map(x => x.id)).toEqual(['a']);
     });
 
-    test('fusion today (étape 3 à venir) : today - 1 en Past, mardi garde sa case', () => {
-        const r = rows(layout([t('a', 'today - 1'), t('b', 'this_week mardi')], EQ_WED));
-        expect(r).toContain('rolling-jour: today - 1 | today | tomorrow');
-        expect(r.find(x => x.startsWith('weekdays-jour'))).toContain('this_month this_week mardi');
+    test('fusion today : mardi n\'a pas de case, ses tâches vont dans today - 1 (la liste conserve rollingDays)', () => {
+        const tasks = [t('a', 'today - 1'), t('b', 'this_week mardi')];
+        expect(rows(layout(tasks, EQ_WED))).toContain('rolling-jour: today - 1 | today | tomorrow');
+        expect(place(tasks, EQ_WED).tasksByPath.get('today - 1').map(x => x.id)).toEqual(['a', 'b']);
     });
 });

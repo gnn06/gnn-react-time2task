@@ -31,9 +31,6 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-2. **Cases sans fusion** : case `today - 1` alignée sur `tomorrow` (vue ligne : si non vide, colonne de la veille ;
-   arbre : débordement le week-end ; liste : case `rollingDays` ; heures `today - 1 · aprem`). *Visible* : la tâche
-   saisie apparaît dans sa case dans les trois vues.
 3. **Fusion et « Voir autour »** : équivalence avec le weekday de la veille (`rollingDayWeekday`, `rollingDayAt`),
    case `today - 1/mardi` même vide, filtre `mardi` ↔ `today - 1`, voisin de gauche dans « Voir autour ».
    *Visible* : filtre `today` + « Voir autour » montre la corbeille à gauche.
@@ -67,6 +64,10 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape 2, cases `today - 1` sans fusion (vue ligne : colonne de la veille si non vide ; arbre : colonne de la veille,
+  débordement le lundi ; liste : Past de la ligne rollingDays si non vide), validée le 16/12/2026, branche
+  `feat/yesterday`. Décision prise en cours : en liste, la veille ne s'affiche que si elle porte une tâche, comme les
+  weekdays passés.
 - Étape 1, lire et écrire `today - 1` (parser, expression, tri, filtre `this_week`, vraie date, prochain créneau vide),
   validée le 16/12/2026, branche `feat/yesterday`. Décision prise en cours : pas de notion d'expression invalide, toute
   forme `± n` est lisible (`tomorrow - 1` → `today`) ; le plancher du roulement attend l'étape 5.
