@@ -36,6 +36,21 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
    libellés (`yesterday/mardi`). *Visible* : les cases et la table affichent `yesterday`.
 7. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
 
+## À faire, hors étapes
+
+- **Tests E2E à écrire** (avant l'étape 7 ; seuls les cas fusionnés `today - 1/mardi` sont couverts aujourd'hui, par
+  les fichiers 10, 12 et 14) :
+  - roulement « Démarrer Jour » : la fenêtre annonce `today` → `today - 1` (pas `today - 1`, ni `every 2 today`) et,
+    après confirmation, les tâches sont dans leur case `today - 1` (aucun E2E du roulement aujourd'hui : seul le
+    bouton est vérifié, fichier 02) ;
+  - cases `today - 1` sans fusion : vue ligne (colonne de la veille), arbre (colonne de la veille), liste (Past) ;
+  - dépôt d'une tâche `today - 1` sur une case : la case s'ajoute, `today - 1` est gardé ;
+  - sélecteur ouvert sur une tâche `today - 1` : case cochée à gauche de `today`, flèche avant → `today`.
+- **Bug trouvé le 16/12/2026, antérieur à l'évolution** (à traiter sur une branche `fix/…`) : déposer sur une case une
+  tâche dont les créneaux couvrent deux semaines (`mardi next_week`, `today next_week`) corrompt son expression
+  (`slotExprAdd` renvoie ` + function shift() { [native code] }`). Piste : `branchToTree` met un tableau (multi) comme
+  `child`, et un `.shift` lu sur ce tableau est pris pour un décalage.
+
 ## Hors cible, pour plus tard
 
 - **`this_week - 1`** (plancher du roulement semaine). Points ouverts : une tâche `this_week mardi` deviendrait
