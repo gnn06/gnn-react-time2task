@@ -3,11 +3,11 @@ import { Parser } from './parser'
 import { branchToExpr, getBranchHash, branchComplete, branchApplyDayEquivalence } from './slot-branch'
 import { slotCompare, isSlotEqualOrInclude, slotPathComplete, slotExprAdd } from './slot-expr'
 import { exprToSelection, selectionToExpr, selectionToggle } from './slot-selection'
-import { treeToSelection } from './selection-tree'
+import { treeToSelection, selectionShift, selectionMove } from './selection-tree'
 import { branchToTree } from './tree'
 import { getDate } from './slot-date'
 import { IDizer } from '../utils/stringUtil'
-import { getSlotIdIndex } from './slot-id'
+import { getSlotIdIndex, getSlotIdNextPrev } from './slot-id'
 import { getTaskNextSlotLabel } from './task'
 
 // Décalage négatif (`today - 1`, la veille) : cf. docs/yesterday.todo.md.
@@ -181,5 +181,29 @@ describe('sélecteur de créneau ouvert sur une tâche today - 1 : today - 1 est
         expect(selectionToExpr(selection)).toBe('this_month this_week today - 1')
         expect(treeToSelection(branchToTree(branchComplete(parse('today - 1'), 1))).map(([key]) => key))
             .toEqual(['this_month this_week today - 1'])
+    })
+})
+
+describe('sélecteur : décaler ou glisser une case today - 1', () => {
+    test('getSlotIdNextPrev lit le décalage négatif', () => {
+        expect(getSlotIdNextPrev('today - 1', 1)).toBe('today')
+        expect(getSlotIdNextPrev('today - 1', 2)).toBe('tomorrow')
+        expect(getSlotIdNextPrev('today - 1', 3)).toBe('today + 2')  // = tomorrow + 1, comme getSlotIdNextPrev('today', 2)
+    })
+
+    test('flèche arrière sur today - 1 : reste today - 1, comme today reste today', () => {
+        expect(getSlotIdNextPrev('today - 1', -1)).toBe('today - 1')
+        expect(getSlotIdNextPrev('today', -1)).toBe('today')
+    })
+
+    test('flèche avant sur today - 1 → today', () => {
+        const selection = new Map([['this_month this_week today - 1', { selected: true }]])
+        expect([...selectionShift(selection, 'this_month this_week today - 1', 1).keys()]).toEqual(['this_month this_week today'])
+    })
+
+    test('glisser today - 1 sur today → today', () => {
+        const selection = new Map([['this_month this_week today - 1 aprem', { selected: true }]])
+        expect([...selectionMove(selection, 'this_month this_week today - 1', 'this_month this_week today').keys()])
+            .toEqual(['this_month this_week today aprem'])
     })
 })

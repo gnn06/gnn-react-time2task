@@ -252,9 +252,18 @@ export function isSlotIdGeneric(slotId) {
  * @param direction int 1, -1, n, -n
  */
 export function getSlotIdNextPrev(slotId, direction) {
-    const IdRegExp = slotId.match(/(\S+) ?\+? ?(\d*)/)
+    const IdRegExp = slotId.match(/(\S+)(?: ([+-]) (\d+))?/)
     const id = IdRegExp[1]
-    const shift = IdRegExp[2] !== '' ? parseInt(IdRegExp[2]) : undefined
+    const shift = IdRegExp[3] !== undefined ? (IdRegExp[2] === '-' ? -1 : 1) * parseInt(IdRegExp[3]) : undefined
+
+    // décalage négatif (today - 1) : en avant, il se consomme puis la navigation reprend depuis l'ancre ; en arrière,
+    // il ne recule pas, comme la première ancre (cf. plus bas : précédent de today = today)
+    if (shift < 0) {
+        if (direction <= 0) return slotId
+        const remaining = shift + direction
+        if (remaining < 0) return `${id} - ${-remaining}`
+        return remaining === 0 ? id : getSlotIdNextPrev(id, remaining)
+    }
 
     if (shift === undefined) {
         const slots = _navSeq(id)
