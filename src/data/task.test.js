@@ -546,8 +546,9 @@ describe('taskShiftFilter', () => {
             const expected = [ { slotExpr: 'today', oldSlotExpr: 'tomorrow' } ]
             expect(taskShiftFilter(given, 'day')).toEqual(expected)
         })
-        test('today → inchangé (plancher, non inclus)', () => {
-            expect(taskShiftFilter([ { slotExpr: 'today' } ], 'day')).toEqual([])
+        test('today → today - 1 (la veille) ; today - 1 inchangé (plancher, non inclus)', () => {
+            expect(taskShiftFilter([ { slotExpr: 'today' } ], 'day')).toEqual([ { slotExpr: 'today - 1', oldSlotExpr: 'today' } ])
+            expect(taskShiftFilter([ { slotExpr: 'today - 1' } ], 'day')).toEqual([])
         })
         test('weekday → inchangé', () => {
             expect(taskShiftFilter([ { slotExpr: 'this_week mardi' } ], 'day')).toEqual([])
@@ -572,8 +573,9 @@ describe('taskShiftFilter', () => {
             expect(taskShiftFilter(given, 'day')).toEqual(expected)
         })
 
-        test('today + every 1 this_week jeudi → inchangé au niveau jour', () => {
-            expect(taskShiftFilter([ { slotExpr: 'today every 1 this_week jeudi' } ], 'day')).toEqual([])
+        test('today + every 1 this_week jeudi → today - 1, every conservé au niveau jour', () => {
+            expect(taskShiftFilter([ { slotExpr: 'today every 1 this_week jeudi' } ], 'day'))
+                .toEqual([ { slotExpr: 'today - 1 every 1 this_week jeudi', oldSlotExpr: 'today every 1 this_week jeudi' } ])
         })
 
         test('today + every 1 next_week jeudi → this_week, every conservé au niveau semaine', () => {

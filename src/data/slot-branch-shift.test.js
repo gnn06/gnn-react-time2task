@@ -380,8 +380,10 @@ describe('branchShift — niveau jour (family-aware)', () => {
     test('tomorrow → today', () => {
         expect(branchShift('tomorrow', 'day')).toBe('today')
     })
-    test('today → today (plancher)', () => {
-        expect(branchShift('today', 'day')).toBe('today')
+    test('today → today - 1 (la veille) ; today - 1 → today - 1 (plancher)', () => {
+        expect(branchShift('today', 'day')).toEqual({ type: 'branch', value: ['today'], shift: -1 })
+        const yesterday = { type: 'branch', value: ['today'], shift: -1 }
+        expect(branchShift(yesterday, 'day')).toEqual(yesterday)
     })
     // Ancre avec répétition à la borne : redémarre sur sa propre famille (today),
     // ne doit jamais basculer vers le complement 'lundi' (getSlotIdFirstLevel(3)

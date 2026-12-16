@@ -8,7 +8,7 @@ import { branchToTree } from './tree'
 import { getDate } from './slot-date'
 import { IDizer } from '../utils/stringUtil'
 import { getSlotIdIndex, getSlotIdNextPrev } from './slot-id'
-import { getTaskNextSlotLabel } from './task'
+import { getTaskNextSlotLabel, taskShiftFilter } from './task'
 
 // Décalage négatif (`today - 1`, la veille) : cf. docs/yesterday.todo.md.
 
@@ -205,5 +205,44 @@ describe('sélecteur : décaler ou glisser une case today - 1', () => {
         const selection = new Map([['this_month this_week today - 1 aprem', { selected: true }]])
         expect([...selectionMove(selection, 'this_month this_week today - 1', 'this_month this_week today').keys()])
             .toEqual(['this_month this_week today aprem'])
+    })
+})
+
+describe('roulement « Démarrer Jour » : today → today - 1, plancher', () => {
+    const roll = (slotExpr, level = 'day', status = 'A faire') => {
+        const [shifted] = taskShiftFilter([{ id: 'a', slotExpr, status }], level)
+        return shifted ? shifted.slotExpr : slotExpr
+    }
+
+    test.each([
+        ['today', 'today - 1'],
+        ['today aprem', 'today - 1 aprem'],
+        ['this_week today', 'this_week today - 1'],
+        ['this_month this_week today aprem', 'this_month this_week today - 1 aprem'],
+        ['this_week today mardi', 'this_week today - 1 mardi'],
+        ['disable today', 'disable today - 1'],
+        ['tomorrow', 'today'],
+        ['tomorrow aprem', 'today aprem'],
+        ['tomorrow + 1', 'tomorrow'],
+    ])('%s → %s', (expr, expected) => {
+        expect(roll(expr)).toBe(expected)
+    })
+
+    test.each(['today - 1', 'today - 1 aprem', 'this_month this_week today - 1'])('plancher : %s reste tel quel', (expr) => {
+        expect(taskShiftFilter([{ id: 'a', slotExpr: expr }], 'day')).toEqual([])
+    })
+
+    test('répétitions : every 2 today ne passe jamais en today - 1', () => {
+        expect(roll('every 2 today')).not.toContain('- 1')
+        expect(roll('every 1 today')).not.toContain('- 1')
+        expect(roll('chaque today')).toBe('chaque today')
+    })
+
+    test('tâche faite : roule aussi', () => {
+        expect(roll('today', 'day', 'Fait')).toBe('today - 1')
+    })
+
+    test('roulement semaine : today inchangé', () => {
+        expect(roll('today', 'week')).toBe('today')
     })
 })

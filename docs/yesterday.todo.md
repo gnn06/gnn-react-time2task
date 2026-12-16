@@ -32,19 +32,6 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-4. **Glisser-déposer d'une tâche `today - 1`** (ajouté après relecture des cas d'usage Notion « Use case » : « le
-   matin, je retire les tâches de la veille », « je peux réaffecter à `this_week` ») : déposer une tâche `today - 1`
-   sur une case **ajoute** le créneau de la case, comme pour toute tâche ; `today - 1` est gardé (décision du
-   16/12/2026, qui remplace « la case remplace `today - 1` » : une seule règle de dépôt).
-   *Visible* : une tâche `today - 1` déposée sur `today`, `tomorrow`, un weekday ou `this_week` y reçoit ce
-   créneau.
-   **Sélecteur de créneau ouvert sur une tâche `today - 1`** (ajout après relecture de « Liste
-   Fonctionnalités ») : le sélecteur ne propose pas `today - 1` à une tâche qui ne le porte pas ; sur une tâche qui
-   le porte, la case `today - 1` est affichée cochée, à gauche de `today`, comme tout créneau sélectionné, et se
-   décoche (décision du 16/12/2026 : `today - 1` est un créneau comme un autre, pas une corbeille). Décaler dans le
-   sélecteur (flèche ou glisser-déposer, ex-point « À vérifier ») : vers l'avant, `today - 1` → `today` → `tomorrow` ;
-   vers l'arrière, `today - 1` ne bouge pas, comme `today` (jamais de `today - 2`). Écart gardé : une case
-   `tomorrow + 1` portée par la tâche reste en fin de semaine dans le sélecteur.
 5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
    faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
    Cible fonctionnelle atteinte.
@@ -66,6 +53,9 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape 4, glisser-déposer et sélecteur sur une tâche `today - 1` (dépôt : la case s'ajoute ; sélecteur : case
+  cochée à gauche de `today`, flèche avant → `today`), validée le 16/12/2026, branche `feat/yesterday`. Décisions prises
+  en cours : `today - 1` est un créneau comme un autre, pas une corbeille ; le dépôt ajoute au lieu de remplacer.
 - Étape 3, fusion today de la veille (`today - 1/mardi`, case même vide en vue ligne, voisin de gauche dans « Voir
   autour », filtre `mardi` ↔ `today - 1`), validée le 16/12/2026, branche `feat/yesterday`. E2E adaptés : en liste,
   `mardi` est fusionné avec la veille ; les tests qui s'en servaient comme jour passé ordinaire utilisent `lundi`.

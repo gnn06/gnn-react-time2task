@@ -382,6 +382,7 @@ export function formatShift(shift) {
 }
 
 export function _getBranchPreviousOrShift(branch) {
+    if (branch.shift < 0) return branch  // plancher : la veille (today - 1) ne recule plus
     if (branch.shift !== undefined) {
         const newShift = branch.shift === 0 ? (branch.repetition !== undefined ? branch.repetition - 1 : 0) : branch.shift - 1;
         return {...branch, shift: newShift }

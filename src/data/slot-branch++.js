@@ -128,12 +128,29 @@ export function branchCompare(branch1, branch2) {
 
 }
 
+/**
+ * Roulement d'un créneau (« Démarrer Jour », « Démarrer Semaine »…) : chaque ancre du niveau recule d'un cran
+ * (tomorrow → today, today + n → today + n - 1). Au niveau jour, today passe en today - 1 (la veille), qui ne recule
+ * plus (plancher) ; une répétition (every N today, chaque today) garde son comportement, jamais today - 1.
+ */
+/** Ancre qui passe en `- 1` au roulement de son niveau (la veille) ; this_week - 1 : plus tard. */
+const YESTERDAY_ANCHOR = 'today'
+
+/** Vrai si la tête de branche est today, sans décalage ni répétition : elle passe en today - 1 au roulement jour. */
+function _rollsToYesterday(branch) {
+    return getBranchFirstSlot(branch) === YESTERDAY_ANCHOR && branch.shift === undefined
+        && branch.repetition === undefined && !branch.flags?.includes('chaque')
+}
+
 export function branchShift (branch, levelToShift) {
     if (branch === undefined) return undefined
     if (typeof branch === 'string') {
         const sameLevel = getSlotIdLevel(branch) === getSlotIdLevel(levelToShift);
         const relatifPresentOnly = getSlotIdFamily(levelToShift) === 'generic'
             && getSlotIdFamily(branch) !== 'relatifPresent';
+        if (sameLevel && branch === YESTERDAY_ANCHOR) {
+            return { type: 'branch', value: [branch], shift: -1 }
+        }
         if (sameLevel && !relatifPresentOnly) {
             return getSlotIdPrevious(branch, branch.repetition)
         } else {
@@ -146,13 +163,22 @@ export function branchShift (branch, levelToShift) {
         const sameLevelBranch = getSlotIdLevel(headId) === getSlotIdLevel(levelToShift);
         const relatifPresentOnlyBranch = getSlotIdFamily(levelToShift) === 'generic'
             && getSlotIdFamily(headId) !== 'relatifPresent';
-        if (sameLevelBranch && !relatifPresentOnlyBranch) {
+        if (sameLevelBranch && _rollsToYesterday(branch)) {
+            head = { ...branch, shift: -1 }
+        } else if (sameLevelBranch && !relatifPresentOnlyBranch) {
             head = _getBranchPreviousOrShift(branch)
         } else {
             head = branch;
         }
         if (branch.value.length > 1) {
-            const tail = branch.value.slice(1).map(el => branchShift(el, levelToShift))
+            // today en queue (this_week today aprem) : regroupé avec ses sous-créneaux dans une branche imbriquée, qui
+            // porte le décalage (this_week today - 1 aprem), comme la lit le parser
+            const rest = branch.value.slice(1)
+            const todayIndex = rest.indexOf(YESTERDAY_ANCHOR)
+            const regrouped = todayIndex >= 0 && getSlotIdLevel(YESTERDAY_ANCHOR) === getSlotIdLevel(levelToShift)
+                ? [...rest.slice(0, todayIndex), { type: 'branch', value: rest.slice(todayIndex) }]
+                : rest
+            const tail = regrouped.map(el => branchShift(el, levelToShift))
             return {...head, value: head.value.slice(0,1).concat(tail)}
         } else {
             return head;
