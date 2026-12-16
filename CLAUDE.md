@@ -5,6 +5,7 @@
 - En début de session, lire les pages Notion « Use case », « Liste Fonctionnalités » et le backlog
 - Noter les décisions et la feuille de route dans `docs/<sujet>.todo.md`
 - Pas de commit ni de rédaction de spec tant que l'idéation n'est pas décidée comme aboutie
+- Dès que l'idéation est déclarée aboutie, et avant de coder : créer ou modifier les specs `docs/*-spec.md` à partir des décisions (la feuille de route `docs/<sujet>.todo.md` ne remplace pas la spec)
 - Le sens produit d'une notion se soumet toujours, même s'il paraît évident
 
 ## Principes de décision par défaut
@@ -79,4 +80,4 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 - **Fichiers todo** (`docs/*.todo.md`) : un point terminé est retiré de la liste ; une trace équivalente (quoi, date, branche) est ajoutée à la section « Historique » du même fichier
 - **Docs** : ne les modifier que sur demande ou si une décision d'architecture change (les specs, elles, se mettent à jour à chaque évolution qui change une règle)
 - **Supabase** : clé `anon` uniquement ; jamais de `service_role` dans le dépôt ni dans un `.env.*` ; les E2E ciblent la base dev (`icxyfpyfuamawldilhih`), jamais la prod
-- **Spécifications** : source de vérité = les fichiers `docs/*-spec.md` du dépôt, versionnés avec le code (vue des slots : `docs/slot-view-spec.md` ; vue table : `docs/table-spec.md` ; drag and drop : `docs/drag-and-drop-spec.md` ; modèle des slots : `docs/slot-model-spec.md`). Pas de copie dans Notion (qui ne garde que le backlog) : les mettre à jour dans le dépôt, en fin d'évolution
+- **Spécifications** : source de vérité = les fichiers `docs/*-spec.md` du dépôt, versionnés avec le code (vue des slots : `docs/slot-view-spec.md` ; vue table : `docs/table-spec.md` ; drag and drop : `docs/drag-and-drop-spec.md` ; modèle des slots : `docs/slot-model-spec.md`). Pas de copie dans Notion (qui ne garde que le backlog) : les créer ou modifier dans le dépôt à la fin de l'idéation, puis les compléter en fin d'évolution des décisions prises pendant le développement
