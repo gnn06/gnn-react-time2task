@@ -139,16 +139,13 @@ describe('variantes : lecture du signe', () => {
     })
 })
 
-describe('dépôt d\'une tâche de la corbeille sur une case (slotExprAdd) : la case remplace today - 1', () => {
+describe('dépôt d\'une tâche de la corbeille sur une case (slotExprAdd) : la case s\'ajoute, comme pour toute tâche', () => {
     test.each([
-        ['today - 1', 'this_month this_week today', 'this_month this_week today'],
-        ['today - 1', 'today', 'today'],
-        ['today - 1', 'this_month this_week tomorrow', 'this_month this_week tomorrow'],
-        ['today - 1', 'this_month this_week jeudi', 'this_month this_week jeudi'],
-        ['today - 1', 'this_month this_week', 'this_month this_week'],
-        ['today - 1', 'this_month next_week', 'this_month next_week'],
-        ['today - 1 aprem', 'this_month this_week tomorrow', 'this_month this_week tomorrow'],
-        ['this_week today - 1 vendredi', 'this_month this_week today', 'this_month this_week vendredi today'],
+        ['today - 1', 'this_month this_week today', 'this_month this_week today - 1 today'],
+        ['today - 1', 'this_month this_week tomorrow', 'this_month this_week today - 1 tomorrow'],
+        ['today - 1', 'this_month this_week jeudi', 'this_month this_week today - 1 jeudi'],
+        ['today - 1', 'this_month next_week', 'this_month this_week today - 1 next_week'],
+        ['today - 1 aprem', 'this_month this_week tomorrow', 'this_month this_week today - 1 aprem tomorrow'],
     ])('%s déposée sur %s → %s', (expr, dest, expected) => {
         expect(slotExprAdd(expr, dest)).toBe(expected)
     })

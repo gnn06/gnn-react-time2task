@@ -3,7 +3,7 @@ import { branchComplete, isBranchRepeat1, isBranchRepeat2, isBranchSimple, isBra
 import { IDizer } from '../utils/stringUtil'
 import { branchCompare, branchRemoveContaining, isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++'
 import { SlotPath } from './slot-path'
-import { branchToTree, treeAdd, treeRemoveNegativeShift, treetoBranch } from './tree'
+import { branchToTree, treeAdd, treetoBranch } from './tree'
 
 /**
  * Chemin localisé d'un créneau simple : complété par ses parents (`today` → `this_month this_week today`,
@@ -135,13 +135,13 @@ export function isSlotNested(slotExpr, otherSlotExpr, fusionWeekday = undefined)
 const parser = new Parser()
 
 /**
- * Expression d'une tâche déposée sur une case : la case est ajoutée aux créneaux de la tâche. Les créneaux de la
- * corbeille (today - 1) sont d'abord retirés : la case les remplace (cf. treeRemoveNegativeShift).
+ * Expression d'une tâche déposée sur une case : la case est ajoutée aux créneaux de la tâche, y compris pour une tâche
+ * de la corbeille (today - 1 est gardé, cf. docs/drag-and-drop-spec.md).
  */
 export function slotExprAdd(origBranch, branchToAdd) {
     const branch = parser.parse(origBranch)
-    const tmpTree = branch !== undefined ? treeRemoveNegativeShift(branchToTree(branchComplete(branch))) : null
-    const tree =    tmpTree !== null ? {value:'', child: [tmpTree]} : {value:'',child:[]}
+    const tmpTree = branch !== undefined ? branchToTree(branchComplete(branch)) : {value:'',child:[]}
+    const tree =    branch !== undefined ? {value:'', child: [tmpTree]} : tmpTree
     const pathToAdd = new SlotPath(branchToAdd)
     treeAdd(tree, pathToAdd)
     const newBranch = treetoBranch(tree.child[0])

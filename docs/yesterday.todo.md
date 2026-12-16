@@ -33,13 +33,14 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 
 4. **Glisser-déposer depuis la corbeille** (ajouté après relecture des cas d'usage Notion « Use case » : « le
    matin, je retire les tâches de la veille », « je peux réaffecter à `this_week` ») : déposer une tâche `today - 1`
-   sur une case remplace `today - 1` par le créneau de la case, le reste de l'expression étant traité comme pour les
-   autres créneaux (`docs/drag-and-drop-spec.md`). À vérifier : le décalage d'un jour au sein de sa famille (`mardi`
-   déposé sur `today` → `lundi`) ne doit ni garder le `- 1` ni produire `today - 2`. *Visible* : une tâche de la
-   corbeille déposée sur `today`, `tomorrow`, un weekday ou `this_week` y passe.
+   sur une case **ajoute** le créneau de la case, comme pour toute tâche ; `today - 1` est gardé (décision du
+   16/12/2026, qui remplace « la case remplace `today - 1` » : une seule règle de dépôt). À vérifier : le décalage d'un
+   jour au sein de sa famille (`mardi` déposé sur `today` → `lundi`) ne doit ni garder le `- 1` ni produire `today - 2`.
+   *Visible* : une tâche de la corbeille déposée sur `today`, `tomorrow`, un weekday ou `this_week` y reçoit ce
+   créneau.
    **Sélecteur de créneau ouvert sur une tâche de la corbeille** (ajout après relecture de « Liste
    Fonctionnalités ») : le sélecteur ne propose pas `today - 1` ; la sélection apparaît vide et tout choix remplace
-   `today - 1`, comme le glisser-déposer.
+   `today - 1`. **À trancher** depuis que le dépôt ajoute : garder ce remplacement ou proposer `today - 1`.
 5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
    faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
    Cible fonctionnelle atteinte.
