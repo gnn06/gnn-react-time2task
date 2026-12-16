@@ -14,7 +14,7 @@ comme telles et on les réaffecte ou on les supprime.
 |---|---|
 | Décalage négatif | `- 1` seulement, sur l'ancre courante d'un niveau : le jour maintenant (`today - 1`), `this_week - 1` plus tard. Pas de `today - 2`. |
 | Démarrer Jour | `tomorrow` → `today`, `today` → `today - 1`, `today - 1` reste `today - 1` (plancher) |
-| Sens | `today - 1` = « jour passé, non traité, à trier », pas J-1 |
+| Sens | `today - 1` = la veille (J-1). Le plancher redate à la veille les tâches plus anciennes, comme `today` les redate au jour courant |
 | Sous-niveaux | Conservés, sans règle supplémentaire : `today aprem` → `today - 1 aprem`, `today mardi` → `today - 1 mardi` |
 | Répétitions | `every N today` garde son comportement, jamais `today - 1` |
 | Tâches faites | Elles roulent aussi (pas de changement) |
@@ -35,8 +35,8 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
    `today` seulement) ; tri. Ajouts après relecture de la page Notion « Liste Fonctionnalités » :
    - **filtre** : le filtre `this_week` ramène les tâches `this_month this_week today - 1` (vérifier que
      `isBranchEqualOrInclude` gère le décalage) ; le filtre par expression lit `today - 1` ;
-   - **vraie date** : la date de `today - 1` est celle de la veille (J-1), cohérente avec la fusion (`today - 1/mardi`),
-     même si la corbeille contient des jours plus anciens. Bug latent : `getDate` (`src/data/slot-date.js`) ne lit
+   - **vraie date** : la date de `today - 1` est celle de la veille (J-1), cohérente avec la fusion (`today - 1/mardi`).
+     Bug latent : `getDate` (`src/data/slot-date.js`) ne lit
      que les décalages `+` et rendrait la date de today.
 
    *Visible* : une tâche saisie à la main en `today - 1` s'enregistre et apparaît en tête
@@ -75,5 +75,7 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 # Historique
 
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
+- Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
+  plus anciennes.
 - Étape 0 (prérequis) : `feat/line-view-around` fusionnée dans `develop` en avance rapide, `feat/yesterday` rebasée sur
   `develop`, le 15/12/2026.
