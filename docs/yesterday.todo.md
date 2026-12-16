@@ -32,9 +32,6 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
-   faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
-   Cible fonctionnelle atteinte.
 6. **Alias `yesterday`** : `yesterday` = `today - 1` (comme `tomorrow`), forme unique `yesterday` (`_branchAlias`),
    libellés (`yesterday/mardi`). *Visible* : les cases et la table affichent `yesterday`.
 7. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
@@ -53,6 +50,8 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape 5, roulement « Démarrer Jour » (`today` → `today - 1`, plancher, sous-niveaux conservés, répétitions
+  inchangées, tâches faites roulées), validée le 16/12/2026, branche `feat/yesterday`. Pas de test E2E du roulement.
 - Étape 4, glisser-déposer et sélecteur sur une tâche `today - 1` (dépôt : la case s'ajoute ; sélecteur : case
   cochée à gauche de `today`, flèche avant → `today`), validée le 16/12/2026, branche `feat/yesterday`. Décisions prises
   en cours : `today - 1` est un créneau comme un autre, pas une corbeille ; le dépôt ajoute au lieu de remplacer.
