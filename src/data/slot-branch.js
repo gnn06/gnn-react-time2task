@@ -260,6 +260,9 @@ export function branchApplyDayEquivalence(branch, fusionWeekday) {
     const applyItem = (item) => typeof item === 'object' ? branchApplyDayEquivalence(item, fusionWeekday) : (fuse(item) || item)
 
     const [head, ...rest] = branch.value
+    // Choix temporaire (docs/yesterday.todo.md, étape 3 à venir) : une tête à décalage négatif (today - 1) n'est
+    // pas encore rapprochée d'un weekday ; elle est laissée telle quelle pour ne pas être lue comme today.
+    if (branch.shift < 0) return { ...branch, value: [head, ...rest.map(applyItem)] }
     if (branch.shift > 0) {
         // tête décalée (today + 2, tomorrow + 1…) : weekday du jour décalé, décalage consommé
         const headWeekday = typeof head === 'string' && fuse(head) && rollingDayWeekday(`${head} + ${branch.shift}`, fusionWeekday)
@@ -310,9 +313,8 @@ export function branchToExpr(branch) {
         result = result.concat('every', branch.repetition)
     }
     result = result.concat(branch.value.at(0))
-    if (branch.shift !== undefined && branch.shift > 0) {
-        result.push('+')
-        result.push(branch.shift)
+    if (branch.shift) {
+        result.push(formatShift(branch.shift))
     }
     branch.value.slice(1).forEach(item => result.push(typeof item === 'object' ? branchToExpr(item) : item))
     return result.join(' ')
@@ -344,7 +346,7 @@ export function getBranchHash(tree) {
                 }
             }
             if (i === 0 && tree.shift !== undefined) {
-                result.push('+ ' + tree.shift)
+                result.push(formatShift(tree.shift))
             }
         }
         return result.join(' ');
@@ -367,9 +369,18 @@ export function _branchAlias(branch) {
     const target = index + branch.shift
     const last = anchors.length - 1
     const { shift, ...withoutShift } = branch
+    if (target < 0) return { ...withoutShift, value: [anchors[0], ...rest], shift: target }
     return target <= last
         ? { ...withoutShift, value: [anchors[target], ...rest] }
         : { ...withoutShift, value: [anchors[last], ...rest], shift: target - last }
+}
+
+/**
+ * Écriture d'un décalage dans une expression : 2 → '+ 2', -1 → '- 1'.
+ * @param {number} shift décalage non nul
+ */
+export function formatShift(shift) {
+    return shift < 0 ? `- ${-shift}` : `+ ${shift}`
 }
 
 export function _getBranchPreviousOrShift(branch) {

@@ -80,9 +80,9 @@ export function shiftDate(date, level) {
  * use in <SlotTitle/>
  */
 export function getDate(slotID, snapDates) {
-    const IdRegExp = slotID.id.match(/(\S+) ?\+? ?(\d*)/)
+    const IdRegExp = slotID.id.match(/(\S+)(?: ([+-]) (\d+))?/)
     const id = IdRegExp[1]
-    const shift = IdRegExp[2] !== '' ? parseInt(IdRegExp[2]) : 0
+    const shift = IdRegExp[3] !== undefined ? (IdRegExp[2] === '-' ? -1 : 1) * parseInt(IdRegExp[3]) : 0
     const level = getSlotIdLevel(id)
 
     // prerequis : snapDate contains all level

@@ -283,13 +283,13 @@ export function getSlotIdNextPrev(slotId, direction) {
 }
 
 /**
- * this_week = 0, next_week = 1, this_week + 1 = 1
+ * this_week = 0, next_week = 1, this_week + 1 = 1, this_week - 1 = -1
  * @returns int, -1 = no index
  */
 export function getSlotIdIndex(slotId) {
-    const IdRegExp = slotId.match(/(\S+) ?\+? ?(\d*)/)
+    const IdRegExp = slotId.match(/(\S+)(?: ([+-]) (\d+))?/)
     const id = IdRegExp[1]
-    const shift = IdRegExp[2] !== '' ? parseInt(IdRegExp[2]) : undefined
+    const shift = IdRegExp[3] !== undefined ? (IdRegExp[2] === '-' ? -1 : 1) * parseInt(IdRegExp[3]) : undefined
 
     const level = getSlotIdLevel(id)
     if (level === -1) return -1
