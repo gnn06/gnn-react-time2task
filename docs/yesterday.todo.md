@@ -22,7 +22,8 @@ comme telles et on les réaffecte ou on les supprime.
 | Fusion today | `today - 1` équivaut au weekday de la veille (`today` = mercredi → `mardi`), à aucun si la veille tombe le week-end |
 | Vues | Alignées sur `tomorrow` : vue ligne, case seulement si non vide (comme `tomorrow + n`), case affichée même vide sous fusion ; arbre, colonne de débordement le week-end ; liste, case `rollingDays` |
 | Lundi | Accepté en l'état : avec le filtre `today`, `today - 1` n'est pas visible dans la vue ligne (cf. `docs/line-view.todo.md`, Week-end) |
-| Sélecteur de créneau | `today - 1` n'est pas proposé ; on le voit avec la vue ligne et « Voir autour » |
+| Sélecteur de créneau | `today - 1` n'est pas proposé à une tâche qui ne le porte pas ; sur une tâche qui le porte, il est affiché coché et se décoche (16/12/2026) |
+| Glisser-déposer | Comme pour toute tâche : la case s'ajoute, `today - 1` est gardé (16/12/2026) |
 | Cible | `yesterday` = alias de `today - 1`, comme `tomorrow` = `today + 1` |
 
 ## Feuille de route
@@ -34,14 +35,16 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 4. **Glisser-déposer d'une tâche `today - 1`** (ajouté après relecture des cas d'usage Notion « Use case » : « le
    matin, je retire les tâches de la veille », « je peux réaffecter à `this_week` ») : déposer une tâche `today - 1`
    sur une case **ajoute** le créneau de la case, comme pour toute tâche ; `today - 1` est gardé (décision du
-   16/12/2026, qui remplace « la case remplace `today - 1` » : une seule règle de dépôt). À vérifier : le décalage d'un
-   jour au sein de sa famille (`mardi` déposé sur `today` → `lundi`) ne doit ni garder le `- 1` ni produire `today - 2`.
+   16/12/2026, qui remplace « la case remplace `today - 1` » : une seule règle de dépôt).
    *Visible* : une tâche `today - 1` déposée sur `today`, `tomorrow`, un weekday ou `this_week` y reçoit ce
    créneau.
    **Sélecteur de créneau ouvert sur une tâche `today - 1`** (ajout après relecture de « Liste
    Fonctionnalités ») : le sélecteur ne propose pas `today - 1` à une tâche qui ne le porte pas ; sur une tâche qui
-   le porte, la case `today - 1` est affichée cochée, comme tout créneau sélectionné, et se décoche (décision du
-   16/12/2026 : `today - 1` est un créneau comme un autre, pas une corbeille).
+   le porte, la case `today - 1` est affichée cochée, à gauche de `today`, comme tout créneau sélectionné, et se
+   décoche (décision du 16/12/2026 : `today - 1` est un créneau comme un autre, pas une corbeille). Décaler dans le
+   sélecteur (flèche ou glisser-déposer, ex-point « À vérifier ») : vers l'avant, `today - 1` → `today` → `tomorrow` ;
+   vers l'arrière, `today - 1` ne bouge pas, comme `today` (jamais de `today - 2`). Écart gardé : une case
+   `tomorrow + 1` portée par la tâche reste en fin de semaine dans le sélecteur.
 5. **Roulement** : Démarrer Jour `today` → `today - 1`, plancher, sous-niveaux conservés ; répétitions et tâches
    faites inchangées. *Visible* : la fenêtre de Démarrer Jour montre les tâches `today` qui passent en `today - 1`.
    Cible fonctionnelle atteinte.
