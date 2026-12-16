@@ -31,16 +31,6 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-1. **Lire et écrire `today - 1`** : le parser accepte `- 1`, `branchToExpr` l'écrit ; validité (`- 1` seulement, sur
-   `today` seulement) ; tri. Ajouts après relecture de la page Notion « Liste Fonctionnalités » :
-   - **filtre** : le filtre `this_week` ramène les tâches `this_month this_week today - 1` (vérifier que
-     `isBranchEqualOrInclude` gère le décalage) ; le filtre par expression lit `today - 1` ;
-   - **vraie date** : la date de `today - 1` est celle de la veille (J-1), cohérente avec la fusion (`today - 1/mardi`).
-     Bug latent : `getDate` (`src/data/slot-date.js`) ne lit
-     que les décalages `+` et rendrait la date de today.
-
-   *Visible* : une tâche saisie à la main en `today - 1` s'enregistre et apparaît en tête
-   de la table ; dans les vues, elle va dans « Autres créneaux » ou remonte à `this_week`.
 2. **Cases sans fusion** : case `today - 1` alignée sur `tomorrow` (vue ligne : si non vide, colonne de la veille ;
    arbre : débordement le week-end ; liste : case `rollingDays` ; heures `today - 1 · aprem`). *Visible* : la tâche
    saisie apparaît dans sa case dans les trois vues.
@@ -77,5 +67,8 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape 1, lire et écrire `today - 1` (parser, expression, tri, filtre `this_week`, vraie date, prochain créneau vide),
+  validée le 16/12/2026, branche `feat/yesterday`. Décision prise en cours : pas de notion d'expression invalide, toute
+  forme `± n` est lisible (`tomorrow - 1` → `today`) ; le plancher du roulement attend l'étape 5.
 - Étape 0 (prérequis) : `feat/line-view-around` fusionnée dans `develop` en avance rapide, `feat/yesterday` rebasée sur
   `develop`, le 15/12/2026.

@@ -162,14 +162,23 @@ export function slotViewFilter(conf: SlotViewConf, level = 0, parentPath = new S
 // leurs créneaux matin/aprem (paths standalone), homogène avec le picker de tâche.
 // (La vue liste, elle, garde tomorrow en feuille via relativePresentDaySlots.)
 export function relativePresentDayPickerSlots(): [Slot, Slot] {
-    const dayHours = (day: string): Slot[] => [
+    return [rollingDaySlot("today"), rollingDaySlot("tomorrow")];
+}
+
+/** Case d'un jour glissant (chemin standalone) avec ses créneaux matin/aprem. */
+const rollingDaySlot = (day: string): Slot => ({
+    id: day, path: day, inner: [
         { id: "matin", path: `${day} matin`, inner: [] },
         { id: "aprem", path: `${day} aprem`, inner: [] },
-    ];
-    return [
-        { id: "today",    path: "today",    inner: dayHours("today") },
-        { id: "tomorrow", path: "tomorrow", inner: dayHours("tomorrow") },
-    ];
+    ],
+});
+
+/**
+ * Jours glissants qui ont une case dans les vues tree et list : la veille (`today - 1`, corbeille de la veille), puis
+ * today et tomorrow. Le picker ne propose pas la veille (cf. relativePresentDayPickerSlots).
+ */
+export function rollingDaySlots(): Slot[] {
+    return [rollingDaySlot("today - 1"), ...relativePresentDayPickerSlots()];
 }
 
 /** Préfixe l'inner du nœud this_week avec les ancres relatifPresent (today/tomorrow). */
@@ -301,6 +310,9 @@ export function weekRollingDays(fusionWeekday: string | null | undefined): strin
 function fusedRollingDays(fusionWeekday: string | null | undefined, rollingIds: string[]): [string, string][] {
     if (!fusionWeekday) return [];
     return rollingIds
+        // Choix temporaire (docs/yesterday.todo.md, étape 3 à venir) : la veille (today - 1) n'est pas encore fusionnée
+        // avec son weekday, comme dans branchApplyDayEquivalence ; chacun garde sa case.
+        .filter(id => !id.includes(' - '))
         .map(id => [id, rollingDayWeekday(id, fusionWeekday)] as [string, string | null])
         .filter((pair): pair is [string, string] => pair[1] !== null);
 }

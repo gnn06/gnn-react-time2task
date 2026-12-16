@@ -834,3 +834,46 @@ describe('aperçu sans filtre (étape 3) : vue figée « filtre today, niveau jo
         expect(linePreview('mercredi', 'mercredi').expanded).toEqual(['this_month', W, `${W} mardi`, `${W} tomorrow`]);
     });
 });
+
+describe('corbeille de la veille (today - 1), today stocké = mercredi', () => {
+    const wed = { currentWeekday: 'mercredi' };
+    const task = (id, slotExpr) => ({ id, slotExpr });
+    const others = (layout) => layout.others.tasks.map(t => t.id);
+
+    test('lineShiftedSlots : today - 1 avant les décalages positifs', () => {
+        const normalized = normalizeTasks([task('a', 'tomorrow + 1'), task('b', 'today - 1 aprem')]);
+        expect(lineShiftedSlots(normalized)).toEqual([`${W} today - 1`, `${W} tomorrow + 1`]);
+    });
+
+    test('sans tâche : pas de case today - 1', () => {
+        const { layout } = run([W], [], 3, wed);
+        expect(rowsOf(layout).rollingDays).toEqual([null, null, `${W} today`, `${W} tomorrow`, null]);
+    });
+
+    test('tâche today - 1 : case dans la colonne mardi, ligne rollingDays, la tâche y est', () => {
+        const { layout, tasksByPath } = run([W], [task('a', 'today - 1')], 3, wed);
+        expect(rowsOf(layout).rollingDays).toEqual([null, `${W} today - 1`, `${W} today`, `${W} tomorrow`, null]);
+        expect(tasksByPath.get(`${W} today - 1`).map(t => t.id)).toEqual(['a']);
+        expect(others(layout)).toEqual([]);
+    });
+
+    test('filtre mardi, niveau heure : today - 1 aprem dans sa case heure, colonne mardi', () => {
+        const { layout, tasksByPath } = run([`${W} mardi`], [task('a', 'today - 1 aprem')], 4, wed);
+        expect(rowsOf(layout).rollingHours).toEqual([`${W} today - 1 matin`, `${W} today - 1 aprem`]);
+        expect(tasksByPath.get(`${W} today - 1 aprem`).map(t => t.id)).toEqual(['a']);
+    });
+
+    test('lundi : la veille tombe un dimanche, pas de case, zone « Autres créneaux »', () => {
+        const { layout } = run([W], [task('a', 'today - 1')], 3, { currentWeekday: 'lundi' });
+        expect(rowsOf(layout).rollingDays).toEqual([`${W} today`, `${W} tomorrow`, null, null, null]);
+        expect(others(layout)).toEqual(['a']);
+    });
+
+    test('fusion today (étape 3 à venir) : today - 1 ne remplace pas mardi, les deux cases gardent leurs tâches', () => {
+        const { layout, tasksByPath } = run([W], [task('a', 'today - 1'), task('b', 'this_week mardi')], 3, { ...wed, fusionWeekday: 'mercredi' });
+        expect(rowsOf(layout).weekDays[1]).toBe(`${W} mardi`);
+        expect(rowsOf(layout).rollingDays[1]).toBe(`${W} today - 1`);
+        expect(tasksByPath.get(`${W} today - 1`).map(t => t.id)).toEqual(['a']);
+        expect(tasksByPath.get(`${W} mardi`).map(t => t.id)).toEqual(['b']);
+    });
+});

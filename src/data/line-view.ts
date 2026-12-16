@@ -33,7 +33,7 @@ const childIds = (level: number): string[] => SLOTIDS_BY_LEVEL[level + 1] ?? [];
 /** Identifiants d'un chemin ; un id décalé (`tomorrow + 1`) reste un seul identifiant. */
 const tokensOf = (path: string): string[] => IDizer(path) ?? [];
 const lastId = (path: string): string => tokensOf(path).at(-1) ?? '';
-/** Jour glissant : today, tomorrow ou jour décalé tomorrow + n. */
+/** Jour glissant : today, tomorrow ou jour décalé (tomorrow + n, today - 1). */
 const isRollingDay = (id: string): boolean => ROLLING_IDS.includes(id.split(' ')[0]);
 
 /** Niveau du créneau filtré (1 = mois … 4 = heure) ; null sans filtre créneau. */
@@ -96,8 +96,11 @@ export interface LineCellsConf {
 }
 
 const parentOf = (path: string): string => tokensOf(path).slice(0, -1).join(' ');
-const shiftOf = (id: string): number => parseInt(id.split(' + ')[1] ?? '0');
-const SHIFTED_ID = /^\S+ \+ \d+$/;
+const shiftOf = (id: string): number => {
+    const [, sign, shift] = id.match(/ ([+-]) (\d+)$/) ?? [];
+    return shift ? (sign === '-' ? -1 : 1) * parseInt(shift) : 0;
+};
+const SHIFTED_ID = /^\S+ [+-] \d+$/;
 
 /**
  * Créneaux décalés (forme unique de _branchAlias : `tomorrow + n`, `following_week + n`) sur lesquels les tâches

@@ -52,3 +52,15 @@ describe('rollingDayAt — jour glissant qui tombe un weekday (inverse, forme un
         }
     });
 });
+
+describe('rollingDayWeekday — décalage négatif (today - 1, la veille)', () => {
+    test('today - 1 un mercredi → mardi', () => {
+        expect(rollingDayWeekday('today - 1', 'mercredi')).toBe('mardi');
+    });
+    test('today - 1 un lundi → aucun (dimanche, week-end)', () => {
+        expect(rollingDayWeekday('today - 1', 'lundi')).toBeNull();
+    });
+    test('today - 1 un samedi → vendredi', () => {
+        expect(rollingDayWeekday('today - 1', 'samedi')).toBe('vendredi');
+    });
+});

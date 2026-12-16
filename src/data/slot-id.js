@@ -74,24 +74,27 @@ export const SLOTIDS_BY_LEVEL = (() => {
 // glissant sans weekday (week-end).
 export const WEEK_CALENDAR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
-/** Décalage en jours d'un jour glissant par rapport à today : today 0, tomorrow 1, today + n n, tomorrow + n n + 1. */
+/**
+ * Décalage en jours d'un jour glissant par rapport à today : today 0, tomorrow 1, today + n n, tomorrow + n n + 1,
+ * today - 1 -1.
+ */
 function _rollingDayOffset(rollingId) {
-    const [, base, shift] = rollingId.match(/^(\S+)(?:\s+\+\s+(\d+))?$/) ?? [];
-    return (base === 'tomorrow' ? 1 : 0) + (shift ? parseInt(shift) : 0);
+    const [, base, sign, shift] = rollingId.match(/^(\S+)(?:\s+([+-])\s+(\d+))?$/) ?? [];
+    return (base === 'tomorrow' ? 1 : 0) + (shift ? (sign === '-' ? -1 : 1) * parseInt(shift) : 0);
 }
 
 /**
  * Weekday (lundi..vendredi) où tombe un jour glissant, à partir du weekday de today. Point unique de la
  * correspondance jour glissant → weekday (fusion today, colonnes des vues). null hors lundi..vendredi (week-end,
  * semaine suivante) ou sans jour courant connu.
- * @param {string} rollingId 'today' | 'tomorrow' | 'today + n' | 'tomorrow + n'
+ * @param {string} rollingId 'today' | 'tomorrow' | 'today + n' | 'tomorrow + n' | 'today - 1'
  * @param {string | null} todayWeekday weekday de today, ex. 'mercredi'
  * @returns {string | null}
  */
 export function rollingDayWeekday(rollingId, todayWeekday) {
     const idx = WEEK_CALENDAR.indexOf(todayWeekday);
     if (idx === -1) return null;
-    const target = WEEK_CALENDAR[idx + _rollingDayOffset(rollingId)];
+    const target = WEEK_CALENDAR[idx + _rollingDayOffset(rollingId)];  // hors de la semaine (veille d'un lundi) : undefined
     return SLOTIDS_BY_LEVEL['3'].includes(target) ? target : null;
 }
 

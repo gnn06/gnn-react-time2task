@@ -2,7 +2,7 @@
 // et du jour courant ; D les dispose sur l'axe Past / Present / Future. Les étapes A (normalizeTasks) et C
 // (placeTasks) sont communes aux vues.
 import { getSlotIdLevel, SLOTIDS_BY_LEVEL } from './slot-id';
-import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getHourSlotsForRow, getSlotsForRow, relativePresentDayPickerSlots, Slot, SlotViewConf, weekdayTense } from './slot-view';
+import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getHourSlotsForRow, getSlotsForRow, rollingDaySlots, Slot, SlotViewConf, weekdayTense } from './slot-view';
 import { FusionWeekday } from './view-tasks';
 import { hasTasks } from './view-placement';
 
@@ -13,12 +13,12 @@ const closedCell = (id: string, path: string): Slot => ({ id, path, inner: [], c
 const hourCells = (dayPath: string): Slot[] => ['matin', 'aprem'].map(hour => ({ id: hour, path: `${dayPath} ${hour}`, inner: [] }));
 
 /**
- * Jours de la semaine courante : today (avec matin/aprem), tomorrow, puis les weekdays dans l'ordre du calendrier,
+ * Jours de la semaine courante : today - 1 (la veille), today (avec matin/aprem), tomorrow, puis les weekdays dans l'ordre du calendrier,
  * sauf ceux retirés par la fusion today (la vue list conserve rollingDays). Seuls today et le weekday présent ont
  * des cases heure : un jour passé ou futur garde ses tâches heure dans sa case jour.
  */
 function currentWeekDays(currentWeekday: string | null, fusionWeekday?: FusionWeekday): Slot[] {
-    const [today, tomorrow] = relativePresentDayPickerSlots();
+    const [yesterday, today, tomorrow] = rollingDaySlots();
     const hidden = daySlotIdsHiddenByFusion(fusionWeekday, 'rollingDays');
     const weekdays = WEEKDAY_IDS
         .filter(id => weekdayTense(id, currentWeekday) !== null && !hidden.includes(id))
@@ -26,7 +26,7 @@ function currentWeekDays(currentWeekday: string | null, fusionWeekday?: FusionWe
             const path = `${CURRENT_WEEK_PATH} ${id}`;
             return weekdayTense(id, currentWeekday) === 'present' ? { id, path, inner: hourCells(path) } : closedCell(id, path);
         });
-    return [today, closedCell(tomorrow.id, tomorrow.path), ...weekdays];
+    return [closedCell(yesterday.id, yesterday.path), today, closedCell(tomorrow.id, tomorrow.path), ...weekdays];
 }
 
 /** Niveau max : les cases du dernier niveau affiché perdent leurs enfants et sont fermées. */
@@ -84,7 +84,8 @@ const axisColumns = (slots: Slot[]): Slot[][] => {
 
 /**
  * Étape D : lignes de la vue list, de la plus fine à la plus large (heure, jour, semaine, mois), chacune sur les
- * colonnes Past / Present / Future. rollingDays est la famille principale : ses lignes s'affichent toujours.
+ * colonnes Past / Present / Future. rollingDays est la famille principale : ses lignes s'affichent toujours, la
+ * veille (today - 1, en Past) seulement si elle porte une tâche.
  * weekDays est secondaire : un weekday passé ou futur ne s'affiche que s'il porte une tâche (Past du plus récent
  * au plus ancien), sa ligne heure seulement si une de ses cases porte une tâche.
  * @param currentWeekday jour du today STOCKÉ (getCurrentWeekdayId(snapDates))
@@ -111,7 +112,8 @@ export function layoutList(grid: Slot[], tasksByPath: Map<string, unknown[]>, cu
                 hourRows.push(listRow('weekdays-heure', 'weekHours', hourColumns(presentDay)));
             }
         }
-        dayRows.push(listRow('rolling-jour', 'rollingDays', [[], present(today), present(day('tomorrow'))]));
+        // la veille, jour passé, ne s'affiche que si elle porte une tâche (comme les weekdays passés)
+        dayRows.push(listRow('rolling-jour', 'rollingDays', [withTasks(present(day('today - 1'))), present(today), present(day('tomorrow'))]));
         if (past.length > 0 || presentDay || future.length > 0) {
             dayRows.push(listRow('weekdays-jour', 'weekDays', [past, present(presentDay), future]));
         }

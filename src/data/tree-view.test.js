@@ -20,9 +20,10 @@ const node = (nodes, path) => {
 const ids = (n) => n.inner.map(c => c.id);
 
 describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () => {
-    test('semaine courante : today/tomorrow (avec matin/aprem) puis les weekdays', () => {
+    test('semaine courante : today - 1/today/tomorrow (avec matin/aprem) puis les weekdays', () => {
         const thisWeek = node(buildTreeGrid(CONF), 'this_month this_week');
-        expect(ids(thisWeek)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(node(thisWeek.inner, 'today - 1'))).toEqual(['matin', 'aprem']);
+        expect(ids(thisWeek)).toEqual(['today - 1', 'today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
         expect(ids(node(thisWeek.inner, 'today'))).toEqual(['matin', 'aprem']);
         expect(ids(node(thisWeek.inner, 'tomorrow'))).toEqual(['matin', 'aprem']);
     });
@@ -40,8 +41,9 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
     });
 
     test('fusion today : les jours roulants couverts par la table n\'ont pas de case', () => {
-        expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
-        expect(ids(node(buildTreeGrid(CONF, 'vendredi'), 'this_month this_week'))[0]).toBe('tomorrow');
+        // today - 1 n'est pas encore fusionnée (étape 3 à venir)
+        expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['today - 1', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(node(buildTreeGrid(CONF, 'vendredi'), 'this_month this_week'))[1]).toBe('tomorrow');
     });
 
     test('table de fusion vide (week-end, fusion désactivée) : grille identique à sans table', () => {
@@ -252,5 +254,39 @@ describe('fusion today, jours décalés (today stocké = mercredi)', () => {
         const task = { id: 'a', slotExpr: 'tomorrow + 1' };
         const { tasksByPath } = placeTasks(buildTreeGrid(CONF, EQ_WED), normalizeTasks([task], { fusionWeekday: EQ_WED }), EQ_WED);
         expect(tasksByPath.get('this_month this_week vendredi')).toEqual([task]);
+    });
+});
+
+describe('corbeille de la veille (today - 1) dans la vue tree', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const layout = (tasks, { fusionWeekday, currentWeekday = 'mercredi' } = {}) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(CONF, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
+        return layoutTree(grid, tasksByPath, currentWeekday);
+    };
+    const rows = (l) => l.rows.map(r => `${r.kind}: ${r.cells.map(c => c.slots.map(s => s.path).join('+') || '-').join(' | ')}`);
+
+    test('sans tâche today - 1 : pas de ligne rollingDays', () => {
+        expect(rows(layout([t('a', 'this_week mardi')])).filter(x => x.startsWith('rolling'))).toEqual([]);
+    });
+
+    test('tâche today - 1 : ligne rollingDays, colonne de la veille', () => {
+        expect(rows(layout([t('a', 'today - 1'), t('b', 'today')]))).toContain('rollingDays: - | today - 1 | today | - | -');
+    });
+
+    test('tâche today - 1 aprem : ligne rollingHours, colonne de la veille', () => {
+        expect(rows(layout([t('a', 'today - 1 aprem')])).filter(x => x.startsWith('rollingHours')))
+            .toEqual(['rollingHours: - | today - 1 aprem | - | - | -']);
+    });
+
+    test('lundi : la veille déborde dans la colonne overflow', () => {
+        const l = layout([t('a', 'today - 1')], { currentWeekday: 'lundi' });
+        expect(l.columns).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', OVERFLOW_COLUMN]);
+        expect(rows(l)).toContain('rollingDays: - | - | - | - | - | today - 1');
+    });
+
+    test('fusion today (étape 3 à venir) : today - 1 garde sa case, mardi la sienne', () => {
+        const r = rows(layout([t('a', 'today - 1'), t('b', 'this_week mardi')], { fusionWeekday: EQ_WED }));
+        expect(r).toContain('rollingDays: - | today - 1 | - | - | -');
+        expect(r.find(x => x.startsWith('weekDays: ') && x.includes('mardi'))).toContain('this_month this_week mardi');
     });
 });
