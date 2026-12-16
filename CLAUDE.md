@@ -1,5 +1,21 @@
 # Checklist de développement
 
+## Idéation
+
+- En début de session, lire les pages Notion « Use case », « Liste Fonctionnalités » et le backlog
+- Noter les décisions et la feuille de route dans `docs/<sujet>.todo.md`
+- Pas de commit ni de rédaction de spec tant que l'idéation n'est pas décidée comme aboutie
+- Le sens produit d'une notion se soumet toujours, même s'il paraît évident
+
+## Principes de décision par défaut
+
+Appliqués sans demander, et annoncés (« tranché selon le principe … ; dis-le si tu n'es pas d'accord ») :
+
+- Pas de règle supplémentaire tant que l'usage ne l'a pas montrée
+- Le comportement existant s'applique par défaut
+- Aligner sur la règle symétrique existante (ex. `today - 1` comme `tomorrow`)
+- Des étapes fines, une par résultat visible
+
 ## Phase de spécification
 
 - Cohérence : les paragraphes ne se contredisent pas entre eux
