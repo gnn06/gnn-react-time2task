@@ -40,7 +40,7 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 
 - **Tests E2E à écrire** (avant l'étape 7 ; seuls les cas fusionnés `today - 1/mardi` sont couverts aujourd'hui, par
   les fichiers 10, 12 et 14) :
-  - roulement « Démarrer Jour » : la fenêtre annonce `today` → `today - 1` (pas `today - 1`, ni `every 2 today`) et,
+  - roulement « Démarrer Jour » : la fenêtre annonce `today` → `today - 1`, sans lister les tâches déjà en `today - 1` ni `every 2 today`, et,
     après confirmation, les tâches sont dans leur case `today - 1` (aucun E2E du roulement aujourd'hui : seul le
     bouton est vérifié, fichier 02) ;
   - cases `today - 1` sans fusion : vue ligne (colonne de la veille), arbre (colonne de la veille), liste (Past) ;
