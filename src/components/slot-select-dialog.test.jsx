@@ -106,6 +106,13 @@ describe('SlotSelectDialog — créneau today - 1 (la veille)', () => {
         expect(nodes[0].className).toContain('bg-blue-400')
     })
 
+    test('tâche today - 1 : la case today - 1 est à gauche de today, avant les weekdays', () => {
+        renderDialog('today - 1')
+        const paths = [...document.querySelectorAll('[data-slot-path]')].map(el => el.getAttribute('data-slot-path'))
+            .filter(path => /^this_month this_week \S+( - 1)?$/.test(path))
+        expect(paths.slice(0, 3)).toEqual([YESTERDAY, TODAY, TOMORROW])
+    })
+
     test('décocher today - 1 puis confirmer : la tâche n\'a plus de créneau', async () => {
         const onConfirm = vi.fn()
         const user = userEvent.setup()
