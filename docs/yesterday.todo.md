@@ -58,9 +58,6 @@ Specs écrites le 17/12/2026 (`docs/slot-model-spec.md`, `docs/slot-view-spec.md
 
 Feuille de route proposée (avant l'étape 6, alias `yesterday`) :
 
-- **B. Cases** : `this_week - 1` et `this_month - 1` dans les vues ligne, arbre et liste. *Visible* : une tâche
-  `this_week - 1` apparaît dans sa case.
-- **C. Sélecteur** : fait en avance avec l'étape A (case avant son ancre, flèches), reste à valider.
 - **D. Roulement** : Démarrer Semaine et Démarrer Mois. *Visible* : la fenêtre annonce `this_week` → `this_week - 1`.
 
 ## À faire, hors étapes
@@ -92,6 +89,10 @@ Feuille de route proposée (avant l'étape 6, alias `yesterday`) :
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étapes B et C (période précédente semaine et mois) : cases `this_week - 1` et `this_month - 1` avant leur ancre
+  (arbre, liste en Past, vue ligne pour la semaine), voisin de gauche dans « Voir autour » ; sélecteur (case avant
+  l'ancre, flèches). Une seule règle d'insertion (`slotIdInsertionIndex`). Validées le 17/12/2026, branche
+  `feat/yesterday`.
 - Étape A (période précédente semaine et mois) : date de `this_week - 1` (rang de la semaine), pas de prochain créneau
   pour une période précédente, tri et filtres testés ; dans le sélecteur, la période précédente se range avant son
   ancre (avance sur l'étape C). Validée le 17/12/2026, branche `feat/yesterday`.
