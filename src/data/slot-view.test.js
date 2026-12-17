@@ -1753,3 +1753,23 @@ describe('fusion today : la veille (today - 1)', () => {
         expect(thisWeek.inner.map(d => d.id)).toContain('mardi');
     });
 });
+
+describe('slotViewAdd — période précédente rangée avant son ancre', () => {
+    const conf = { ...DEFAULT_CONF, levelMaxIncluded: null }
+    const ids = (slots) => slots.map(slot => slot.id)
+
+    test('this_week - 1 avant this_week', () => {
+        const slots = slotViewFilterSelection(conf, [['this_month', 'this_week - 1']])
+        const month = slots.find(slot => slot.id === 'this_month')
+        expect(ids(month.inner).slice(0, 2)).toEqual(['this_week - 1', 'this_week'])
+    })
+
+    test('this_month - 1 avant this_month', () => {
+        expect(ids(slotViewFilterSelection(conf, [['this_month - 1']])).slice(0, 2)).toEqual(['this_month - 1', 'this_month'])
+    })
+
+    test('un créneau décalé positif reste ajouté en fin (following_week + 1)', () => {
+        const month = slotViewFilterSelection(conf, [['this_month', 'following_week + 1']]).find(slot => slot.id === 'this_month')
+        expect(ids(month.inner).at(-1)).toBe('following_week + 1')
+    })
+})

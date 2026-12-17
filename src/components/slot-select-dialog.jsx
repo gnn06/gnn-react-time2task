@@ -58,8 +58,8 @@ function withPresentDaySlots(slots) {
       ...slot,
       inner: slot.inner.map(week => {
         if (week.id !== 'this_week') return week
-        // today - 1 n'est pas proposé : sa case n'existe que si la tâche le porte (ajoutée par la sélection, en fin de
-        // semaine). Elle se range à gauche de today, comme dans les vues.
+        // today - 1 n'est pas proposé : sa case n'existe que si la tâche le porte (ajoutée par la sélection, en tête de
+        // semaine, cf. slotViewAdd). today/tomorrow étant injectés ici, elle est replacée à gauche de today.
         const isYesterday = (day) => day.id === 'today - 1'
         return { ...week, inner: [...week.inner.filter(isYesterday), ...PRESENT_DAY_SLOTS, ...week.inner.filter(day => !isYesterday(day))] }
       })

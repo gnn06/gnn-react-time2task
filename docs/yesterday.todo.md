@@ -58,12 +58,9 @@ Specs écrites le 17/12/2026 (`docs/slot-model-spec.md`, `docs/slot-view-spec.md
 
 Feuille de route proposée (avant l'étape 6, alias `yesterday`) :
 
-- **A. Date** : `this_week - 1` et `this_month - 1` datés ; tri, filtres et prochain créneau vérifiés par des tests.
-  *Visible* : la date de la période précédente en infobulle ou dans le titre.
 - **B. Cases** : `this_week - 1` et `this_month - 1` dans les vues ligne, arbre et liste. *Visible* : une tâche
   `this_week - 1` apparaît dans sa case.
-- **C. Sélecteur** : case cochée à gauche de l'ancre, flèches. *Visible* : ouvrir le sélecteur d'une tâche
-  `this_week - 1`.
+- **C. Sélecteur** : fait en avance avec l'étape A (case avant son ancre, flèches), reste à valider.
 - **D. Roulement** : Démarrer Semaine et Démarrer Mois. *Visible* : la fenêtre annonce `this_week` → `this_week - 1`.
 
 ## À faire, hors étapes
@@ -95,6 +92,9 @@ Feuille de route proposée (avant l'étape 6, alias `yesterday`) :
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape A (période précédente semaine et mois) : date de `this_week - 1` (rang de la semaine), pas de prochain créneau
+  pour une période précédente, tri et filtres testés ; dans le sélecteur, la période précédente se range avant son
+  ancre (avance sur l'étape C). Validée le 17/12/2026, branche `feat/yesterday`.
 - Étape 5, roulement « Démarrer Jour » (`today` → `today - 1`, plancher, sous-niveaux conservés, répétitions
   inchangées, tâches faites roulées), validée le 16/12/2026, branche `feat/yesterday`. Pas de test E2E du roulement.
 - Étape 4, glisser-déposer et sélecteur sur une tâche `today - 1` (dépôt : la case s'ajoute ; sélecteur : case

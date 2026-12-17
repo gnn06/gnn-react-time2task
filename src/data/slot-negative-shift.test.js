@@ -287,6 +287,12 @@ describe('période précédente aux niveaux semaine et mois (this_week - 1, this
         expect(isSlotEqualOrInclude('this_month - 1', 'this_month')).toBe(false)
     })
 
+    test('sélecteur : flèche avant → l\'ancre, flèche arrière sans effet', () => {
+        expect(getSlotIdNextPrev('this_week - 1', 1)).toBe('this_week')
+        expect(getSlotIdNextPrev('this_month - 1', 1)).toBe('this_month')
+        expect(getSlotIdNextPrev('this_week - 1', -1)).toBe('this_week - 1')
+    })
+
     test('prochain créneau : aucun (période passée)', () => {
         for (const slotExpr of ['this_week - 1', 'this_week - 1 mardi', 'this_month - 1', 'this_month - 1 this_week'])
             expect(getTaskNextSlotLabel({ slotExpr, status: 'A faire' }, snapDates)).toBeNull()
