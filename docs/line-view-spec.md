@@ -84,10 +84,11 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   (`docs/fusion-today.md`).
 - Pas de fusion implicite : cocher la seule famille `rollingDays` ne fusionne rien. Seul l'interrupteur
   décide de la fusion.
-- Avec la fusion, les deux familles cochées : chaque jour glissant de la semaine, de today à vendredi (today,
-  tomorrow, `tomorrow + n`), **remplace** son weekday équivalent, à sa place, même vide (un mercredi : `lundi`,
-  `mardi`, `today`, `tomorrow`, `tomorrow + 1`). Titre « jour glissant/weekday » (`tomorrow + 1/vendredi`).
-- Avec la fusion, famille `rollingDays` seule : les jours glissants de today à vendredi, même vides.
+- Avec la fusion, les deux familles cochées : chaque jour glissant de la semaine, de la veille à vendredi
+  (`today - 1`, today, tomorrow, `tomorrow + n`), **remplace** son weekday équivalent, à sa place, même vide (un
+  mercredi : `lundi`, `today - 1`, `today`, `tomorrow`, `tomorrow + 1`). Titre « jour glissant/weekday »
+  (`today - 1/mardi`, `tomorrow + 1/vendredi`).
+- Avec la fusion, famille `rollingDays` seule : les jours glissants de la veille à vendredi, même vides.
 - Avec la fusion, au niveau heure : les heures du jour fusionné ne sont affichées qu'une fois (`matin`,
   `aprem`).
 - Sans la fusion, les deux familles cochées : chaque famille a sa ligne, et un jour glissant est affiché
@@ -109,6 +110,21 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   `rollingHours`.
 - **Fusion** : un jour décalé est fusionné avec le weekday où il tombe, comme today et tomorrow (cf. section Fusion
   today) ; sous fusion, la case `tomorrow + n` est affichée même sans tâche.
+
+### Période précédente (`today - 1`, `this_week - 1`, `this_month - 1`)
+
+- **La veille** `today - 1` suit les règles des jours décalés : sans fusion, case seulement si une tâche passée par le
+  filtre y est placée, dans la colonne de son jour réel (la veille), sur la ligne `rollingDays` ; ses heures sur la
+  ligne `rollingHours` (`today - 1 · aprem`). Un lundi, la veille tombe un dimanche : pas de case, la tâche va dans
+  « Autres créneaux » (le cas du lundi est à trancher avec le week-end, cf. `docs/line-view.todo.md`).
+- **Fusion** : `today - 1` remplace le weekday de la veille, même vide (section Fusion today).
+- **La semaine précédente** `this_week - 1` suit les règles des semaines décalées : case seulement si une tâche y est
+  placée, rangée sous son mois, **avant** `this_week`.
+- **Le mois précédent** `this_month - 1` : comme les mois décalés, pas de case dans la vue ligne (hors périmètre) ;
+  il n'apparaît que comme voisin de « Voir autour » (ci-dessous) ou dans « Autres créneaux ».
+- **Voir autour** : la période précédente est le voisin de gauche de son ancre, aux mêmes conditions que sa case
+  (filtre `today` : `today - 1/mardi` sous fusion, même vide ; `today - 1` sans fusion s'il porte une tâche ; filtre
+  `this_week` : `this_week - 1` s'il porte une tâche ; filtre `this_month` : `this_month - 1` s'il porte une tâche).
 
 ### Semaines décalées (`following_week + n`)
 
@@ -256,7 +272,7 @@ frères voisins, et pouvoir les réorganiser. Maquettes : wireframe Whimsical «
   - filtre `mercredi`, sans fusion, deux familles → avant `mardi` ; après `jeudi` puis `tomorrow` ;
   - filtre `today`, sans fusion, `weekDays` seule → le créneau affiché est `mercredi` : `mardi` et `jeudi` ;
   - filtre `today`, sans fusion, `rollingDays` seule → `tomorrow` seul ;
-  - filtre `today` avec fusion → `mardi` et `tomorrow/jeudi` ;
+  - filtre `today` avec fusion → `today - 1/mardi` et `tomorrow/jeudi` ;
   - filtre `this_week` → `next_week` seul ; filtre `matin` → `aprem` ; filtre mois : les autres mois, dans l'ordre
     (pas de parent).
 - Les voisins restent **sous le même parent** : filtre `today matin` sans fusion, deux familles → `today aprem`,
@@ -517,3 +533,6 @@ d'une famille.
 - **13/12/2026** — zone « Autres créneaux » étendue aux vues arbre et liste, avec les mêmes règles (calcul commun) ;
   FIX : les tâches sans créneau ou au créneau illisible (non placées) échappaient à la zone, avec un filtre par
   expression ; info-bulle commune aux trois vues.
+- **17/12/2026** — période précédente : `today - 1` (comme un jour décalé ; sous fusion, remplace le weekday de la
+  veille, même vide), `this_week - 1` (comme une semaine décalée, avant `this_week`), `this_month - 1` (hors
+  périmètre, comme les mois décalés) ; voisin de gauche de son ancre dans « Voir autour ».

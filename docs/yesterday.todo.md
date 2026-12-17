@@ -49,9 +49,12 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 | Date | Lundi de la semaine précédente ; mois précédent. Bug latent : `getDate` rend la date de `this_week` pour `this_week - 1` |
 | Prochain créneau | Vide (période passée), comme `today - 1` |
 | Filtres | Le filtre `this_week` ne ramène pas `this_week - 1` ; le filtre `this_month` ramène `this_month this_week - 1` |
-| Vues | Alignées sur `today - 1` : vue ligne, case seulement si non vide (comme `following_week + n`) ; arbre, ligne avant `this_week` / `this_month` si non vide ; liste, colonne Past des lignes semaine / mois si non vide |
+| Vues | Alignées sur `today - 1` : vue ligne, case `this_week - 1` seulement si non vide (comme `following_week + n`), avant `this_week` ; `this_month - 1` sans case, comme les mois décalés (hors périmètre de la vue ligne), visible comme voisin dans « Voir autour » ; arbre, ligne avant `this_week` / `this_month` si non vide ; liste, colonne Past des lignes semaine / mois si non vide |
 | Sélecteur | Pas proposé à une tâche qui ne le porte pas ; sur une tâche qui le porte, case cochée à gauche de `this_week` / `this_month` ; flèche avant → `this_week` / `this_month`, flèche arrière sans effet |
 | Glisser-déposer | Comme pour toute tâche : la case s'ajoute |
+
+Specs écrites le 17/12/2026 (`docs/slot-model-spec.md`, `docs/slot-view-spec.md`, `docs/line-view-spec.md`,
+`docs/drag-and-drop-spec.md`), pour la période précédente aux trois niveaux, `today - 1` compris.
 
 Feuille de route proposée (avant l'étape 6, alias `yesterday`) :
 
