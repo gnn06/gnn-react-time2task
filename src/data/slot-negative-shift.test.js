@@ -37,6 +37,9 @@ describe('branchToExpr : décalage négatif', () => {
         ['this_week - 1', 'this_week - 1'],
         ['tomorrow - 1', 'today'],
         ['next_week - 1', 'this_week'],
+        ['tomorrow - 2', 'today - 1'],
+        ['following_week - 3', 'this_week - 1'],
+        ['next_month - 2', 'this_month - 1'],
     ])('%s → %s', (expr, expected) => {
         expect(branchToExpr(parse(expr))).toBe(expected)
     })

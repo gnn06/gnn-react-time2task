@@ -175,8 +175,9 @@ précédente, § 3), qui ne recule plus : le plancher redate à la période pré
   L'emboîtement des créneaux (une ancre plus fine qui suit le présent sous une période passée) n'est pas géré à ce
   stade.
 - **Répétitions** : `every N today`, `every N this_week`, `every N this_month` et `chaque …` gardent leur
-  comportement (§ 7) ; ils ne passent jamais en `- 1`. Dans une tâche multiple, seule la branche non répétée passe
-  en `- 1` (`today every 1 this_week jeudi` → `today - 1 every 1 this_week jeudi`).
+  comportement (§ 7) ; ils ne passent jamais en `- 1`. La répétition vaut pour toute la suite de sa branche : dans
+  `chaque this_month this_week lundi`, le `this_week` reste au roulement semaine. Dans une tâche multiple, seule la
+  branche non répétée passe en `- 1` (`today every 1 this_week jeudi` → `today - 1 every 1 this_week jeudi`).
 - **Tâches faites** : elles roulent aussi, comme les autres.
 
 ## 9. Projection entre familles (via snapDate)

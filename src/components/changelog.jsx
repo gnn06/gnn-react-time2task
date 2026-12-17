@@ -1,9 +1,19 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '13/12/2026';
+export const RELEASE = '17/12/2026';
 
 const text = `
+17/12/2026
+==========
+- nouveaux créneaux de la période précédente : today - 1 (la veille), this_week - 1 (la semaine précédente), this_month - 1 (le mois précédent). Ce sont des créneaux comme les autres, datés (infobulle ou titre), triés avant leur ancre, sans prochain créneau
+- Démarrer Jour, Démarrer Semaine et Démarrer Mois : today, this_week et this_month passent en - 1 au lieu de rester tels quels ; une tâche déjà en - 1 ne recule plus. La suite du créneau est gardée (today aprem → today - 1 aprem, this_week mardi → this_week - 1 mardi) ; les répétitions (every, chaque) ne changent pas
+- vues arbre, liste et ligne : la période précédente a sa case quand une tâche la porte, avant son ancre (arbre : la veille dans la colonne de son jour, débordement le lundi ; liste : colonne Past ; vue ligne : la veille et la semaine précédente, pas le mois)
+- fusion today : today - 1 est fusionné avec le jour de la veille (today - 1/mardi un mercredi) ; en vue ligne, sa case remplace mardi, même vide
+- vue ligne, « Voir autour » : la période précédente est le voisin de gauche (today - 1/mardi avec un filtre today, this_week - 1 avec this_week, this_month - 1 avec this_month)
+- sélecteur de créneau d'une tâche : today - 1, this_week - 1 et this_month - 1 ne sont proposés qu'à une tâche qui les porte, cochés, avant leur ancre ; la flèche avant les fait passer à leur ancre
+- FIX déposer une tâche tomorrow + 1 sur la case tomorrow ne faisait rien ; tomorrow s'ajoute maintenant à la tâche
+
 13/12/2026
 ==========
 - FIX vues arbre, liste et ligne : l'icône « imprécise » manquait sur une tâche today rangée dans la case de son jour avec la fusion today (today/mercredi), et sur une tâche entièrement désactivée ; elle est maintenant calculée au placement des tâches
