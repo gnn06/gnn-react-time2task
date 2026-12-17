@@ -176,3 +176,22 @@ describe('la veille (today - 1) dans la vue list', () => {
         expect(place(tasks, EQ_WED).tasksByPath.get('today - 1').map(x => x.id)).toEqual(['a', 'b']);
     });
 });
+
+describe('période précédente semaine et mois dans la vue list', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const rows = (tasks) => {
+        const { grid, tasksByPath } = placeTasks(buildListGrid(CONF, 'mercredi'), normalizeTasks(tasks));
+        return layoutList(grid, tasksByPath, 'mercredi').rows.map(r => `${r.key}: ${r.cells.map(c => c.slots.map(s => s.path).join('+') || '-').join(' | ')}`);
+    };
+
+    test('sans tâche : Past vide', () => {
+        expect(rows([])).toContain('gen-2: - | this_month this_week | this_month next_week');
+        expect(rows([])).toContain('gen-1: - | this_month | next_month');
+    });
+
+    test('this_week - 1 et this_month - 1 en Past', () => {
+        const r = rows([t('w', 'this_week - 1'), t('m', 'this_month - 1')]);
+        expect(r).toContain('gen-2: this_month this_week - 1 | this_month this_week | this_month next_week');
+        expect(r).toContain('gen-1: this_month - 1 | this_month | next_month');
+    });
+});

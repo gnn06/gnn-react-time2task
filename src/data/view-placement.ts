@@ -1,7 +1,7 @@
 // Étape C du pipeline des vues (cf. docs/vue-refactor.md), commune aux vues tree et list : place chaque
 // alternative de tâche dans la case la plus profonde qui la contient (bubbling), en créant au besoin la case d'un
 // créneau absent de la vue par défaut.
-import { getSlotIdLevel } from './slot-id';
+import { getSlotIdLevel, slotIdInsertionIndex } from './slot-id';
 import { isBranchEqualDeep, isBranchEqualOrInclude } from './slot-branch++';
 import { getBranchHash } from './slot-branch';
 import { appendWithSpace, IDizer } from '../utils/stringUtil';
@@ -26,7 +26,8 @@ function addMissingCell(slots: Slot[], tokens: string[], parentPath = ''): Slot[
         return slots.map(slot => slot === found ? { ...slot, inner: addMissingCell(slot.inner, rest, slot.path) } : slot);
     }
     if (getSlotIdLevel(id) > MAX_INJECTED_LEVEL) return slots;
-    return [...slots, { id, path: appendWithSpace(parentPath, id), inner: [] }];
+    const at = slotIdInsertionIndex(slots.map(slot => slot.id), id);  // période précédente avant son ancre
+    return [...slots.slice(0, at), { id, path: appendWithSpace(parentPath, id), inner: [] }, ...slots.slice(at)];
 }
 
 /** Chemins des cases les plus profondes qui contiennent l'alternative. */

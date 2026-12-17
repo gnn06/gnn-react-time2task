@@ -5,7 +5,7 @@
 // Les cases affichées sont calculées une fois, en amont (lineCells) : la grille (B) et la mise en page (D) en dérivent.
 //
 // Un seul créneau filtré : la vue ligne ne prend pas en charge le filtre à plusieurs créneaux (message dans SlotViewLine).
-import { getSlotIdLevel, rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
+import { getSlotIdLevel, rollingDayWeekday, slotIdInsertionIndex, SLOTIDS_BY_LEVEL } from './slot-id';
 import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, LINE_FAMILIES, LineFamily, Slot, weekRollingDays } from './slot-view';
 import { FusionWeekday } from './view-tasks';
 import { layoutOthers, placeTasks, ViewOthers, ViewPlacement } from './view-placement';
@@ -96,6 +96,11 @@ export interface LineCellsConf {
 }
 
 const parentOf = (path: string): string => tokensOf(path).slice(0, -1).join(' ');
+/** Ajoute des créneaux à une série de frères, chacun à son rang (cf. slotIdInsertionIndex : période précédente avant son ancre). */
+const insertPaths = (paths: string[], added: string[]): string[] => added.reduce((acc, path) => {
+    const at = slotIdInsertionIndex(acc.map(lastId), lastId(path));
+    return [...acc.slice(0, at), path, ...acc.slice(at)];
+}, paths);
 const shiftOf = (id: string): number => {
     const [, sign, shift] = id.match(/ ([+-]) (\d+)$/) ?? [];
     return shift ? (sign === '-' ? -1 : 1) * parseInt(shift) : 0;
@@ -171,7 +176,7 @@ export function lineCells(filterSlots: string[], conf: LineCellsConf, currentWee
 
     if (level < DAY_LEVEL) {
         const paths = level > filterLevel
-            ? [...childIds(filterLevel).map(id => join(filterPath, id)), ...shiftedUnder(filterPath, level)]
+            ? insertPaths(childIds(filterLevel).map(id => join(filterPath, id)), shiftedUnder(filterPath, level))
             : [filterPath];
         return {
             columns: paths.length, rows: [{ key: ROW_TITLE[level].weekDays, titleKey: ROW_TITLE[level].weekDays, paths }],
@@ -261,8 +266,10 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
     let row: (string | null)[] | undefined;
     let index: number;
     if (!parentPath) {
-        // Mois : pas de parent, les mois dans l'ordre (mois décalés hors périmètre, cf. line-view.todo.md).
-        rows = [SLOTIDS_BY_LEVEL[filterLevel] ?? []];
+        // Mois : pas de parent, les mois dans l'ordre (mois décalés hors périmètre, cf. line-view.todo.md), précédés du mois
+        // précédent s'il porte une tâche (cf. docs/line-view-spec.md, Période précédente).
+        const previousMonths = (conf.shiftedSlots ?? []).filter(path => !parentOf(path) && lastId(path).includes(' - '));
+        rows = [insertPaths(SLOTIDS_BY_LEVEL[filterLevel] ?? [], previousMonths)];
         row = rows[0];
         index = row.indexOf(filterPath);
     } else {

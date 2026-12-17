@@ -321,6 +321,20 @@ export function getSlotIdDistance(id1, id2) {
     
 }
 
+/**
+ * Rang d'insertion d'un créneau ajouté parmi ses frères : une période précédente (`this_week - 1`, `this_month - 1`,
+ * `today - 1`) se range avant son ancre, en tête à défaut ; tout autre créneau ajouté va en fin.
+ * @param {string[]} siblingIds ids des frères, dans l'ordre d'affichage
+ * @param {string} id créneau ajouté
+ * @returns {number}
+ */
+export function slotIdInsertionIndex(siblingIds, id) {
+    const [anchor, sign] = id.split(' ')
+    if (sign !== '-') return siblingIds.length
+    const anchorIndex = siblingIds.indexOf(anchor)
+    return anchorIndex === -1 ? 0 : anchorIndex
+}
+
 export function isSlotIdEquals(id1, id2) {
     if (isSlotIdGeneric(id1) || isSlotIdGeneric(id2)) {
         return getSlotIdLevel(id1) === getSlotIdLevel(id2)

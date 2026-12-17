@@ -290,3 +290,20 @@ describe('la veille (today - 1) dans la vue tree', () => {
         expect(tasksByPath.get('this_month this_week mardi').map(x => x.id)).toEqual(['a', 'b']);
     });
 });
+
+describe('période précédente semaine et mois dans la vue tree', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const spans = (tasks) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(CONF), normalizeTasks(tasks));
+        return layoutTree(grid, tasksByPath, 'mercredi').rows.filter(r => r.span).map(r => r.cells[0].slots[0].path);
+    };
+
+    test('sans tâche : pas de case this_week - 1 ni this_month - 1', () => {
+        expect(spans([])).toEqual(['this_month', 'this_month this_week', 'this_month next_week', 'this_month following_week', 'next_month']);
+    });
+
+    test('this_week - 1 avant this_week, this_month - 1 avant this_month', () => {
+        expect(spans([t('w', 'this_week - 1 mardi'), t('m', 'this_month - 1')])).toEqual(['this_month - 1', 'this_month',
+            'this_month this_week - 1', 'this_month this_week', 'this_month next_week', 'this_month following_week', 'next_month']);
+    });
+});

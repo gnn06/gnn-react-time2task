@@ -1,5 +1,5 @@
 import { appendWithSpace } from "../utils/stringUtil";
-import { getSlotIdCurrent, getSlotIdLevel, rollingDayAt, rollingDayWeekday, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
+import { getSlotIdCurrent, getSlotIdLevel, rollingDayAt, rollingDayWeekday, slotIdInsertionIndex, SLOTIDS_BY_LEVEL, WEEK_CALENDAR } from "./slot-id";
 import { getCurrentPathExpr, SlotPath } from "./slot-path";
 
 export interface SlotViewConf {
@@ -248,12 +248,7 @@ export function slotViewAdd(slotView: Slot[], path:string[], currentPath = "") :
                 path: appendWithSpace(currentPath, id),
                 inner: slotViewAdd([], path.slice(1), appendWithSpace(currentPath, id))
             }
-        // période précédente (this_week - 1, this_month - 1, today - 1) : rangée avant son ancre, sinon en tête ;
-        // les autres créneaux ajoutés vont en fin
-        const [anchor, sign] = id.split(' ')
-        if (sign !== '-') return slotView.concat(node)
-        const anchorIndex = slotView.findIndex(el => el.id === anchor)
-        const at = anchorIndex === -1 ? 0 : anchorIndex
+        const at = slotIdInsertionIndex(slotView.map(el => el.id), id)
         return [...slotView.slice(0, at), node, ...slotView.slice(at)]
     }
 }

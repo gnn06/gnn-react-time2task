@@ -899,3 +899,28 @@ describe('la veille (today - 1), today stocké = mercredi', () => {
         expect(filterLineAround(tasks, { slots: [`${W} today`], expression: null }, around).map(t => t.id)).toEqual(['a', 'b']);
     });
 });
+
+describe('période précédente semaine et mois dans la vue ligne', () => {
+    const task = (id, slotExpr) => ({ id, slotExpr });
+    const M = 'this_month';
+    const conf = (tasks) => ({ levelMaxIncluded: null, shiftedSlots: lineShiftedSlots(normalizeTasks(tasks)) });
+
+    test('filtre this_month, niveau semaine : this_week - 1 avant this_week, seulement s\'il porte une tâche', () => {
+        expect(rowsOf(run([M], [], 2).layout).semaine).toEqual([`${M} this_week`, `${M} next_week`, `${M} following_week`]);
+        expect(rowsOf(run([M], [task('a', 'this_week - 1')], 2).layout).semaine)
+            .toEqual([`${M} this_week - 1`, `${M} this_week`, `${M} next_week`, `${M} following_week`]);
+    });
+
+    test('this_month - 1 : pas de case (hors périmètre), la tâche va dans « Autres créneaux » sans filtre mois', () => {
+        const { layout } = run([M], [task('a', 'this_month - 1 this_week')], 2);
+        expect(layout.rows.flatMap(row => row.cells.flatMap(cell => cell.slots.map(slot => slot.path)))
+            .filter(path => path.startsWith('this_month - 1'))).toEqual([]);
+    });
+
+    test('« Voir autour » : la période précédente est le voisin de gauche, si elle porte une tâche', () => {
+        expect(lineAround([`${M} this_week`], conf([]), 'mercredi').before).toEqual([]);
+        expect(lineAround([`${M} this_week`], conf([task('a', 'this_week - 1')]), 'mercredi').before).toEqual([`${M} this_week - 1`]);
+        expect(lineAround([M], conf([]), 'mercredi').before).toEqual([]);
+        expect(lineAround([M], conf([task('a', 'this_month - 1')]), 'mercredi').before).toEqual(['this_month - 1']);
+    });
+});
