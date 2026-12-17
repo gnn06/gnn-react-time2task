@@ -32,7 +32,7 @@ Ordre choisi pour un résultat visible à chaque étape. Le roulement vient **ap
 de `today - 1` sur des données réelles avant que les vues sachent les montrer. Ordre validé le 15/12/2026 (roulement
 après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-déposer en étape à part).
 
-6. **Alias `yesterday`** : `yesterday` = `today - 1` (comme `tomorrow`), forme unique `yesterday` (`_branchAlias`),
+6. **Alias `yesterday`** (reportée le 17/12/2026, à reprendre plus tard ; ne pas démarrer sans demande) : `yesterday` = `today - 1` (comme `tomorrow`), forme unique `yesterday` (`_branchAlias`),
    libellés (`yesterday/mardi`). *Visible* : les cases et la table affichent `yesterday`.
 7. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
 
