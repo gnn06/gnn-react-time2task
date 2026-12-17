@@ -3,6 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
+import { MemoryRouter } from 'react-router';
 
 import taskReducer from '../features/taskSlice';
 import Login from './login';
@@ -41,13 +42,25 @@ describe('Login', () => {
         vi.spyOn(window, 'alert').mockImplementation(() => {});
     });
 
-    function renderLogin() {
+    function renderLogin(isSignIn = true) {
         render(
             <Provider store={createStore()}>
-                <Login isSignIn={true} />
+                <MemoryRouter>
+                    <Login isSignIn={isSignIn} />
+                </MemoryRouter>
             </Provider>
         );
     }
+
+    test('A1 : l\'écran de connexion affiche le lien « Mot de passe oublié ? » vers l\'écran de demande', () => {
+        renderLogin(true);
+        expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute('href', '/forgot-password');
+    });
+
+    test('A2 : l\'écran d\'inscription n\'affiche pas le lien « Mot de passe oublié ? »', () => {
+        renderLogin(false);
+        expect(screen.queryByRole('link', { name: 'Mot de passe oublié ?' })).not.toBeInTheDocument();
+    });
 
     test('le bouton est désactivé pendant la soumission', async () => {
         let resolve;

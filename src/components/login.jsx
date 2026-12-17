@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
+import { Link } from "react-router";
 import { Button, CircularProgress, Paper } from "@mui/material";
 
 import { supabase } from '../services/supabase'
@@ -62,6 +63,7 @@ export default function Login({isSignIn}) {
                         startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}>
                         {isSignIn ? "Login" : "Sign up"}
                     </Button>
+                    {isSignIn && <div className="mt-2 text-sm"><Link to="/forgot-password">Mot de passe oublié ?</Link></div>}
                 </form>
             </Paper>
         </div>

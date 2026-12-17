@@ -9,6 +9,7 @@ import ErrorPage from './components/error-page'
 import HelpMethodo from './components/help-methodo-page.jsx';
 import Changelog from './components/changelog';
 import Login from './components/login';
+import ForgotPassword from './components/forgot-password';
 import Settings from './components/settings';
 import TestComponentRouter from './components/test-component-router';
 import Test from './components/test';
@@ -29,6 +30,10 @@ const router = createHashRouter([
   {
     path: "signup/",
     element: <Login isSignIn={false} />,
+  },
+  {
+    path: "forgot-password/",
+    element: <ForgotPassword />,
   },
   {
     path: "changelog/",
