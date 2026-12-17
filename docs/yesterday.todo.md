@@ -62,14 +62,6 @@ Toutes les étapes A à D sont faites et validées (cf. Historique).
 
 ## À faire, hors étapes
 
-- **Tests E2E à écrire** (avant l'étape 7 ; seuls les cas fusionnés `today - 1/mardi` sont couverts aujourd'hui, par
-  les fichiers 10, 12 et 14) :
-  - roulement « Démarrer Jour » : la fenêtre annonce `today` → `today - 1`, sans lister les tâches déjà en `today - 1` ni `every 2 today`, et,
-    après confirmation, les tâches sont dans leur case `today - 1` (aucun E2E du roulement aujourd'hui : seul le
-    bouton est vérifié, fichier 02) ;
-  - cases `today - 1` sans fusion : vue ligne (colonne de la veille), arbre (colonne de la veille), liste (Past) ;
-  - dépôt d'une tâche `today - 1` sur une case : la case s'ajoute, `today - 1` est gardé ;
-  - sélecteur ouvert sur une tâche `today - 1` : case cochée à gauche de `today`, flèche avant → `today`.
 - **Bug trouvé le 16/12/2026, antérieur à l'évolution** (à traiter sur une branche `fix/…`) : déposer sur une case une
   tâche dont les créneaux couvrent deux semaines (`mardi next_week`, `today next_week`) corrompt son expression
   (`slotExprAdd` renvoie ` + function shift() { [native code] }`). Piste : `branchToTree` met un tableau (multi) comme
@@ -86,6 +78,11 @@ Toutes les étapes A à D sont faites et validées (cf. Historique).
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Tests E2E de la période précédente écrits le 17/12/2026 (`teste2e/16-periode-precedente.pw.test.ts`, 9 tests),
+  branche `feat/yesterday` : roulement jour, semaine, mois (fenêtre de « Démarrer Créneau » vérifiée puis annulée, pour
+  ne pas décaler toutes les tâches du compte E2E) ; cases `today - 1` sans fusion (vue ligne, arbre, liste) ;
+  `this_week - 1` et `this_month - 1` (arbre, liste) ; dépôt (sur `next_week` : une case jour serait ambiguë, le dépôt
+  retenant la case qui recouvre le plus la ligne glissée) ; sélecteur (`today - 1`, `this_week - 1`).
 - Point « `this_week - 1` » retiré de « Hors cible » le 17/12/2026 : traité par les étapes A à D, ses deux questions
   tranchées (le jour est gardé : `this_week mardi` → `this_week - 1 mardi` ; l'emboîtement n'est pas géré :
   `this_month this_week today - 1` → `this_month this_week - 1 today - 1`).
