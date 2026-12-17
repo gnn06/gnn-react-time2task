@@ -1,6 +1,6 @@
 # Mot de passe oublié — idéation
 
-Statut : idéation en cours (pas de spec, pas de commit tant qu'elle n'est pas déclarée aboutie).
+Statut : idéation aboutie ; spécification dans `docs/auth-spec.md`.
 
 ## Contexte
 
@@ -35,9 +35,7 @@ Statut : idéation en cours (pas de spec, pas de commit tant qu'elle n'est pas d
 
 ## Points techniques relevés
 
-- **HashRouter et retour du mail** : l'application utilise `createHashRouter`. Avec le flux Supabase par défaut (implicit),
-  les jetons reviennent dans le fragment `#access_token=…`, ce qui entre en conflit avec le routage par hash.
-  Piste : passer le client en `flowType: 'pkce'` (retour en `?code=…`, hors fragment), à valider.
+- **HashRouter et retour du mail** : tranché dans `docs/auth-spec.md` (jeton dans le mail + `verifyOtp`).
 - **Sortie de session de récupération** : l'entrée dans l'application doit réutiliser la séquence de `loginThunk`
   (token, utilisateur, conf) sans la dupliquer (principe : une règle = un seul point d'application).
 - **Configuration Supabase (dev et prod)** : ajouter l'URL de retour aux « Redirect URLs » et vérifier le modèle de mail « Reset password ».
