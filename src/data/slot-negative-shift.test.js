@@ -246,3 +246,49 @@ describe('roulement « Démarrer Jour » : today → today - 1, plancher', () =>
         expect(roll('today', 'week')).toBe('today')
     })
 })
+
+describe('période précédente aux niveaux semaine et mois (this_week - 1, this_month - 1)', () => {
+    const snapDates = [
+        { slotid: 'this_month', date: '2025-01' },
+        { slotid: 'this_week',  date: '2024-12-30' },
+        { slotid: 'today',      date: '2025-01-01' },
+    ]
+
+    test('date : lundi de la semaine précédente, mois précédent', () => {
+        expect(getDate({ id: 'this_week - 1' }, snapDates)).toBe('2024-12-23')
+        expect(getDate({ id: 'this_month - 1' }, snapDates)).toBe('2024-12')
+        expect(getDate({ id: 'this_week' }, snapDates)).toBe('2024-12-30')
+        expect(getDate({ id: 'following_week + 1' }, snapDates)).toBe('2025-01-20')
+    })
+
+    test('date du joker week : la semaine courante', () => {
+        expect(getDate({ id: 'week' }, snapDates)).toBe('2024-12-30')
+    })
+
+    test('date d\'un jour de la semaine précédente : dans sa semaine', () => {
+        expect(getDate({ id: 'mardi', path: 'this_month this_week - 1 mardi' }, snapDates)).toBe('2024-12-24')
+    })
+
+    test.each([
+        ['this_week - 1', 'this_week'],
+        ['this_week - 1 vendredi', 'this_week lundi'],
+        ['this_week - 1', 'this_week today'],
+        ['this_month - 1', 'this_month'],
+        ['this_month - 1', 'this_month this_week'],
+    ])('tri : %s avant %s', (first, second) => {
+        expect(slotCompare(first, second)).toBe(-1)
+        expect(slotCompare(second, first)).toBe(1)
+    })
+
+    test('filtres : this_week ne ramène pas this_week - 1 ; this_month ramène this_month this_week - 1', () => {
+        expect(isSlotEqualOrInclude('this_week - 1', 'this_week')).toBe(false)
+        expect(isSlotEqualOrInclude('this_week - 1 mardi', 'this_week - 1')).toBe(true)
+        expect(isSlotEqualOrInclude('this_month this_week - 1', 'this_month')).toBe(true)
+        expect(isSlotEqualOrInclude('this_month - 1', 'this_month')).toBe(false)
+    })
+
+    test('prochain créneau : aucun (période passée)', () => {
+        for (const slotExpr of ['this_week - 1', 'this_week - 1 mardi', 'this_month - 1', 'this_month - 1 this_week'])
+            expect(getTaskNextSlotLabel({ slotExpr, status: 'A faire' }, snapDates)).toBeNull()
+    })
+})

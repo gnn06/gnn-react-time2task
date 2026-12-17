@@ -1,5 +1,5 @@
 import moment from "moment"
-import { ANCHOR_IDS_BY_LEVEL, getSlotIdLevel, isAnchor, weight } from "./slot-id"
+import { ANCHOR_IDS_BY_LEVEL, getSlotIdIndex, getSlotIdLevel, isAnchor, weight } from "./slot-id"
 import { getNow } from "../utils/now"
 import { IDizer } from "../utils/stringUtil"
 
@@ -110,15 +110,9 @@ export function getDate(slotID, snapDates) {
         resultDate.add(shift, 'months')
         return resultDate.format("YYYY-MM")
     }
-    if (level === 2) { // week
-        let resultDate = moment(snapDate.date);
-        if (id === 'next_week') {
-            resultDate.add(7, 'days')
-        }
-        if (id === 'following_week') {
-            resultDate.add(14 + 7 * shift, 'days')
-        }
-        return resultDate.format("YYYY-MM-DD");
+    if (level === 2) { // week : this_week + son rang (this_week - 1 = -1, next_week = 1, following_week + 1 = 3)
+        const index = isAnchor(id) ? getSlotIdIndex(slotID.id) : 0  // joker week : la semaine courante
+        return moment(snapDate.date).add(7 * index, 'days').format("YYYY-MM-DD");
     }
     if (level === 3) { // day
         if (isAnchor(id)) {

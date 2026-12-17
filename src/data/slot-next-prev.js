@@ -38,6 +38,9 @@ function getNextPrevBranch(branch, slotPath, comparison) {
         return null
     }
 
+    // période précédente (today - 1, this_week - 1, this_month - 1) : passée, pas de prochain slot
+    if (branch.shift < 0 && !branch.repetition) return null
+
     const weekId = branch.value.find(v => typeof v === 'string' && getSlotIdLevel(v) === 2)
 
     if (!weekId) {
