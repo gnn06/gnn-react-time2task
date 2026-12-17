@@ -34,10 +34,10 @@ describe('slotShift', () => {
             expect(result).toEqual(expected)
         });
         
-        test('restart on NO repeat', () => {
+        test('this_week sans répétition → this_week - 1 (période précédente)', () => {
             const given = { type: 'branch', value: [ 'this_week' ] };
             const result = branchShift(given, 'week');
-            const expected = { type: 'branch', value: [ 'this_week' ] };
+            const expected = { type: 'branch', value: [ 'this_week' ], shift: -1 };
             expect(result).toEqual(expected)
         });
         
@@ -159,10 +159,10 @@ describe('slotShift', () => {
                 expect(result).toEqual(expected)
             });
 
-            test('shift month, no shift because already at start', () => {
+            test('shift month : this_month → this_month - 1 (période précédente)', () => {
                 const given = { type: 'branch', value: [ 'this_month' ] };
                 const result = branchShift(given, 'month');
-                const expected = { type: 'branch', value: [ 'this_month' ] };
+                const expected = { type: 'branch', value: [ 'this_month' ], shift: -1 };
                 expect(result).toEqual(expected)
             });
             

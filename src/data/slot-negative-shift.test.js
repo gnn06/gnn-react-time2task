@@ -298,3 +298,42 @@ describe('période précédente aux niveaux semaine et mois (this_week - 1, this
             expect(getTaskNextSlotLabel({ slotExpr, status: 'A faire' }, snapDates)).toBeNull()
     })
 })
+
+describe('roulement « Démarrer Semaine » et « Démarrer Mois » : ancre courante → - 1, plancher', () => {
+    const roll = (slotExpr, level) => {
+        const [shifted] = taskShiftFilter([{ id: 'a', slotExpr }], level)
+        return shifted ? shifted.slotExpr : slotExpr
+    }
+
+    test.each([
+        ['this_week', 'this_week - 1'],
+        ['this_week mardi', 'this_week - 1 mardi'],
+        ['this_week today', 'this_week - 1 today'],
+        ['this_month this_week', 'this_month this_week - 1'],
+        ['this_month this_week today aprem', 'this_month this_week - 1 today aprem'],
+        ['this_week - 1', 'this_week - 1'],
+        ['this_week - 1 mardi', 'this_week - 1 mardi'],
+        ['next_week', 'this_week'],
+        ['next_week mardi', 'this_week mardi'],
+        ['today', 'today'],
+    ])('semaine : %s → %s', (expr, expected) => {
+        expect(roll(expr, 'week')).toBe(expected)
+    })
+
+    test.each([
+        ['this_month', 'this_month - 1'],
+        ['this_month this_week mardi', 'this_month - 1 this_week mardi'],
+        ['this_month - 1', 'this_month - 1'],
+        ['next_month', 'this_month'],
+        ['next_month this_week', 'this_month this_week'],
+    ])('mois : %s → %s', (expr, expected) => {
+        expect(roll(expr, 'month')).toBe(expected)
+    })
+
+    test('répétitions : jamais - 1', () => {
+        expect(roll('every 1 this_week', 'week')).not.toContain('- 1')
+        expect(roll('every 1 this_week mardi', 'week')).not.toContain('- 1')
+        expect(roll('every 1 this_month', 'month')).not.toContain('- 1')
+        expect(roll('chaque this_week', 'week')).toBe('chaque this_week')
+    })
+})

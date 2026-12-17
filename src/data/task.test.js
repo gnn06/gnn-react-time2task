@@ -535,7 +535,7 @@ describe('taskShiftFilter', () => {
 
     test('expression with space', () => {
         const given    = [ { slotExpr: 'this_week ' } ]
-        const expected = [  ] ;
+        const expected = [ { slotExpr: 'this_week - 1', oldSlotExpr: 'this_week ' } ] ;
         const result = taskShiftFilter(given, 'this_week')
         expect(result).toEqual(expected)
     })

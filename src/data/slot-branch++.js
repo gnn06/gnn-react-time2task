@@ -1,6 +1,6 @@
 import { _chooseSlotForSortBranch, _getBranchPreviousOrShift, branchAlternatives, branchRemoveDisable, isBranchDisable, getBranchFirstSlot, getBranchLowerSlot,
           getBranchWeight, getBranchTail, isBranchEqualShallow } from "./slot-branch";
-import { getSlotIdFamily, getSlotIdFamilyRank, getSlotIdLevel, getSlotIdPrevious } from "./slot-id";
+import { ANCHOR_IDS_BY_LEVEL, getSlotIdFamily, getSlotIdFamilyRank, getSlotIdLevel, getSlotIdPrevious } from "./slot-id";
 
 /**
  * differs from isBranchEqualOrInclude isBranchEqualDeep('this_week lundi', 'this_week') = false)
@@ -128,27 +128,31 @@ export function branchCompare(branch1, branch2) {
 
 }
 
-/**
- * Roulement d'un créneau (« Démarrer Jour », « Démarrer Semaine »…) : chaque ancre du niveau recule d'un cran
- * (tomorrow → today, today + n → today + n - 1). Au niveau jour, today passe en today - 1 (la veille), qui ne recule
- * plus (plancher) ; une répétition (every N today, chaque today) garde son comportement, jamais today - 1.
- */
-/** Ancre qui passe en `- 1` au roulement de son niveau (la veille) ; this_week - 1 : plus tard. */
-const YESTERDAY_ANCHOR = 'today'
+/** Ancre courante d'un niveau (this_month, this_week, today) : elle passe en `- 1` au roulement de ce niveau. */
+const currentAnchorOf = (levelToShift) => ANCHOR_IDS_BY_LEVEL[getSlotIdLevel(levelToShift)]?.[0]
 
-/** Vrai si la tête de branche est today, sans décalage ni répétition : elle passe en today - 1 au roulement jour. */
-function _rollsToYesterday(branch) {
-    return getBranchFirstSlot(branch) === YESTERDAY_ANCHOR && branch.shift === undefined
-        && branch.repetition === undefined && !branch.flags?.includes('chaque')
+/** Vrai si la tête de branche est l'ancre courante, sans décalage ni répétition : elle passe en `- 1` au roulement. */
+function _rollsToPrevious(branch, anchor) {
+    return getBranchFirstSlot(branch) === anchor && branch.shift === undefined && !_isRepeated(branch)
 }
 
+/** Vrai si la branche est répétée (every N, chaque) : la répétition vaut pour toute sa suite. */
+const _isRepeated = (branch) => branch.repetition !== undefined || branch.flags?.includes('chaque') === true
+
+/**
+ * Roulement d'un créneau (« Démarrer Mois / Semaine / Jour ») : chaque ancre du niveau recule d'un cran
+ * (tomorrow → today, next_week → this_week, today + n → today + n - 1). L'ancre courante passe en `- 1` (la période
+ * précédente : today - 1, this_week - 1, this_month - 1), qui ne recule plus (plancher) ; la suite du chemin est
+ * gardée (this_week today → this_week - 1 today). Une répétition (every N, chaque) garde son comportement, jamais
+ * `- 1`. Cf. docs/slot-model-spec.md, § 8.
+ */
 export function branchShift (branch, levelToShift) {
     if (branch === undefined) return undefined
     if (typeof branch === 'string') {
         const sameLevel = getSlotIdLevel(branch) === getSlotIdLevel(levelToShift);
         const relatifPresentOnly = getSlotIdFamily(levelToShift) === 'generic'
             && getSlotIdFamily(branch) !== 'relatifPresent';
-        if (sameLevel && branch === YESTERDAY_ANCHOR) {
+        if (sameLevel && branch === currentAnchorOf(levelToShift)) {
             return { type: 'branch', value: [branch], shift: -1 }
         }
         if (sameLevel && !relatifPresentOnly) {
@@ -163,7 +167,8 @@ export function branchShift (branch, levelToShift) {
         const sameLevelBranch = getSlotIdLevel(headId) === getSlotIdLevel(levelToShift);
         const relatifPresentOnlyBranch = getSlotIdFamily(levelToShift) === 'generic'
             && getSlotIdFamily(headId) !== 'relatifPresent';
-        if (sameLevelBranch && _rollsToYesterday(branch)) {
+        const anchor = currentAnchorOf(levelToShift);
+        if (sameLevelBranch && _rollsToPrevious(branch, anchor)) {
             head = { ...branch, shift: -1 }
         } else if (sameLevelBranch && !relatifPresentOnlyBranch) {
             head = _getBranchPreviousOrShift(branch)
@@ -171,14 +176,16 @@ export function branchShift (branch, levelToShift) {
             head = branch;
         }
         if (branch.value.length > 1) {
-            // today en queue (this_week today aprem) : regroupé avec ses sous-créneaux dans une branche imbriquée, qui
-            // porte le décalage (this_week today - 1 aprem), comme la lit le parser
+            // ancre courante en queue (this_week today aprem, this_month this_week mardi) : regroupée avec sa suite dans
+            // une branche imbriquée, qui porte le décalage (this_week today - 1 aprem), comme la lit le parser
+            // Dans une branche répétée (chaque this_month this_week lundi), l'ancre de la suite ne passe pas en - 1.
             const rest = branch.value.slice(1)
-            const todayIndex = rest.indexOf(YESTERDAY_ANCHOR)
-            const regrouped = todayIndex >= 0 && getSlotIdLevel(YESTERDAY_ANCHOR) === getSlotIdLevel(levelToShift)
-                ? [...rest.slice(0, todayIndex), { type: 'branch', value: rest.slice(todayIndex) }]
+            const repeated = _isRepeated(branch)
+            const anchorIndex = repeated ? -1 : rest.indexOf(anchor)
+            const regrouped = anchorIndex >= 0
+                ? [...rest.slice(0, anchorIndex), { type: 'branch', value: rest.slice(anchorIndex) }]
                 : rest
-            const tail = regrouped.map(el => branchShift(el, levelToShift))
+            const tail = regrouped.map(el => repeated && el === anchor ? el : branchShift(el, levelToShift))
             return {...head, value: head.value.slice(0,1).concat(tail)}
         } else {
             return head;
