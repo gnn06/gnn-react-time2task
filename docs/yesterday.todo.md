@@ -36,6 +36,33 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
    libellés (`yesterday/mardi`). *Visible* : les cases et la table affichent `yesterday`.
 7. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
 
+## Point intercalé avant l'alias : `this_week - 1` et `this_month - 1` (idéation aboutie le 17/12/2026)
+
+| Sujet | Décision |
+|---|---|
+| Sens | `this_week - 1` = la semaine précédente, `this_month - 1` = le mois précédent, comme `today - 1` = la veille |
+| Roulement | Démarrer Semaine : `this_week` → `this_week - 1` ; Démarrer Mois : `this_month` → `this_month - 1` ; `- 1` ne recule plus (plancher) |
+| Suite du chemin | L'ancre du niveau roulé passe en `- 1`, la suite est gardée telle quelle, ancres plus fines comprises : `this_week mardi` → `this_week - 1 mardi`, `this_week today` → `this_week - 1 today`, `this_month this_week mardi` → `this_month - 1 this_week mardi`. L'emboîtement des créneaux n'est pas géré à ce stade |
+| Répétitions | `every N this_week`, `every N this_month` gardent leur comportement, jamais `- 1` (comme `every N today`) |
+| Tâches faites | Elles roulent aussi |
+| Tri | `this_week - 1` < `this_week` ; `this_month - 1` < `this_month` |
+| Date | Lundi de la semaine précédente ; mois précédent. Bug latent : `getDate` rend la date de `this_week` pour `this_week - 1` |
+| Prochain créneau | Vide (période passée), comme `today - 1` |
+| Filtres | Le filtre `this_week` ne ramène pas `this_week - 1` ; le filtre `this_month` ramène `this_month this_week - 1` |
+| Vues | Alignées sur `today - 1` : vue ligne, case seulement si non vide (comme `following_week + n`) ; arbre, ligne avant `this_week` / `this_month` si non vide ; liste, colonne Past des lignes semaine / mois si non vide |
+| Sélecteur | Pas proposé à une tâche qui ne le porte pas ; sur une tâche qui le porte, case cochée à gauche de `this_week` / `this_month` ; flèche avant → `this_week` / `this_month`, flèche arrière sans effet |
+| Glisser-déposer | Comme pour toute tâche : la case s'ajoute |
+
+Feuille de route proposée (avant l'étape 6, alias `yesterday`) :
+
+- **A. Date** : `this_week - 1` et `this_month - 1` datés ; tri, filtres et prochain créneau vérifiés par des tests.
+  *Visible* : la date de la période précédente en infobulle ou dans le titre.
+- **B. Cases** : `this_week - 1` et `this_month - 1` dans les vues ligne, arbre et liste. *Visible* : une tâche
+  `this_week - 1` apparaît dans sa case.
+- **C. Sélecteur** : case cochée à gauche de l'ancre, flèches. *Visible* : ouvrir le sélecteur d'une tâche
+  `this_week - 1`.
+- **D. Roulement** : Démarrer Semaine et Démarrer Mois. *Visible* : la fenêtre annonce `this_week` → `this_week - 1`.
+
 ## À faire, hors étapes
 
 - **Tests E2E à écrire** (avant l'étape 7 ; seuls les cas fusionnés `today - 1/mardi` sont couverts aujourd'hui, par
