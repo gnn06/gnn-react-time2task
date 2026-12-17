@@ -77,9 +77,6 @@ Toutes les étapes A à D sont faites et validées (cf. Historique).
 
 ## Hors cible, pour plus tard
 
-- **`this_week - 1`** (plancher du roulement semaine). Points ouverts : une tâche `this_week mardi` deviendrait
-  `this_week - 1 mardi` (garder ou retirer le jour ?) ; une tâche `this_month this_week today - 1` ne doit pas
-  devenir `this_week - 1 today - 1` (`today - 1` reste attaché à la semaine courante ?).
 - **Jours de week-end**, dont `today - 1` le lundi (`docs/line-view.todo.md`, Week-end).
 - **Peut-être** une règle propre aux heures de `today - 1` (`today - 1 aprem` → `today - 1`), écartée pour
   l'instant.
@@ -89,6 +86,9 @@ Toutes les étapes A à D sont faites et validées (cf. Historique).
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Point « `this_week - 1` » retiré de « Hors cible » le 17/12/2026 : traité par les étapes A à D, ses deux questions
+  tranchées (le jour est gardé : `this_week mardi` → `this_week - 1 mardi` ; l'emboîtement n'est pas géré :
+  `this_month this_week today - 1` → `this_month this_week - 1 today - 1`).
 - Étape D (période précédente semaine et mois) : Démarrer Semaine et Démarrer Mois font passer `this_week` et
   `this_month` en `- 1` (plancher), suite du chemin gardée, répétitions inchangées, y compris dans une branche répétée
   (`chaque this_month this_week lundi`). Validée le 17/12/2026, branche `feat/yesterday`. Pas d'E2E du roulement.
