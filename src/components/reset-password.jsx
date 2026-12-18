@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button, CircularProgress, Paper } from "@mui/material";
 
-import { verifyRecoveryToken } from "../services/password-reset";
+import { verifyRecoveryToken, updatePassword } from "../services/password-reset";
+import { openSessionThunk } from "../features/auth-thunk";
 
+const MISMATCH_ERROR = "Les deux mots de passe ne correspondent pas.";
 const EXPIRED_NOTICE = "Le lien a expiré ou a déjà été utilisé. Saisis ton email pour en recevoir un nouveau.";
 
 const inputClassName = "shadow appearance-none border rounded border-gray-500 focus:shadow-outline-none py-1 px-2 w-full leading-tigth";
 
 // Écran de réinitialisation, atteint par le lien du mail (docs/auth-spec.md, règles C et D).
+// Écart connu : les erreurs s'affichent dans le formulaire, alors que l'écran de connexion utilise alert (à harmoniser).
 export default function ResetPassword() {
 
+    const dispatch = useDispatch();
     const navigate = useNavigate();
     const tokenHash = useSearchParams()[0].get('token_hash');
     const [session, setSession] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState(null);
 
     // Le jeton est à usage unique : la vérification est mémorisée pour que le double effet
     // de StrictMode s'abonne à la même promesse au lieu de vérifier deux fois (le 2e appel échouerait).
@@ -29,8 +36,24 @@ export default function ResetPassword() {
         );
     }, [tokenHash, navigate]);
 
-    function submitHandle(e) {
+    async function submitHandle(e) {
         e.preventDefault()
+        const formData = new FormData(e.target);
+        const password = formData.get('password');
+        if (password !== formData.get('confirmation')) {
+            setError(MISMATCH_ERROR);
+            return;
+        }
+        setIsSubmitting(true);
+        setError(null);
+        try {
+            await updatePassword(password);
+            await dispatch(openSessionThunk(session));
+            navigate('/', { replace: true });
+        } catch (err) {
+            setError(err.message);
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -48,7 +71,11 @@ export default function ResetPassword() {
                             <label className="block text-sm font-bold mb-1" htmlFor="confirmation">Confirmation</label>
                             <input className={inputClassName} id="confirmation" name="confirmation" type="password" required />
                         </div>
-                        <Button type="submit" variant="contained">Enregistrer</Button>
+                        {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
+                        <Button type="submit" variant="contained" disabled={isSubmitting}
+                            startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}>
+                            Enregistrer
+                        </Button>
                     </form>}
             </Paper>
         </div>

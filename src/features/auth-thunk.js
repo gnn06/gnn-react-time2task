@@ -7,15 +7,20 @@ import { localStoreAccessToken, localStoreUser } from '../services/browser-stora
 export const loginThunk = (email, password) => async (dispatch) => {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  await dispatch(openSessionThunk(data.session));
+};
 
+// Ouverture de session : point unique après toute authentification réussie
+// (connexion, réinitialisation du mot de passe — docs/auth-spec.md, E1).
+export const openSessionThunk = (session) => async (dispatch) => {
   // 1. Stocker le token
-  localStoreAccessToken(data.session.access_token);
-  dispatch(accessToken(data.session.access_token));
+  localStoreAccessToken(session.access_token);
+  dispatch(accessToken(session.access_token));
 
   // 2. Stocker l'user
-  localStoreUser(data.user.id, data.user.email);
-  dispatch(login(data.user));
+  localStoreUser(session.user.id, session.user.email);
+  dispatch(login(session.user));
 
   // 3. Charger la conf depuis l'API
-  await dispatch(loadAllUserConfThunk(data.user.id));
+  await dispatch(loadAllUserConfThunk(session.user.id));
 };

@@ -22,3 +22,10 @@ export async function verifyRecoveryToken(tokenHash) {
     if (error) throw error
     return data.session
 }
+
+// Enregistre le nouveau mot de passe de l'utilisateur de la session en cours (docs/auth-spec.md, D2) ;
+// lève l'erreur renvoyée (D3).
+export async function updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw error
+}

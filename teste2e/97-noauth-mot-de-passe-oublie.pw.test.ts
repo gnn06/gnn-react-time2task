@@ -1,4 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
+import { waitForAppReady } from './helpers/api';
+
+const TEST_EMAIL    = process.env.E2E_EMAIL    ?? 'e2e@gorsini.fr';
+const TEST_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e';
 
 // Mot de passe oublié (docs/auth-spec.md). L'appel à Supabase est intercepté : aucun mail n'est envoyé.
 test.describe('Mot de passe oublié', () => {
@@ -80,5 +84,49 @@ test.describe('Mot de passe oublié', () => {
         await expect(page.getByLabel('Confirmation')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
         expect(verifyBody).toMatchObject({ token_hash: 'jeton-simule', type: 'recovery' });
+    });
+
+    // Simule un lien valide : la vérification du jeton renvoie une vraie session du compte E2E
+    // (obtenue par connexion sur la base dev), et le changement de mot de passe est intercepté
+    // pour ne pas modifier le mot de passe du compte E2E.
+    async function openValidLink(page: Page) {
+        let updatedPassword: string | null = null;
+        await page.route('**/auth/v1/verify**', async route => {
+            const tokenUrl = route.request().url().replace(/\/verify.*$/, '/token?grant_type=password');
+            const response = await route.fetch({ url: tokenUrl, method: 'POST',
+                headers: route.request().headers(),
+                postData: JSON.stringify({ email: TEST_EMAIL, password: TEST_PASSWORD }) });
+            await route.fulfill({ response });
+        });
+        await page.route('**/auth/v1/user**', async route => {
+            if (route.request().method() !== 'PUT') return route.fallback();
+            updatedPassword = route.request().postDataJSON().password;
+            await route.fulfill({ status: 200, contentType: 'application/json',
+                body: JSON.stringify({ id: '00000000-0000-0000-0000-000000000000', aud: 'authenticated', email: TEST_EMAIL,
+                                       app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() }) });
+        });
+        await page.goto('#/reset-password/?token_hash=jeton-simule&type=recovery');
+        await expect(page.getByLabel('Nouveau mot de passe')).toBeVisible();
+        return () => updatedPassword;
+    }
+
+    test('D1 : les deux champs diffèrent → message, rien n\'est envoyé', async ({ page }) => {
+        const updated = await openValidLink(page);
+        await page.getByLabel('Nouveau mot de passe').fill('secret-1');
+        await page.getByLabel('Confirmation').fill('secret-2');
+        await page.getByRole('button', { name: 'Enregistrer' }).click();
+        await expect(page.getByText('Les deux mots de passe ne correspondent pas.')).toBeVisible();
+        expect(updated()).toBeNull();
+    });
+
+    test('D2-D4 : mot de passe enregistré → entrée directe dans l\'application', async ({ page }) => {
+        const updated = await openValidLink(page);
+        await page.getByLabel('Nouveau mot de passe').fill('secret-1');
+        await page.getByLabel('Confirmation').fill('secret-1');
+        await page.getByRole('button', { name: 'Enregistrer' }).click();
+        await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible({ timeout: 10000 });
+        await waitForAppReady(page);
+        expect(updated()).toBe('secret-1');
+        expect(new URL(page.url()).hash).toBe('#/');
     });
 });
