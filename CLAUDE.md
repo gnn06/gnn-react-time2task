@@ -46,6 +46,7 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 
 - Vérifier que la couverture de test correspond à la spec (cas nominaux + cas limites)
 - Mettre à jour la spec si des décisions ont été prises pendant le développement
+- Fichier d'idéation (`docs/<sujet>.todo.md`) : reporter dans la spec ce qui n'y figure pas encore (décisions, hors périmètre, contraintes techniques, lien vers la carte du backlog), puis supprimer le fichier ; l'historique git en garde la trace
 - Lancer les tests E2E Playwright (suite complète) et en rapporter le résultat
 - Mettre à jour `src/components/changelog.jsx`
 

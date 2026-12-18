@@ -8,7 +8,11 @@ La **table de loi** énonce les décisions, une règle atomique par ligne. Le **
 justifications. En cas de doute, la table de loi fait foi.
 
 Hors périmètre : le changement de mot de passe d'un utilisateur connecté (entrée de menu), et
-l'inscription (`#/signup/`).
+l'inscription (`#/signup/`). L'écran de réinitialisation pourra servir au premier ; à noter alors : si
+l'option Supabase « Secure password change » est active, une session ouverte depuis plus de 24 h doit se
+réauthentifier (code envoyé par mail) avant `updateUser`.
+
+Backlog Notion : carte « compléter login ».
 
 ---
 
