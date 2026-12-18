@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Button, CircularProgress, Paper } from "@mui/material";
 
 import { requestPasswordReset } from "../services/password-reset";
@@ -8,6 +8,7 @@ import { requestPasswordReset } from "../services/password-reset";
 // Écart connu : les erreurs s'affichent dans le formulaire, alors que l'écran de connexion utilise alert (à harmoniser).
 export default function ForgotPassword() {
 
+    const notice = useLocation().state?.notice;
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSent, setIsSent] = useState(false);
     const [error, setError] = useState(null);
@@ -31,6 +32,7 @@ export default function ForgotPassword() {
     <div className="h-screen flex items-center justify-center" >
         <div className="w-full max-w-xs">
             <Paper elevation={1} sx={{ padding: 2 }}>
+                {notice && !isSent && <p className="mb-3 text-sm">{notice}</p>}
                 {isSent
                     ? <p className="text-sm">Si un compte existe pour cet email, un mail contenant un lien de réinitialisation vient d'être envoyé.</p>
                     : <form className="bg-white" onSubmit={submitHandle}>

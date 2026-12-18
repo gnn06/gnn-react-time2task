@@ -47,6 +47,16 @@ describe('ForgotPassword', () => {
         expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute('href', '/');
     });
 
+    test('C3 : le message transmis par la navigation précède le formulaire', () => {
+        render(
+            <MemoryRouter initialEntries={[{ pathname: '/', state: { notice: 'Le lien a expiré.' } }]}>
+                <ForgotPassword />
+            </MemoryRouter>
+        );
+        expect(screen.getByText('Le lien a expiré.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Envoyer le lien' })).toBeInTheDocument();
+    });
+
     test('B2 : la demande est envoyée avec l\'email saisi', async () => {
         requestPasswordReset.mockResolvedValue();
         renderForgotPassword();

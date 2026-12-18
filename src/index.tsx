@@ -10,6 +10,7 @@ import HelpMethodo from './components/help-methodo-page.jsx';
 import Changelog from './components/changelog';
 import Login from './components/login';
 import ForgotPassword from './components/forgot-password';
+import ResetPassword from './components/reset-password';
 import Settings from './components/settings';
 import TestComponentRouter from './components/test-component-router';
 import Test from './components/test';
@@ -34,6 +35,10 @@ const router = createHashRouter([
   {
     path: "forgot-password/",
     element: <ForgotPassword />,
+  },
+  {
+    path: "reset-password/",
+    element: <ResetPassword />,
   },
   {
     path: "changelog/",

@@ -49,4 +49,36 @@ test.describe('Mot de passe oublié', () => {
         await expect(page.getByText('email rate limit exceeded')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Envoyer le lien' })).toBeEnabled();
     });
+
+    const EXPIRED = 'Le lien a expiré ou a déjà été utilisé. Saisis ton email pour en recevoir un nouveau.';
+
+    test('C3 : jeton invalide (vérifié par la base dev) → écran de demande précédé du message', async ({ page }) => {
+        await page.goto('#/reset-password/?token_hash=jeton-invalide&type=recovery');
+        await expect(page.getByText(EXPIRED)).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Envoyer le lien' })).toBeVisible();
+    });
+
+    test('C3 : lien sans jeton → écran de demande précédé du message', async ({ page }) => {
+        await page.goto('#/reset-password/');
+        await expect(page.getByText(EXPIRED)).toBeVisible();
+    });
+
+    test('C1-C2 : jeton valide (réponse simulée) → formulaire nouveau mot de passe', async ({ page }) => {
+        let verifyBody: any = null;
+        await page.route('**/auth/v1/verify**', async route => {
+            verifyBody = route.request().postDataJSON();
+            const now = Math.floor(Date.now() / 1000);
+            await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+                access_token: 'fake-access-token', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600,
+                refresh_token: 'fake-refresh-token',
+                user: { id: '00000000-0000-0000-0000-000000000000', aud: 'authenticated', email: 'user@example.com',
+                        app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() },
+            }) });
+        });
+        await page.goto('#/reset-password/?token_hash=jeton-simule&type=recovery');
+        await expect(page.getByLabel('Nouveau mot de passe')).toBeVisible();
+        await expect(page.getByLabel('Confirmation')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+        expect(verifyBody).toMatchObject({ token_hash: 'jeton-simule', type: 'recovery' });
+    });
 });

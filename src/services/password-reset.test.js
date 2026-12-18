@@ -1,11 +1,11 @@
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
 vi.mock('./supabase', () => ({
-    supabase: { auth: { resetPasswordForEmail: vi.fn() } }
+    supabase: { auth: { resetPasswordForEmail: vi.fn(), verifyOtp: vi.fn() } }
 }));
 
 import { supabase } from './supabase';
-import { buildResetRedirectUrl, requestPasswordReset } from './password-reset';
+import { buildResetRedirectUrl, requestPasswordReset, verifyRecoveryToken } from './password-reset';
 
 describe('buildResetRedirectUrl', () => {
     test('B2 : origine + chemin de l\'application + route de réinitialisation', () => {
@@ -33,5 +33,26 @@ describe('requestPasswordReset', () => {
     test('B5 : lève l\'erreur renvoyée par Supabase', async () => {
         supabase.auth.resetPasswordForEmail.mockResolvedValue({ data: null, error: new Error('email rate limit exceeded') });
         await expect(requestPasswordReset('user@test.com')).rejects.toThrow('email rate limit exceeded');
+    });
+});
+
+describe('verifyRecoveryToken', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    test('C1 : vérifie le jeton du lien auprès de Supabase et renvoie la session', async () => {
+        const session = { access_token: 'at', user: { id: 'u1', email: 'user@test.com' } };
+        supabase.auth.verifyOtp.mockResolvedValue({ data: { session, user: session.user }, error: null });
+        await expect(verifyRecoveryToken('hash123')).resolves.toBe(session);
+        expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'hash123', type: 'recovery' });
+    });
+
+    test('C3 : jeton expiré ou déjà utilisé → lève l\'erreur de Supabase', async () => {
+        supabase.auth.verifyOtp.mockResolvedValue({ data: { session: null, user: null }, error: new Error('Email link is invalid or has expired') });
+        await expect(verifyRecoveryToken('hash123')).rejects.toThrow('Email link is invalid or has expired');
+    });
+
+    test('C3 : jeton absent → lève une erreur sans appeler Supabase', async () => {
+        await expect(verifyRecoveryToken(null)).rejects.toThrow();
+        expect(supabase.auth.verifyOtp).not.toHaveBeenCalled();
     });
 });

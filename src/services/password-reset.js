@@ -13,3 +13,12 @@ export async function requestPasswordReset(email) {
     })
     if (error) throw error
 }
+
+// Vérifie le jeton du lien de récupération (docs/auth-spec.md, C1) et renvoie la session ouverte par Supabase.
+// Lève une erreur si le jeton est absent, expiré ou déjà utilisé (C3).
+export async function verifyRecoveryToken(tokenHash) {
+    if (!tokenHash) throw new Error('Lien de récupération sans jeton')
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+    if (error) throw error
+    return data.session
+}
