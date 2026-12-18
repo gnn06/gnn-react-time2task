@@ -44,12 +44,6 @@ Statut : idéation aboutie ; spécification dans `docs/auth-spec.md`.
 - **Tests E2E** : lire le mail ou générer le lien demande la clé `service_role`, interdite dans le dépôt. Les E2E se limiteraient donc
   à l'affichage du lien, de l'écran de demande et du message ; le reste serait couvert par les tests unitaires (client Supabase mocké).
 
-## Découpage proposé (résultat visuel au plus tôt)
-
-1. Lien « Mot de passe oublié ? » plus écran de demande (formulaire seul, visible).
-2. Appel `resetPasswordForEmail` et message de confirmation.
-3. Détection du retour par le lien du mail et affichage de l'écran « nouveau mot de passe ».
-4. `updateUser` et fin de parcours (selon Q4).
-5. Cas d'erreur (lien expiré, mot de passe refusé par Supabase).
-
 ## Historique
+
+- 2026-12-18, `feat/mot-de-passe-oublie` : parcours complet livré en 4 étapes (lien et écran de demande, envoi de la demande, écran de réinitialisation et lien expiré, enregistrement et entrée dans l'application). Spec : `docs/auth-spec.md`.

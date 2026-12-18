@@ -1,9 +1,14 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '05/12/2026';
+export const RELEASE = '18/12/2026';
 
 const text = `
+18/12/2026
+==========
+- mot de passe oublié : un lien « Mot de passe oublié ? » sur l'écran de connexion permet de recevoir par mail un lien de réinitialisation. Le message de confirmation est le même que l'email corresponde ou non à un compte
+- le lien du mail ouvre un écran où l'on saisit le nouveau mot de passe deux fois ; une fois enregistré, on entre directement dans l'application. Un lien expiré ou déjà utilisé ramène à la demande d'un nouveau lien
+
 05/12/2026
 ==========
 - fenêtre de la tâche : une expression saisie dont un créneau en contient un autre (this_week | this_week vendredi) est enregistrée sans le créneau englobant (this_week vendredi), comme le fait le sélecteur de créneau

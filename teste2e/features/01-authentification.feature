@@ -33,3 +33,23 @@ Fonctionnalité: Authentification
     Quand je recharge la page
     Alors le formulaire de connexion est affiché
     Et je ne peux pas accéder à l'interface sans me reconnecter
+
+  Scénario: Demande de réinitialisation du mot de passe
+    Étant donné que je suis sur le formulaire de connexion
+    Quand je clique sur « Mot de passe oublié ? »
+    Et que je saisis mon email et valide
+    Alors un message indique qu'un mail a été envoyé si un compte existe pour cet email
+
+  Scénario: Lien de réinitialisation expiré ou déjà utilisé
+    Étant donné que j'ouvre un lien de réinitialisation expiré ou déjà utilisé
+    Alors l'écran de demande est affiché, précédé d'un message m'invitant à demander un nouveau lien
+
+  Scénario: Nouveau mot de passe enregistré
+    Étant donné que j'ouvre un lien de réinitialisation valide
+    Quand je saisis deux fois le même nouveau mot de passe et valide
+    Alors je suis connecté et l'interface principale est affichée
+
+  Scénario: Confirmation différente
+    Étant donné que j'ouvre un lien de réinitialisation valide
+    Quand je saisis deux mots de passe différents et valide
+    Alors un message indique que les deux mots de passe ne correspondent pas

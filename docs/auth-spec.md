@@ -71,11 +71,27 @@ donne un point unique pour traiter le lien expiré (C3).
 - Le client Supabase reste en mode implicite : un lien de cette forme ne contient ni `access_token` ni `code`,
   il n'est donc pas intercepté par la détection automatique de session du client.
 
+### Vérification du lien (C1, C3)
+
+- La vérification est faite une seule fois par affichage de l'écran : le jeton est à usage unique, et
+  `React.StrictMode` exécute deux fois les effets en dev. La promesse de vérification est mémorisée
+  (`useRef`) ; un second appel échouerait et afficherait à tort « lien expiré ».
+- C3 navigue vers `#/forgot-password/` (en remplaçant l'entrée d'historique) en transmettant le message
+  dans l'état de navigation ; l'écran de demande affiche ce message au-dessus du formulaire tant que la
+  demande n'est pas envoyée.
+
 ### Ouverture de session (E1, D4)
 
-`loginThunk` enchaîne aujourd'hui l'authentification et l'ouverture de session. La réinitialisation
-a besoin de la seconde partie seule. Elle est extraite dans un thunk qui reçoit la session
-(`openSessionThunk(session)` ou équivalent), appelé par `loginThunk` et par l'écran de réinitialisation.
+`loginThunk` enchaînait l'authentification et l'ouverture de session. L'ouverture de session est extraite
+dans `openSessionThunk(session)` (`src/features/auth-thunk.js`), appelé par `loginThunk` et par l'écran de
+réinitialisation avec la session renvoyée par la vérification du lien. Après l'ouverture, l'écran de
+réinitialisation navigue vers `#/` (application principale).
+
+### Code
+
+- `src/services/password-reset.js` : appels Supabase (`requestPasswordReset`, `verifyRecoveryToken`,
+  `updatePassword`) et adresse de retour (`buildResetRedirectUrl`).
+- `src/components/forgot-password.jsx` (règles B, message de C3), `src/components/reset-password.jsx` (C, D).
 
 ### Messages d'erreur
 
@@ -92,5 +108,9 @@ dans le formulaire (B3, B5, C3, D1, D3), comme le fait le bloc de référence de
 ### Tests
 
 - Unitaires (client Supabase simulé) : toutes les règles.
-- E2E (base dev) : A1, A2, B1, B3 (appel `recover` intercepté par Playwright, pour ne pas envoyer de mail),
-  C3 (jeton invalide). Le parcours complet avec un vrai mail n'est pas testable sans clé `service_role`.
+- E2E (base dev, `teste2e/97-noauth-mot-de-passe-oublie.pw.test.ts`) : A1, A2, B1, B2-B3 et B5 (appel `recover`
+  intercepté, aucun mail envoyé), C3 (jeton invalide vérifié par la base dev, lien sans jeton), C1-C2, D1 et D2-D4.
+  Pour C1-C2 et D, la vérification du lien est interceptée et renvoie une vraie session du compte E2E (connexion
+  sur la base dev) ; le changement de mot de passe est intercepté pour ne pas modifier celui du compte E2E.
+- Non couvert automatiquement : la réception et le contenu du vrai mail (modèle et « Redirect URLs » Supabase),
+  à vérifier à la main après toute modification de la configuration Supabase.
