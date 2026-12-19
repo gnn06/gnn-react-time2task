@@ -135,6 +135,8 @@ test.describe('Période précédente', () => {
 
     test('dépôt d\'une tâche today - 1 sur next_week : next_week s\'ajoute, today - 1 est gardé', async ({ page }) => {
         const tVeille = uniqueTitle('depot-veille');
+        // fenêtre haute : la case next_week, en bas du panneau, et la poignée de la table doivent être visibles ensemble
+        await page.setViewportSize({ width: 1280, height: 1600 });
         await preparer(page, [[tVeille, 'today - 1']], { view: 'tree', levelMaxIncluded: null, mergeToday: false, around: false, families: ['weekDays', 'rollingDays'] });
         const row = taskRows(page).nth(await getTaskRowIndex(page, tVeille));
         const handle = await row.locator('td').first().locator('svg').boundingBox();
