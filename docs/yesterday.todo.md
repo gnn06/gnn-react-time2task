@@ -34,7 +34,6 @@ après les vues et le glisser-déposer, étapes 2 et 3 séparées, glisser-dépo
 
 6. **Alias `yesterday`** (reportée le 17/12/2026, à reprendre plus tard ; ne pas démarrer sans demande) : `yesterday` = `today - 1` (comme `tomorrow`), forme unique `yesterday` (`_branchAlias`),
    libellés (`yesterday/mardi`). *Visible* : les cases et la table affichent `yesterday`.
-7. **Fin d'évolution** : spec mise à jour, suite E2E complète, changelog.
 
 ## Point intercalé avant l'alias : `this_week - 1` et `this_month - 1` (idéation aboutie le 17/12/2026)
 
@@ -78,6 +77,9 @@ Toutes les étapes A à D sont faites et validées (cf. Historique).
 - Idéation et feuille de route, le 15/12/2026, branche `feat/yesterday`.
 - Idéation déclarée aboutie le 16/12/2026 ; sens de `today - 1` corrigé : la veille (J-1), le plancher redate les tâches
   plus anciennes.
+- Étape 7, fin d'évolution (spec complétée, couverture vérifiée, changelog du 17/12/2026, suite E2E complète : 77
+  réussis, 1 ignoré, 1 instable « tree, bubbling » qui passe relancé seul), validée le 19/12/2026, branche
+  `feat/yesterday`. Fusion dans `master` pas encore faite (intégrer d'abord les commits « mot de passe oublié »).
 - Tests E2E de la période précédente écrits le 17/12/2026 (`teste2e/16-periode-precedente.pw.test.ts`, 9 tests),
   branche `feat/yesterday` : roulement jour, semaine, mois (fenêtre de « Démarrer Créneau » vérifiée puis annulée, pour
   ne pas décaler toutes les tâches du compte E2E) ; cases `today - 1` sans fusion (vue ligne, arbre, liste) ;
