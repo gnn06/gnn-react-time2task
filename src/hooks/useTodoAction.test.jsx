@@ -215,8 +215,8 @@ describe('useTodoAction', () => {
   test('should call filterSlotExpr with correct parameters', () => {
     renderHook(() => useTodoAction(), { wrapper });
 
-    // snapDates non chargées : table de fusion today vide
-    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week', {});
+    // snapDates non chargées : pas de jour de fusion
+    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week', null);
   });
 
   test('transmet la table de fusion today au filtre (action Todo = ce que voit l\'utilisateur)', () => {
@@ -227,7 +227,7 @@ describe('useTodoAction', () => {
 
     renderHook(() => useTodoAction(), { wrapper });
 
-    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week', { today: 'mercredi', tomorrow: 'jeudi' });
+    expect(filterSlotExpr).toHaveBeenCalledWith(mockTasksData, 'this_week', 'mercredi');
   });
 
 });

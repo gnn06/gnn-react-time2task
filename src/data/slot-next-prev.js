@@ -1,5 +1,6 @@
 import { weight, getSlotIdDayWeight, getSlotIdIndex, getSlotIdLevel, getSlotIdNextPrev, isAnchor } from './slot-id'
 import { SlotPath } from './slot-path'
+import { formatShift } from './slot-branch'
 
 /**
  * Retourne le prochain slot d'une tâche futur par rapport à slotPath.
@@ -37,6 +38,9 @@ function getNextPrevBranch(branch, slotPath, comparison) {
         return null
     }
 
+    // période précédente (today - 1, this_week - 1, this_month - 1) : passée, pas de prochain slot
+    if (branch.shift < 0 && !branch.repetition) return null
+
     const weekId = branch.value.find(v => typeof v === 'string' && getSlotIdLevel(v) === 2)
 
     if (!weekId) {
@@ -66,16 +70,16 @@ function getNextPrevBranch(branch, slotPath, comparison) {
     }
 
     // jour-ancre relatifPresent porté par un shift (ex. 'tomorrow + 1') : le parser
-    // l'emballe dans un nœud branch imbriqué {value:[anchor, ?hour], shift}. Par
-    // construction il est aujourd'hui-ou-futur (offset >= 0 depuis today) → c'est le
-    // prochain slot tel quel. (Sans ce court-circuit, le nœud était pris pour un multi.)
+    // l'emballe dans un nœud branch imbriqué {value:[anchor, ?hour], shift}. Aujourd'hui-ou-futur
+    // (offset >= 0 depuis today) → c'est le prochain slot tel quel ; passé (today - 1) → aucun. (Sans ce court-circuit, le nœud était pris pour un multi.)
     const dayNode = branch.value.find(v => typeof v === 'object' && v.type === 'branch')
     if (dayNode && isAnchor(dayNode.value[0])) {
         const base   = dayNode.value[0]
         const shift  = dayNode.shift ?? 0
         const offset = (base === 'tomorrow' ? 1 : 0) + shift
+        if (offset < 0) return null  // jour passé (today - 1, la veille) : pas de prochain slot
         if (offset === 0 && comparison !== 'inclusive') return null  // = aujourd'hui, mode strict
-        const dayLabel = shift ? `${base} + ${shift}` : base
+        const dayLabel = shift ? `${base} ${formatShift(shift)}` : base
         const hour = dayNode.value.find(v => typeof v === 'string' && getSlotIdLevel(v) === 4)
         return new SlotPath(hour ? `${weekId} ${dayLabel} ${hour}` : `${weekId} ${dayLabel}`)
     }

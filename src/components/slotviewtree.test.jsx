@@ -6,7 +6,11 @@ import { render, screen, cleanup } from '@testing-library/react';
 // overflow). Le placement des tâches est couvert par slotviewtree.placement.test.jsx et,
 // au niveau data, par tree-view.test.js (placeTasks) et view-tasks.test.js (normalizeTasks).
 vi.mock('./slot', () => ({
-    default: ({ slot }) => <span data-testid="slot" data-path={slot.path}>{slot.path}</span>
+    default: ({ slot, impreciseTasks = [] }) => <span data-testid="slot" data-path={slot.path} data-imprecise={impreciseTasks.map(t => t.id).join(',')}>{slot.path}</span>
+}));
+
+vi.mock('./task-in-slot', () => ({
+    default: ({ task, showSlotExpr }) => <span data-testid="other-task" data-show-slot-expr={String(!!showSlotExpr)}>{task.id}</span>
 }));
 
 import SlotViewTree from './slotviewtree';
@@ -107,7 +111,7 @@ describe('SlotViewTree — section rollingDays', () => {
 });
 
 describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => {
-    const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ_WED = 'mercredi';
     const rowHeaders = () => screen.queryAllByText(/rollingDays|rollingHours/);
 
     test('today mercredi, tâches today / today matin / tomorrow : ni ligne rollingDays ni rollingHours, cases today/tomorrow absentes', () => {
@@ -115,7 +119,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
             { id: 1, title: 'a', slotExpr: 'today' },
             { id: 2, title: 'c', slotExpr: 'today matin' },
             { id: 3, title: 'd', slotExpr: 'tomorrow' },
-        ]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        ]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         expect(rowHeaders()).toHaveLength(0);
         const p = paths();
         expect(p).not.toContain('today');
@@ -129,7 +133,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
         render(<SlotViewTree tasks={[
             { id: 1, title: 'a', slotExpr: 'today' },
             { id: 2, title: 'b', slotExpr: 'tomorrow' },
-        ]} conf={CONF} snapDates={SNAP_FRI} dayEquivalence={{ today: 'vendredi' }} />);
+        ]} conf={CONF} snapDates={SNAP_FRI} fusionWeekday={'vendredi'} />);
         expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         const p = paths();
         expect(p).not.toContain('today');
@@ -138,7 +142,7 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
     });
 
     test('vendredi sans tâche tomorrow : pas de ligne rollingDays', () => {
-        render(<SlotViewTree tasks={[{ id: 1, title: 'a', slotExpr: 'today' }]} conf={CONF} snapDates={SNAP_FRI} dayEquivalence={{ today: 'vendredi' }} />);
+        render(<SlotViewTree tasks={[{ id: 1, title: 'a', slotExpr: 'today' }]} conf={CONF} snapDates={SNAP_FRI} fusionWeekday={'vendredi'} />);
         expect(screen.queryByText(/rollingDays/)).not.toBeInTheDocument();
     });
 
@@ -146,8 +150,46 @@ describe('SlotViewTree — fusion today (weekDays conservée, étape 4)', () => 
         render(<SlotViewTree tasks={[
             { id: 1, title: 'a', slotExpr: 'today' },
             { id: 2, title: 'b', slotExpr: 'tomorrow' },
-        ]} conf={CONF} snapDates={SNAP_SAT} dayEquivalence={{}} />);
+        ]} conf={CONF} snapDates={SNAP_SAT} fusionWeekday={{}} />);
         expect(screen.getByText(/rollingDays/)).toBeInTheDocument();
         expect(paths()).toContain('today');
+    });
+});
+
+describe('SlotViewTree — zone « Autres créneaux » (mêmes règles que la vue ligne)', () => {
+    const zoneCells = () => screen.getAllByTestId(/^tree-others-\d+$/);
+
+    test('toujours affichée, même vide : puce « Autres créneaux · 0 » puis une cellule par colonne, en bas', () => {
+        render(<SlotViewTree tasks={[{ id: 't1', slotExpr: 'this_week mardi' }]} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-header')).toHaveTextContent('Autres créneaux');
+        expect(screen.getByTestId('others-count')).toHaveTextContent('0');
+        expect(zoneCells()).toHaveLength(5);
+        const lastSlot = screen.getAllByTestId('slot').at(-1);
+        expect(lastSlot.compareDocumentPosition(screen.getByTestId('others-header')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByTestId('others-header').compareDocumentPosition(zoneCells()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('tâches sans créneau ou au créneau illisible : dans la zone, réparties en boucle, avec leur créneau', () => {
+        const tasks = [{ id: 'vide', slotExpr: '', order: 1 }, { id: 'illisible', slotExpr: 'xyz', order: 2 }, { id: 'mardi', slotExpr: 'this_week mardi', order: 3 }];
+        render(<SlotViewTree tasks={tasks} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-count')).toHaveTextContent('2');
+        expect(screen.getByTestId('tree-others-0')).toHaveTextContent('vide');
+        expect(screen.getByTestId('tree-others-1')).toHaveTextContent('illisible');
+        expect(screen.getAllByTestId('other-task').every(el => el.getAttribute('data-show-slot-expr') === 'true')).toBe(true);
+    });
+});
+
+describe('SlotViewTree — marqueur d\'imprécision (tâches posées sur la case, calculées au placement)', () => {
+    const imprecise = (path) => screen.getAllByTestId('slot').find(el => el.getAttribute('data-path') === path)?.getAttribute('data-imprecise');
+
+    test('FIX fusion today : la tâche today est marquée dans la case mercredi ; une tâche remontée ne l\'est pas', () => {
+        const tasks = [{ id: 'td', slotExpr: 'today' }, { id: 'tm', slotExpr: 'today matin' }];
+        render(<SlotViewTree tasks={tasks} conf={{ ...CONF, levelMaxIncluded: 4 }} snapDates={SNAP_WED} fusionWeekday="mercredi" />);
+        expect(imprecise('this_month this_week mercredi')).toBe('td');
+    });
+
+    test('FIX tâche entièrement désactivée : marquée dans sa case', () => {
+        render(<SlotViewTree tasks={[{ id: 'd', slotExpr: 'disable lundi' }]} conf={CONF} snapDates={SNAP_WED} />);
+        expect(imprecise('this_month this_week lundi')).toBe('d');
     });
 });

@@ -4,7 +4,7 @@ describe('selectFilterSlot — clic simple du sélecteur de créneau (mode class
     const MARDI = 'this_month this_week mardi';
     const MERCREDI = 'this_month this_week mercredi';
     const JEUDI = 'this_month this_week jeudi';
-    const FUSION = { today: 'mercredi', tomorrow: 'jeudi' };
+    const FUSION = 'mercredi';
 
     test('aucun créneau : le créneau choisi devient le filtre', () => {
         expect(selectFilterSlot([], MARDI)).toEqual([MARDI]);
@@ -54,7 +54,7 @@ describe('toggleFilterSlots — sélection du sélecteur de créneau (deux crén
     const MARDI = 'this_month this_week mardi';
     const MERCREDI = 'this_month this_week mercredi';
     const JEUDI = 'this_month this_week jeudi';
-    const FUSION = { today: 'mercredi', tomorrow: 'jeudi' };
+    const FUSION = 'mercredi';
 
     test('aucun créneau : le créneau choisi devient le filtre', () => {
         expect(toggleFilterSlots([], MARDI)).toEqual([MARDI]);

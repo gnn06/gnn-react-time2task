@@ -91,6 +91,47 @@ describe('SlotSelectDialog — today/tomorrow dans le picker', () => {
     })
 })
 
+describe('SlotSelectDialog — créneau today - 1 (la veille)', () => {
+    const YESTERDAY = 'this_month this_week today - 1'
+
+    test('today - 1 n\'est pas proposé à une tâche qui ne le porte pas', () => {
+        renderDialog('today')
+        expect(document.querySelector(`[data-slot-path="${YESTERDAY}"]`)).not.toBeInTheDocument()
+    })
+
+    test('tâche today - 1 : la case today - 1 est affichée, cochée, une seule fois', () => {
+        renderDialog('today - 1')
+        const nodes = document.querySelectorAll(`[data-slot-path="${YESTERDAY}"]`)
+        expect(nodes).toHaveLength(1)
+        expect(nodes[0].className).toContain('bg-blue-400')
+    })
+
+    test('tâche today - 1 : la case today - 1 est à gauche de today, avant les weekdays', () => {
+        renderDialog('today - 1')
+        const paths = [...document.querySelectorAll('[data-slot-path]')].map(el => el.getAttribute('data-slot-path'))
+            .filter(path => /^this_month this_week \S+( - 1)?$/.test(path))
+        expect(paths.slice(0, 3)).toEqual([YESTERDAY, TODAY, TOMORROW])
+    })
+
+    test('tâche this_week - 1 : la semaine précédente est avant this_week', () => {
+        renderDialog('this_week - 1')
+        const weeks = [...document.querySelectorAll('[data-slot-path]')].map(el => el.getAttribute('data-slot-path'))
+            .filter(path => /^this_month \S+( [+-] \d+)?$/.test(path))
+        expect(weeks.slice(0, 2)).toEqual(['this_month this_week - 1', 'this_month this_week'])
+    })
+
+    test('décocher today - 1 puis confirmer : la tâche n\'a plus de créneau', async () => {
+        const onConfirm = vi.fn()
+        const user = userEvent.setup()
+        renderDialog('today - 1', onConfirm)
+
+        await user.click(document.querySelector(`[data-slot-path="${YESTERDAY}"]`))
+        await user.click(screen.getByRole('button', { name: /confirm/i }))
+
+        expect(onConfirm).toHaveBeenCalledWith('')
+    })
+})
+
 describe('SlotSelectDialog — bouton répétition today/tomorrow vs weekday', () => {
     test('bouton répétition visible sur today, absent sur mardi', () => {
         renderDialog('mardi')

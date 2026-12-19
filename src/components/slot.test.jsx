@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { DndContext } from '@dnd-kit/core';
 
 import { configureTestStorePreloaded } from '../features/test-store';
+import { setFilterSlot } from '../features/taskSlice';
 
 // snapDates : this_week = lundi 2024-12-30 ; next_week = 2025-01-06 ; today = 2025-01-03
 vi.mock('../features/apiSlice', async (importOriginal) => ({
@@ -59,7 +60,7 @@ describe('Slot — date du titre (dd/mm/yyyy)', () => {
     });
 });
 
-// today stocké = vendredi 2025-01-03 → table de fusion { today: 'vendredi' }
+// today stocké = vendredi 2025-01-03 → table de fusion 'vendredi'
 describe('Slot — fusion today (placement par la table)', () => {
     const TASKS = [
         { id: 1, title: 'tache-today', slotExpr: 'today', order: 1 },
@@ -74,7 +75,7 @@ describe('Slot — fusion today (placement par la table)', () => {
     });
 });
 
-// today stocké = vendredi 2025-01-03 → table de fusion { today: 'vendredi' } (fusion activée par défaut)
+// today stocké = vendredi 2025-01-03 → table de fusion 'vendredi' (fusion activée par défaut)
 describe('Slot — titre des cases jour fusionnées', () => {
     test('case today : titre « today/vendredi », date conservée en infobulle', () => {
         renderSlot({ id: 'today', path: 'today', inner: [] });
@@ -88,5 +89,62 @@ describe('Slot — titre des cases jour fusionnées', () => {
     test('case non fusionnée : titre inchangé (id)', () => {
         renderSlot({ id: 'mardi', path: 'this_month this_week mardi', inner: [] });
         expect(screen.getByText('mardi')).toBeInTheDocument();
+    });
+});
+
+describe('Slot — icône cible du filtre créneau', () => {
+    const renderFiltered = (filterPath, slot) => {
+        const store = configureTestStorePreloaded({ user: { id: 12 } });
+        store.dispatch(setFilterSlot(filterPath));
+        render(<Provider store={store}><DndContext><Slot slot={{ ...slot, inner: [] }} placedTasks={[]} /></DndContext></Provider>);
+    };
+    const targetButton = () => screen.getByTestId('AdsClickIcon').closest('button');
+
+    test('filtre sous forme courte (today), case au chemin localisé : icône active', () => {
+        renderFiltered('today', { id: 'today', path: 'this_month this_week today' });
+        expect(targetButton().className).toMatch(/(^|\s)visible(\s|$)/);
+    });
+
+    test('filtre au chemin localisé, case sous forme courte : icône active', () => {
+        renderFiltered('this_month this_week today', { id: 'today', path: 'today' });
+        expect(targetButton().className).toMatch(/(^|\s)visible(\s|$)/);
+    });
+
+    test('autre créneau filtré : icône inactive', () => {
+        renderFiltered('this_month this_week mardi', { id: 'today', path: 'this_month this_week today' });
+        expect(targetButton().className).toMatch(/invisible/);
+    });
+});
+
+describe('Slot — lecture seule (aperçu sans filtre de la vue ligne)', () => {
+    const slot = { id: 'mardi', path: 'this_month this_week mardi', inner: [] };
+
+    test('par défaut : bouton cible et zone de dépôt', () => {
+        renderSlot(slot);
+        expect(screen.getByRole('button')).toBeInTheDocument();
+        expect(screen.getByText('Déposer ici !')).toBeInTheDocument();
+    });
+
+    test('readOnly : ni bouton cible, ni zone de dépôt', () => {
+        renderSlot(slot, [], { readOnly: true });
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.queryByText('Déposer ici !')).not.toBeInTheDocument();
+    });
+});
+
+describe('Slot — marqueur d\'imprécision : les tâches données par impreciseTasks (calculées au placement)', () => {
+    const slot = { id: 'mercredi', path: 'this_month this_week mercredi', inner: [] };
+    const task = (id, slotExpr) => ({ id, title: id, slotExpr, status: 'A faire', order: 1 });
+    const icons = () => screen.queryAllByTestId('FileDownloadOffIcon');
+
+    test('tâche today posée sur la case mercredi fusionnée : marqueur', () => {
+        const today = task('td', 'today');
+        renderSlot(slot, [today], { impreciseTasks: [today] });
+        expect(icons()).toHaveLength(1);
+    });
+
+    test('tâche remontée (absente de impreciseTasks) : pas de marqueur, même si son créneau égale la case', () => {
+        renderSlot(slot, [task('me', 'this_week mercredi')], { impreciseTasks: [] });
+        expect(icons()).toHaveLength(0);
     });
 });

@@ -5,7 +5,7 @@ import { normalizeTasks } from './view-tasks';
 import { DEFAULT_CONF } from './slot-view';
 
 const CONF = { ...DEFAULT_CONF };
-const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+const EQ_WED = 'mercredi';
 
 /** Chemins des cases de la grille, en profondeur d'abord. */
 const paths = (nodes) => nodes.flatMap(n => [n.path, ...paths(n.inner)]);
@@ -20,9 +20,10 @@ const node = (nodes, path) => {
 const ids = (n) => n.inner.map(c => c.id);
 
 describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () => {
-    test('semaine courante : today/tomorrow (avec matin/aprem) puis les weekdays', () => {
+    test('semaine courante : today - 1/today/tomorrow (avec matin/aprem) puis les weekdays', () => {
         const thisWeek = node(buildTreeGrid(CONF), 'this_month this_week');
-        expect(ids(thisWeek)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(node(thisWeek.inner, 'today - 1'))).toEqual(['matin', 'aprem']);
+        expect(ids(thisWeek)).toEqual(['today - 1', 'today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
         expect(ids(node(thisWeek.inner, 'today'))).toEqual(['matin', 'aprem']);
         expect(ids(node(thisWeek.inner, 'tomorrow'))).toEqual(['matin', 'aprem']);
     });
@@ -41,7 +42,7 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
 
     test('fusion today : les jours roulants couverts par la table n\'ont pas de case', () => {
         expect(ids(node(buildTreeGrid(CONF, EQ_WED), 'this_month this_week'))).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
-        expect(ids(node(buildTreeGrid(CONF, { today: 'vendredi' }), 'this_month this_week'))[0]).toBe('tomorrow');
+        expect(ids(node(buildTreeGrid(CONF, 'vendredi'), 'this_month this_week'))[0]).toBe('tomorrow');
     });
 
     test('table de fusion vide (week-end, fusion désactivée) : grille identique à sans table', () => {
@@ -79,8 +80,8 @@ describe('buildTreeGrid — étape B : cases de la vue tree, sans tâches', () =
 
 describe('placeTasks — étape C : chaque alternative dans la case existante la plus profonde (bubbling)', () => {
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const place = (tasks, { conf = CONF, dayEquivalence, filterSlots } = {}) =>
-        placeTasks(buildTreeGrid(conf, dayEquivalence), normalizeTasks(tasks, { dayEquivalence, filterSlots }), dayEquivalence);
+    const place = (tasks, { conf = CONF, fusionWeekday, filterSlots } = {}) =>
+        placeTasks(buildTreeGrid(conf, fusionWeekday), normalizeTasks(tasks, { fusionWeekday, filterSlots }), fusionWeekday);
     /** { chemin: [ids] } des seules cases qui portent une tâche */
     const placed = (result) => Object.fromEntries([...result.tasksByPath].map(([p, ts]) => [p, ts.map(x => x.id)]));
 
@@ -141,7 +142,7 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
     });
 
     test('fusion today : today dans la case weekday équivalente', () => {
-        expect(placed(place([t('a', 'today matin'), t('b', 'tomorrow')], { dayEquivalence: EQ_WED }))).toEqual({
+        expect(placed(place([t('a', 'today matin'), t('b', 'tomorrow')], { fusionWeekday: EQ_WED }))).toEqual({
             'this_month this_week mercredi matin': ['a'],
             'this_month this_week jeudi': ['b'],
         });
@@ -173,8 +174,8 @@ describe('placeTasks — étape C : chaque alternative dans la case existante la
 
 describe('layoutTree — étape D : colonnes et lignes de la vue tree', () => {
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const layout = (tasks, { conf = CONF, dayEquivalence, currentWeekday = 'mercredi' } = {}) => {
-        const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, dayEquivalence), normalizeTasks(tasks, { dayEquivalence }), dayEquivalence);
+    const layout = (tasks, { conf = CONF, fusionWeekday, currentWeekday = 'mercredi' } = {}) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(conf, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
         return layoutTree(grid, tasksByPath, currentWeekday);
     };
     /** lignes lisibles : `kind: chemins par cellule` */
@@ -244,5 +245,65 @@ describe('layoutTree — étape D : colonnes et lignes de la vue tree', () => {
     test('colonne d\'un jour roulant forcée même quand la grille n\'a pas ce weekday (retiré par la conf)', () => {
         const conf = { ...CONF, remove: ['this_month this_week mercredi'] };
         expect(layout([t('a', 'today')], { conf }).columns).toContain('mercredi');
+    });
+});
+
+describe('fusion today, jours décalés (today stocké = mercredi)', () => {
+    test('tâche tomorrow + 1 : dans la case vendredi', () => {
+        const task = { id: 'a', slotExpr: 'tomorrow + 1' };
+        const { tasksByPath } = placeTasks(buildTreeGrid(CONF, EQ_WED), normalizeTasks([task], { fusionWeekday: EQ_WED }), EQ_WED);
+        expect(tasksByPath.get('this_month this_week vendredi')).toEqual([task]);
+    });
+});
+
+describe('la veille (today - 1) dans la vue tree', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const layout = (tasks, { fusionWeekday, currentWeekday = 'mercredi' } = {}) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(CONF, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
+        return layoutTree(grid, tasksByPath, currentWeekday);
+    };
+    const rows = (l) => l.rows.map(r => `${r.kind}: ${r.cells.map(c => c.slots.map(s => s.path).join('+') || '-').join(' | ')}`);
+
+    test('sans tâche today - 1 : pas de ligne rollingDays', () => {
+        expect(rows(layout([t('a', 'this_week mardi')])).filter(x => x.startsWith('rolling'))).toEqual([]);
+    });
+
+    test('tâche today - 1 : ligne rollingDays, colonne de la veille', () => {
+        expect(rows(layout([t('a', 'today - 1'), t('b', 'today')]))).toContain('rollingDays: - | today - 1 | today | - | -');
+    });
+
+    test('tâche today - 1 aprem : ligne rollingHours, colonne de la veille', () => {
+        expect(rows(layout([t('a', 'today - 1 aprem')])).filter(x => x.startsWith('rollingHours')))
+            .toEqual(['rollingHours: - | today - 1 aprem | - | - | -']);
+    });
+
+    test('lundi : la veille déborde dans la colonne overflow', () => {
+        const l = layout([t('a', 'today - 1')], { currentWeekday: 'lundi' });
+        expect(l.columns).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', OVERFLOW_COLUMN]);
+        expect(rows(l)).toContain('rollingDays: - | - | - | - | - | today - 1');
+    });
+
+    test('fusion today : today - 1 n\'a pas de case, ses tâches vont dans mardi (l\'arbre conserve weekDays)', () => {
+        const l = layout([t('a', 'today - 1'), t('b', 'this_week mardi')], { fusionWeekday: EQ_WED });
+        expect(rows(l).filter(x => x.startsWith('rolling'))).toEqual([]);
+        const { tasksByPath } = placeTasks(buildTreeGrid(CONF, EQ_WED), normalizeTasks([t('a', 'today - 1'), t('b', 'this_week mardi')], { fusionWeekday: EQ_WED }), EQ_WED);
+        expect(tasksByPath.get('this_month this_week mardi').map(x => x.id)).toEqual(['a', 'b']);
+    });
+});
+
+describe('période précédente semaine et mois dans la vue tree', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const spans = (tasks) => {
+        const { grid, tasksByPath } = placeTasks(buildTreeGrid(CONF), normalizeTasks(tasks));
+        return layoutTree(grid, tasksByPath, 'mercredi').rows.filter(r => r.span).map(r => r.cells[0].slots[0].path);
+    };
+
+    test('sans tâche : pas de case this_week - 1 ni this_month - 1', () => {
+        expect(spans([])).toEqual(['this_month', 'this_month this_week', 'this_month next_week', 'this_month following_week', 'next_month']);
+    });
+
+    test('this_week - 1 avant this_week, this_month - 1 avant this_month', () => {
+        expect(spans([t('w', 'this_week - 1 mardi'), t('m', 'this_month - 1')])).toEqual(['this_month - 1', 'this_month',
+            'this_month this_week - 1', 'this_month this_week', 'this_month next_week', 'this_month following_week', 'next_month']);
     });
 });

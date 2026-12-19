@@ -70,6 +70,49 @@ export const SLOTIDS_BY_LEVEL = (() => {
     return byLevel;
 })();
 
+// Semaine calendaire complète (lundi→dimanche) : samedi/dimanche ne sont pas des slot-ids, ils marquent un jour
+// glissant sans weekday (week-end).
+export const WEEK_CALENDAR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/**
+ * Décalage en jours d'un jour glissant par rapport à today : today 0, tomorrow 1, today + n n, tomorrow + n n + 1,
+ * today - 1 -1.
+ */
+function _rollingDayOffset(rollingId) {
+    const [, base, sign, shift] = rollingId.match(/^(\S+)(?:\s+([+-])\s+(\d+))?$/) ?? [];
+    return (base === 'tomorrow' ? 1 : 0) + (shift ? (sign === '-' ? -1 : 1) * parseInt(shift) : 0);
+}
+
+/**
+ * Weekday (lundi..vendredi) où tombe un jour glissant, à partir du weekday de today. Point unique de la
+ * correspondance jour glissant → weekday (fusion today, colonnes des vues). null hors lundi..vendredi (week-end,
+ * semaine suivante) ou sans jour courant connu.
+ * @param {string} rollingId 'today' | 'tomorrow' | 'today + n' | 'tomorrow + n' | 'today - 1'
+ * @param {string | null} todayWeekday weekday de today, ex. 'mercredi'
+ * @returns {string | null}
+ */
+export function rollingDayWeekday(rollingId, todayWeekday) {
+    const idx = WEEK_CALENDAR.indexOf(todayWeekday);
+    if (idx === -1) return null;
+    const target = WEEK_CALENDAR[idx + _rollingDayOffset(rollingId)];  // hors de la semaine (veille d'un lundi) : undefined
+    return SLOTIDS_BY_LEVEL['3'].includes(target) ? target : null;
+}
+
+/**
+ * Inverse de rollingDayWeekday : jour glissant (forme unique today - 1, today, tomorrow, tomorrow + n) qui tombe un
+ * weekday. null si le weekday est avant la veille, ou sans jour courant connu (today le week-end compris).
+ * @param {string} weekday lundi..vendredi
+ * @param {string | null} todayWeekday weekday de today
+ * @returns {string | null}
+ */
+export function rollingDayAt(weekday, todayWeekday) {
+    const todayIdx = SLOTIDS_BY_LEVEL['3'].indexOf(todayWeekday);
+    const idx = SLOTIDS_BY_LEVEL['3'].indexOf(weekday);
+    if (todayIdx === -1 || idx === -1 || idx < todayIdx - 1) return null;
+    const offset = idx - todayIdx;
+    return offset === -1 ? 'today - 1' : offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `tomorrow + ${offset - 1}`;
+}
+
 /** Séquence de navigation d'un id selon sa famille (fallback legacy pour génériques/inconnus). */
 function _navSeq(baseId) {
     const def = _defById.get(baseId);
@@ -209,9 +252,18 @@ export function isSlotIdGeneric(slotId) {
  * @param direction int 1, -1, n, -n
  */
 export function getSlotIdNextPrev(slotId, direction) {
-    const IdRegExp = slotId.match(/(\S+) ?\+? ?(\d*)/)
+    const IdRegExp = slotId.match(/(\S+)(?: ([+-]) (\d+))?/)
     const id = IdRegExp[1]
-    const shift = IdRegExp[2] !== '' ? parseInt(IdRegExp[2]) : undefined
+    const shift = IdRegExp[3] !== undefined ? (IdRegExp[2] === '-' ? -1 : 1) * parseInt(IdRegExp[3]) : undefined
+
+    // décalage négatif (today - 1) : en avant, il se consomme puis la navigation reprend depuis l'ancre ; en arrière,
+    // il ne recule pas, comme la première ancre (cf. plus bas : précédent de today = today)
+    if (shift < 0) {
+        if (direction <= 0) return slotId
+        const remaining = shift + direction
+        if (remaining < 0) return `${id} - ${-remaining}`
+        return remaining === 0 ? id : getSlotIdNextPrev(id, remaining)
+    }
 
     if (shift === undefined) {
         const slots = _navSeq(id)
@@ -243,13 +295,13 @@ export function getSlotIdNextPrev(slotId, direction) {
 }
 
 /**
- * this_week = 0, next_week = 1, this_week + 1 = 1
+ * this_week = 0, next_week = 1, this_week + 1 = 1, this_week - 1 = -1
  * @returns int, -1 = no index
  */
 export function getSlotIdIndex(slotId) {
-    const IdRegExp = slotId.match(/(\S+) ?\+? ?(\d*)/)
+    const IdRegExp = slotId.match(/(\S+)(?: ([+-]) (\d+))?/)
     const id = IdRegExp[1]
-    const shift = IdRegExp[2] !== '' ? parseInt(IdRegExp[2]) : undefined
+    const shift = IdRegExp[3] !== undefined ? (IdRegExp[2] === '-' ? -1 : 1) * parseInt(IdRegExp[3]) : undefined
 
     const level = getSlotIdLevel(id)
     if (level === -1) return -1
@@ -267,6 +319,20 @@ export function getSlotIdDistance(id1, id2) {
     const index2 = getSlotIdIndex(id2)
     return index2 - index1
     
+}
+
+/**
+ * Rang d'insertion d'un créneau ajouté parmi ses frères : une période précédente (`this_week - 1`, `this_month - 1`,
+ * `today - 1`) se range avant son ancre, en tête à défaut ; tout autre créneau ajouté va en fin.
+ * @param {string[]} siblingIds ids des frères, dans l'ordre d'affichage
+ * @param {string} id créneau ajouté
+ * @returns {number}
+ */
+export function slotIdInsertionIndex(siblingIds, id) {
+    const [anchor, sign] = id.split(' ')
+    if (sign !== '-') return siblingIds.length
+    const anchorIndex = siblingIds.indexOf(anchor)
+    return anchorIndex === -1 ? 0 : anchorIndex
 }
 
 export function isSlotIdEquals(id1, id2) {

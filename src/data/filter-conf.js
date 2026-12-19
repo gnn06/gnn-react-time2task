@@ -12,13 +12,13 @@ const SLOTS_MAX = 2;
  * - sinon il remplace tout le filtre.
  * @param {string[]} slots créneaux actuellement filtrés
  * @param {string|null} path créneau choisi
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative
  * @returns {string[]} nouvelle liste (l'entrée n'est pas modifiée)
  */
-export function selectFilterSlot(slots, path, dayEquivalence = undefined) {
+export function selectFilterSlot(slots, path, fusionWeekday = undefined) {
     if (!path) return [];
     const current = slots ?? [];
-    const already = current.find(slot => isSlotEqual(slot, path, false, dayEquivalence));
+    const already = current.find(slot => isSlotEqual(slot, path, false, fusionWeekday));
     if (already === undefined) return [path];
     return current.length === 1 ? [] : [already];
 }
@@ -30,14 +30,14 @@ export function selectFilterSlot(slots, path, dayEquivalence = undefined) {
  * - sinon il est ajouté ; au-delà de SLOTS_MAX le plus ancien est remplacé (FIFO).
  * @param {string[]} slots créneaux actuellement filtrés
  * @param {string|null} path créneau choisi
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative
  * @returns {string[]} nouvelle liste (l'entrée n'est pas modifiée)
  */
-export function toggleFilterSlots(slots, path, dayEquivalence = undefined) {
+export function toggleFilterSlots(slots, path, fusionWeekday = undefined) {
     if (!path) return [];
     const current = slots ?? [];
-    if (current.some(slot => isSlotEqual(slot, path, false, dayEquivalence))) {
-        return current.filter(slot => !isSlotEqual(slot, path, false, dayEquivalence));
+    if (current.some(slot => isSlotEqual(slot, path, false, fusionWeekday))) {
+        return current.filter(slot => !isSlotEqual(slot, path, false, fusionWeekday));
     }
     return [...current, path].slice(-SLOTS_MAX);
 }

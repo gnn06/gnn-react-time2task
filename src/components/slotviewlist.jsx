@@ -3,7 +3,8 @@ import Slot from "./slot";
 import { DashedTable, DashedColumnHeader, DashedRowHeader, DashedCell } from "./dashed-table";
 import { getCurrentWeekdayId } from "../data/slot-date";
 import { normalizeTasks } from "../data/view-tasks";
-import { placeTasks } from "../data/view-placement";
+import { impreciseTasksAt, layoutOthers, placeTasks, rowsPaths } from "../data/view-placement";
+import OthersRows from "./others-rows";
 import { buildListGrid, layoutList } from "../data/list-view";
 import { rowLabel } from "./level-label";
 
@@ -17,11 +18,15 @@ const NO_TASKS = [];
  *   créneaux liés au filtre)
  * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système
  */
-export default function SlotViewList({ tasks, conf, snapDates, filterSlots, dayEquivalence }) {
+export default function SlotViewList({ tasks, conf, snapDates, filterSlots, fusionWeekday }) {
     const currentWeekday = getCurrentWeekdayId(snapDates);
-    const normalized = normalizeTasks(tasks, { dayEquivalence, filterSlots });
-    const { grid, tasksByPath } = placeTasks(buildListGrid(conf, currentWeekday, dayEquivalence), normalized, dayEquivalence);
+    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots });
+    const placement = placeTasks(buildListGrid(conf, currentWeekday, fusionWeekday), normalized, fusionWeekday);
+    const { grid, tasksByPath } = placement;
     const { rows } = layoutList(grid, tasksByPath, currentWeekday);
+    // Zone « Autres créneaux » (mêmes règles que la vue ligne) : les tâches dans aucune case affichée.
+    const shown = rowsPaths(rows);
+    const others = layoutOthers(placement, path => shown.has(path), 3);
 
     return (
         <DashedTable columns={3}>
@@ -36,12 +41,13 @@ export default function SlotViewList({ tasks, conf, snapDates, filterSlots, dayE
                         <DashedCell key={cell.testId} data-testid={cell.testId}>
                             {cell.slots.map((slot, i) =>
                                 <div key={slot.path} className={i > 0 ? "mt-2" : ""}>
-                                    <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} />
+                                    <Slot slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} impreciseTasks={impreciseTasksAt(placement, slot.path)} />
                                 </div>)}
                         </DashedCell>
                     ))}
                 </React.Fragment>
             ))}
+            <OthersRows others={others} rowHeaders testIdPrefix="list" />
         </DashedTable>
     );
 }

@@ -346,8 +346,8 @@ describe('filterSlotExpr', () => {
 })
 
 describe('placement : créneaux d\'une tâche multiple hors filtre et filtre sous fusion today', () => {
-    describe('fusion today (dayEquivalence) dans la règle « une seule fois », l\'icône et le filtre', () => {
-        const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    describe('fusion today (fusionWeekday) dans la règle « une seule fois », l\'icône et le filtre', () => {
+        const EQ = 'mercredi';
         const filterMercredi = ['this_month this_week mercredi'];
         const multi = { id: 'multi', slotExpr: 'today vendredi' };
 
@@ -520,7 +520,8 @@ describe('grouping', () => {
         const result2 = branchComplete(result1)
         const result3 = branchTruncate(result2, 2)
         const result4 = getBranchHash(result3)
-        expect(result4).toEqual('this_month + 1')
+        // alias : this_month + 1 = next_month (cf. _branchAlias)
+        expect(result4).toEqual('next_month')
     })
 });
 
@@ -534,7 +535,7 @@ describe('taskShiftFilter', () => {
 
     test('expression with space', () => {
         const given    = [ { slotExpr: 'this_week ' } ]
-        const expected = [  ] ;
+        const expected = [ { slotExpr: 'this_week - 1', oldSlotExpr: 'this_week ' } ] ;
         const result = taskShiftFilter(given, 'this_week')
         expect(result).toEqual(expected)
     })
@@ -545,8 +546,9 @@ describe('taskShiftFilter', () => {
             const expected = [ { slotExpr: 'today', oldSlotExpr: 'tomorrow' } ]
             expect(taskShiftFilter(given, 'day')).toEqual(expected)
         })
-        test('today → inchangé (plancher, non inclus)', () => {
-            expect(taskShiftFilter([ { slotExpr: 'today' } ], 'day')).toEqual([])
+        test('today → today - 1 (la veille) ; today - 1 inchangé (plancher, non inclus)', () => {
+            expect(taskShiftFilter([ { slotExpr: 'today' } ], 'day')).toEqual([ { slotExpr: 'today - 1', oldSlotExpr: 'today' } ])
+            expect(taskShiftFilter([ { slotExpr: 'today - 1' } ], 'day')).toEqual([])
         })
         test('weekday → inchangé', () => {
             expect(taskShiftFilter([ { slotExpr: 'this_week mardi' } ], 'day')).toEqual([])
@@ -571,8 +573,9 @@ describe('taskShiftFilter', () => {
             expect(taskShiftFilter(given, 'day')).toEqual(expected)
         })
 
-        test('today + every 1 this_week jeudi → inchangé au niveau jour', () => {
-            expect(taskShiftFilter([ { slotExpr: 'today every 1 this_week jeudi' } ], 'day')).toEqual([])
+        test('today + every 1 this_week jeudi → today - 1, every conservé au niveau jour', () => {
+            expect(taskShiftFilter([ { slotExpr: 'today every 1 this_week jeudi' } ], 'day'))
+                .toEqual([ { slotExpr: 'today - 1 every 1 this_week jeudi', oldSlotExpr: 'today every 1 this_week jeudi' } ])
         })
 
         test('today + every 1 next_week jeudi → this_week, every conservé au niveau semaine', () => {

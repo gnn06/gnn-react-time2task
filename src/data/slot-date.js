@@ -1,5 +1,5 @@
 import moment from "moment"
-import { ANCHOR_IDS_BY_LEVEL, getSlotIdLevel, isAnchor, weight } from "./slot-id"
+import { ANCHOR_IDS_BY_LEVEL, getSlotIdIndex, getSlotIdLevel, isAnchor, weight } from "./slot-id"
 import { getNow } from "../utils/now"
 import { IDizer } from "../utils/stringUtil"
 
@@ -80,9 +80,9 @@ export function shiftDate(date, level) {
  * use in <SlotTitle/>
  */
 export function getDate(slotID, snapDates) {
-    const IdRegExp = slotID.id.match(/(\S+) ?\+? ?(\d*)/)
+    const IdRegExp = slotID.id.match(/(\S+)(?: ([+-]) (\d+))?/)
     const id = IdRegExp[1]
-    const shift = IdRegExp[2] !== '' ? parseInt(IdRegExp[2]) : 0
+    const shift = IdRegExp[3] !== undefined ? (IdRegExp[2] === '-' ? -1 : 1) * parseInt(IdRegExp[3]) : 0
     const level = getSlotIdLevel(id)
 
     // prerequis : snapDate contains all level
@@ -110,15 +110,9 @@ export function getDate(slotID, snapDates) {
         resultDate.add(shift, 'months')
         return resultDate.format("YYYY-MM")
     }
-    if (level === 2) { // week
-        let resultDate = moment(snapDate.date);
-        if (id === 'next_week') {
-            resultDate.add(7, 'days')
-        }
-        if (id === 'following_week') {
-            resultDate.add(14 + 7 * shift, 'days')
-        }
-        return resultDate.format("YYYY-MM-DD");
+    if (level === 2) { // week : this_week + son rang (this_week - 1 = -1, next_week = 1, following_week + 1 = 3)
+        const index = isAnchor(id) ? getSlotIdIndex(slotID.id) : 0  // joker week : la semaine courante
+        return moment(snapDate.date).add(7 * index, 'days').format("YYYY-MM-DD");
     }
     if (level === 3) { // day
         if (isAnchor(id)) {
@@ -155,24 +149,20 @@ export function getCurrentWeekdayId(snapDates = []) {
 }
 
 /**
- * Table d'équivalence des jours roulants vers leur weekday (fusion today) : { today: 'mercredi', tomorrow: 'jeudi' }.
- * Calculée depuis les snapDates STOCKÉES uniquement (jamais l'horloge, contrairement à getCurrentWeekdayId qui
- * retombe sur les valeurs par défaut) : sans `today` ou `this_week` stockés, table vide.
- * Seuls lundi..vendredi de this_week ont une entrée : today samedi/dimanche, tomorrow samedi ou dans next_week
- * n'en ont pas (week-end non tranché). Today hors de this_week (dates incohérentes) : table vide.
- * Table vide = pas de fusion.
+ * Jour de fusion today : weekday (lundi..vendredi) du today STOCKÉ, ou null s'il n'y a pas de fusion possible.
+ * Calculé depuis les snapDates STOCKÉES uniquement (jamais l'horloge, contrairement à getCurrentWeekdayId qui
+ * retombe sur les valeurs par défaut) : sans `today` ou `this_week` stockés, null. Today samedi/dimanche (week-end
+ * non tranché) ou hors de this_week (dates incohérentes) : null. Les jours glissants fusionnés et leur weekday se
+ * déduisent de ce jour (cf. rollingDayWeekday) : null = pas de fusion.
+ * @returns {string | null}
  */
-export function getDayEquivalence(snapDates = []) {
+export function getFusionWeekday(snapDates = []) {
     const today = snapDates?.find(el => el.slotid === 'today')
     const week = snapDates?.find(el => el.slotid === 'this_week')
-    if (!today || !week) return {}
+    if (!today || !week) return null
     const offset = moment(today.date).diff(moment(week.date), 'days')
-    if (offset < 0 || offset > 6) return {}
     const LAST_WEEKDAY_OFFSET = 4 // vendredi
-    const result = {}
-    if (offset <= LAST_WEEKDAY_OFFSET) result.today = WEEKDAY_BY_OFFSET[offset]
-    if (offset + 1 <= LAST_WEEKDAY_OFFSET) result.tomorrow = WEEKDAY_BY_OFFSET[offset + 1]
-    return result
+    return offset >= 0 && offset <= LAST_WEEKDAY_OFFSET ? WEEKDAY_BY_OFFSET[offset] : null
 }
 
 export function getDateString(date, level) {

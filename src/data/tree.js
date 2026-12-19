@@ -1,4 +1,4 @@
-import { branchAppendEnd, getBranchTail } from "./slot-branch";
+import { branchAppendEnd, formatShift, getBranchTail } from "./slot-branch";
 
 export function branchToTree(branch) {
     if (branch === undefined) return undefined
@@ -48,13 +48,16 @@ export function treetoBranch(tree) {
     }
 }
 
+/** Id d'un nœud, décalage compris : { value: 'tomorrow', shift: 1 } → 'tomorrow + 1'. */
+const treeNodeId = (node) => node.shift ? `${node.value} ${formatShift(node.shift)}` : node.value
+
 export function treeAdd(tree, path) {
     let currentLevel = tree;
     const branch = path.IDs
 
     for (const node of branch) {
-        // Vérifier si le noeud existe déjà
-        let existingNode = currentLevel.child.find(child => child.value === node);
+        // Vérifier si le noeud existe déjà (décalage compris : tomorrow + 1 n'est pas tomorrow)
+        let existingNode = currentLevel.child.find(child => treeNodeId(child) === node);
 
         if (!existingNode) {
             // Si le noeud n'existe pas, l'ajouter

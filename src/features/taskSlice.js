@@ -2,6 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import { arrayPut } from '../utils/arrayUtil';
 import { DEFAULT_CONF, reduceCollapseOnConf } from '../data/slot-view';
+import { isSlotEqual } from '../data/slot-expr';
 import { toggleFilterSlots, selectFilterSlot } from '../data/filter-conf';
 
 const initialState = {
@@ -82,7 +83,8 @@ export const taskSlice = createSlice({
             // rechoisir le même retire le filtre. Le sélecteur de créneau, lui, accepte deux créneaux
             // (cf. toggleFilterSlot).
             const current = state.currentFilter.slots
-            const isSame = current.length === 1 && current[0] === path
+            // même créneau, même sous une autre forme (court `today` / localisé `this_month this_week today`)
+            const isSame = current.length === 1 && isSlotEqual(current[0], path)
             state.currentFilter = {...state.currentFilter, slots: isSame ? [] : [path] }
             // ANCIENNE RÈGLE (deux créneaux au plus, le plus ancien remplacé) conservée en commentaire, au cas où
             // la fusion today serait désactivée par réglage (étape 5) et le besoin de deux créneaux reviendrait :
@@ -102,9 +104,9 @@ export const taskSlice = createSlice({
            des cases. ÉCART CONNU : setFilterSlot et selectFilterSlot sont deux règles « un seul créneau »
            (setFilterSlot ignore l'équivalence today). À harmoniser si l'icône cible évolue. */
         toggleFilterSlot: (state, action) => {
-            const { path, dayEquivalence, multi } = action.payload
+            const { path, fusionWeekday, multi } = action.payload
             const choose = multi ? toggleFilterSlots : selectFilterSlot
-            state.currentFilter = {...state.currentFilter, slots: choose(state.currentFilter.slots, path, dayEquivalence) }
+            state.currentFilter = {...state.currentFilter, slots: choose(state.currentFilter.slots, path, fusionWeekday) }
         },
         /* Restauration depuis la conf persistée : remplace uniquement la partie persistée du filtre */
         setFilterConf: (state, action) => {
@@ -138,8 +140,14 @@ export const taskSlice = createSlice({
         setSlotViewFilterConfView: (state, action) => {
             state.slotViewFilterConf = { ...state.slotViewFilterConf, view: action.payload.view };
         },
+        setSlotViewFilterConfFamilies: (state, action) => {
+            state.slotViewFilterConf = { ...state.slotViewFilterConf, families: action.payload.families };
+        },
         setSlotViewFilterConfMergeToday: (state, action) => {
             state.slotViewFilterConf = { ...state.slotViewFilterConf, mergeToday: action.payload.mergeToday };
+        },
+        setSlotViewFilterConfAround: (state, action) => {
+            state.slotViewFilterConf = { ...state.slotViewFilterConf, around: action.payload.around };
         },
         setSlotViewFilterConf: (state, action) => {
             state.slotViewFilterConf = action.payload.conf;
@@ -160,7 +168,7 @@ export const taskSlice = createSlice({
 })
 
 export const { selectTask, selectSlot, associateSelected, setTaskFilter, setFilterIsMulti, setFilterIsDisable, setFilterIsStatusARepo, login, logout, accessToken, setActivity,
-    setSlotViewFilterConfLevel, setSlotViewFilterConf, setSlotViewFilterConfView, setSlotViewFilterConfMergeToday,
+    setSlotViewFilterConfLevel, setSlotViewFilterConf, setSlotViewFilterConfView, setSlotViewFilterConfFamilies, setSlotViewFilterConfMergeToday, setSlotViewFilterConfAround,
     confBranch, setFilterSlot, toggleFilterSlot, setFilterTaskId, setFilterGeneric, setFilterConf, setUserConfLoaded,
     editTask, dragging
 } = taskSlice.actions

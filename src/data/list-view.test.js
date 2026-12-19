@@ -5,7 +5,7 @@ import { normalizeTasks } from './view-tasks';
 import { weekdayTense, DEFAULT_CONF } from './slot-view';
 
 const CONF = { ...DEFAULT_CONF, view: 'list' };
-const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+const EQ_WED = 'mercredi';
 
 const node = (nodes, path) => {
     for (const n of nodes) {
@@ -37,9 +37,9 @@ describe('weekdayTense — position d\'un weekday par rapport au jour courant', 
 });
 
 describe('buildListGrid — étape B de la vue list : cases sans tâches', () => {
-    test('semaine courante : today (matin/aprem), tomorrow, puis les weekdays dans l\'ordre du calendrier', () => {
+    test('semaine courante : today - 1, today (matin/aprem), tomorrow, puis les weekdays dans l\'ordre du calendrier', () => {
         const thisWeek = node(buildListGrid(CONF, 'mercredi'), 'this_month this_week');
-        expect(ids(thisWeek)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
+        expect(ids(thisWeek)).toEqual(['today - 1', 'today', 'tomorrow', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
         expect(ids(node(thisWeek.inner, 'today'))).toEqual(['matin', 'aprem']);
     });
 
@@ -47,6 +47,7 @@ describe('buildListGrid — étape B de la vue list : cases sans tâches', () =>
         const thisWeek = node(buildListGrid(CONF, 'mercredi'), 'this_month this_week');
         const day = (id) => thisWeek.inner.find(d => d.id === id);
         expect(ids(day('tomorrow'))).toEqual([]);
+        expect(ids(day('today - 1'))).toEqual([]);
         expect(ids(day('lundi'))).toEqual([]);
         expect(ids(day('vendredi'))).toEqual([]);
         expect(ids(day('mercredi'))).toEqual(['matin', 'aprem']);
@@ -61,16 +62,16 @@ describe('buildListGrid — étape B de la vue list : cases sans tâches', () =>
 
     test('fusion today : les weekdays équivalents n\'ont pas de case (la vue list conserve rollingDays)', () => {
         const thisWeek = node(buildListGrid(CONF, 'mercredi', EQ_WED), 'this_month this_week');
-        expect(ids(thisWeek)).toEqual(['today', 'tomorrow', 'lundi', 'mardi', 'vendredi']);
+        expect(ids(thisWeek)).toEqual(['today - 1', 'today', 'tomorrow', 'lundi', 'vendredi']);
     });
 
     test('week-end : tous les weekdays sont passés, aucun n\'a d\'heure', () => {
         const thisWeek = node(buildListGrid(CONF, 'samedi'), 'this_month this_week');
-        expect(thisWeek.inner.filter(d => !['today', 'tomorrow'].includes(d.id)).every(d => d.inner.length === 0)).toBe(true);
+        expect(thisWeek.inner.filter(d => !['today - 1', 'today', 'tomorrow'].includes(d.id)).every(d => d.inner.length === 0)).toBe(true);
     });
 
     test('jour courant inconnu : aucun weekday', () => {
-        expect(ids(node(buildListGrid(CONF, null), 'this_month this_week'))).toEqual(['today', 'tomorrow']);
+        expect(ids(node(buildListGrid(CONF, null), 'this_month this_week'))).toEqual(['today - 1', 'today', 'tomorrow']);
     });
 
     test('niveau max = jour : plus de case heure, les jours sont fermés', () => {
@@ -87,8 +88,8 @@ describe('buildListGrid — étape B de la vue list : cases sans tâches', () =>
 
 describe('layoutList — étape D de la vue list : lignes Past / Present / Future', () => {
     const t = (id, slotExpr) => ({ id, slotExpr });
-    const layout = (tasks, { conf = CONF, currentWeekday = 'mercredi', dayEquivalence } = {}) => {
-        const { grid, tasksByPath } = placeTasks(buildListGrid(conf, currentWeekday, dayEquivalence), normalizeTasks(tasks, { dayEquivalence }), dayEquivalence);
+    const layout = (tasks, { conf = CONF, currentWeekday = 'mercredi', fusionWeekday } = {}) => {
+        const { grid, tasksByPath } = placeTasks(buildListGrid(conf, currentWeekday, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
         return layoutList(grid, tasksByPath, currentWeekday);
     };
     /** lignes lisibles : `clé: past | present | future`, chaque cellule = chemins empilés */
@@ -115,7 +116,7 @@ describe('layoutList — étape D de la vue list : lignes Past / Present / Futur
     });
 
     test('fusion today sans tâche weekday : pas de ligne weekDays', () => {
-        expect(rows(layout([], { dayEquivalence: EQ_WED })).map(r => r.split(':')[0])).toEqual(['rolling-heure', 'rolling-jour', 'gen-2', 'gen-1']);
+        expect(rows(layout([], { fusionWeekday: EQ_WED })).map(r => r.split(':')[0])).toEqual(['rolling-heure', 'rolling-jour', 'gen-2', 'gen-1']);
     });
 
     test('semaines injectées : en Future, à la suite', () => {
@@ -137,5 +138,60 @@ describe('layoutList — étape D de la vue list : lignes Past / Present / Futur
             'row-rolling-jour', 'lcell-rolling-jour-past', 'lcell-rolling-jour-present', 'lcell-rolling-jour-future',
         ]);
         expect(row.titleKey).toBe('rollingDays');
+    });
+});
+
+describe('fusion today, jours décalés (today stocké = mercredi)', () => {
+    test('tâche tomorrow + 1 : dans la case vendredi (seuls today et tomorrow retirent leur weekday)', () => {
+        const task = { id: 'a', slotExpr: 'tomorrow + 1' };
+        const { tasksByPath } = placeTasks(buildListGrid(CONF, 'mercredi', EQ_WED), normalizeTasks([task], { fusionWeekday: EQ_WED }), EQ_WED);
+        expect(tasksByPath.get('this_month this_week vendredi')).toEqual([task]);
+    });
+});
+
+describe('la veille (today - 1) dans la vue list', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const place = (tasks, fusionWeekday) => placeTasks(buildListGrid(CONF, 'mercredi', fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
+    const layout = (tasks, fusionWeekday) => {
+        const { grid, tasksByPath } = place(tasks, fusionWeekday);
+        return layoutList(grid, tasksByPath, 'mercredi');
+    };
+    const rows = (l) => l.rows.map(r => `${r.key}: ${r.cells.map(c => c.slots.map(s => s.path).join('+') || '-').join(' | ')}`);
+
+    test('sans tâche today - 1 : Past vide', () => {
+        expect(rows(layout([]))).toContain('rolling-jour: - | today | tomorrow');
+    });
+
+    test('tâche today - 1 : case today - 1 en Past de la ligne rollingDays', () => {
+        expect(rows(layout([t('a', 'today - 1')]))).toContain('rolling-jour: today - 1 | today | tomorrow');
+    });
+
+    test('tâche today - 1 aprem : dans la case jour today - 1 (pas de case heure)', () => {
+        expect(place([t('a', 'today - 1 aprem')]).tasksByPath.get('today - 1').map(x => x.id)).toEqual(['a']);
+    });
+
+    test('fusion today : mardi n\'a pas de case, ses tâches vont dans today - 1 (la liste conserve rollingDays)', () => {
+        const tasks = [t('a', 'today - 1'), t('b', 'this_week mardi')];
+        expect(rows(layout(tasks, EQ_WED))).toContain('rolling-jour: today - 1 | today | tomorrow');
+        expect(place(tasks, EQ_WED).tasksByPath.get('today - 1').map(x => x.id)).toEqual(['a', 'b']);
+    });
+});
+
+describe('période précédente semaine et mois dans la vue list', () => {
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const rows = (tasks) => {
+        const { grid, tasksByPath } = placeTasks(buildListGrid(CONF, 'mercredi'), normalizeTasks(tasks));
+        return layoutList(grid, tasksByPath, 'mercredi').rows.map(r => `${r.key}: ${r.cells.map(c => c.slots.map(s => s.path).join('+') || '-').join(' | ')}`);
+    };
+
+    test('sans tâche : Past vide', () => {
+        expect(rows([])).toContain('gen-2: - | this_month this_week | this_month next_week');
+        expect(rows([])).toContain('gen-1: - | this_month | next_month');
+    });
+
+    test('this_week - 1 et this_month - 1 en Past', () => {
+        const r = rows([t('w', 'this_week - 1'), t('m', 'this_month - 1')]);
+        expect(r).toContain('gen-2: this_month this_week - 1 | this_month this_week | this_month next_week');
+        expect(r).toContain('gen-1: this_month - 1 | this_month | next_month');
     });
 });

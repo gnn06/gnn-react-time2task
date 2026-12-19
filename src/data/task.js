@@ -1,4 +1,4 @@
-import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrInclude, isSlotUnique, isSlotMulti } from './slot-expr';
+import { isSlotRepeat2, isSlotRepeat1, slotCompare, isSlotEqual, isSlotEqualOrInclude, isSlotUnique, isSlotMulti, slotPathComplete } from './slot-expr';
 import { makeFilterCombine }  from './filter-engine.js';
 import { Parser } from "./parser";
 import _ from 'lodash';
@@ -50,13 +50,9 @@ export function taskPredicateStatus(task, status) {
 }
 
 export function isTaskImprecise(task, levelMaxIncluded) {
-    const branch = parser.parse(task.slotExpr)
-    if (branch === undefined) return false
-    const hash = getBranchHash(branchComplete(branch))
-    if (!hash) return false
-    const idPath = IDizer(hash)
-    const path = idPath.join(' ')
-    const level = idPath.length
+    const path = slotPathComplete(task.slotExpr)
+    if (!path) return false
+    const level = path.split(' ').length
     const maxLevel = levelMaxIncluded ?? 3
     return level <= maxLevel && slotHasImpreciseIcon(path, level)
 }
@@ -148,12 +144,12 @@ export function getTaskMovePatches(tasks, activeId, overId) {
 /**
  * filter a task list on a filter expression
  * @param {string} filterExpr expression. (mono incomplet slotPath) with OR
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative, pour le filtre créneau
+ * @param {string | null | undefined} [fusionWeekday] jour de fusion today (cf. getFusionWeekday), facultative, pour le filtre créneau
  * public, used by slot.jsx and tasklist.jsx
  */
-export function filterSlotExpr(tasks, filter, dayEquivalence = undefined) {
+export function filterSlotExpr(tasks, filter, fusionWeekday = undefined) {
     // if (filterExpr === '') return tasks;
-    return tasks.filter(makeFilterCombine(filter, dayEquivalence).func);
+    return tasks.filter(makeFilterCombine(filter, fusionWeekday).func);
 }
 
 const parser = new Parser()
@@ -163,16 +159,16 @@ const parser = new Parser()
  * Sert à signaler « aussi sur : … ». Vide si pas de filtre, tâche non multiple ou tous créneaux filtrés.
  * @param {*} task
  * @param {string[]} filterSlots chemins du filtre créneau actif
- * @param dayEquivalence table de fusion today (cf. getDayEquivalence), facultative
+ * @param fusionWeekday jour de fusion today (cf. getFusionWeekday), facultative
  * @returns {string[]} expressions complètes, une par créneau hors filtre
  */
-export function taskSlotsOutsideFilter(task, filterSlots, dayEquivalence = undefined) {
+export function taskSlotsOutsideFilter(task, filterSlots, fusionWeekday = undefined) {
     if (!filterSlots?.length) return []
     // mêmes créneaux que ceux où la vue l'affiche (désactivés retirés) : une seule alternative = tâche
     // affichée comme une tâche simple, rien « ailleurs »
-    const alternatives = displayedAlternatives(task.originalSlotExpr ?? task.slotExpr, dayEquivalence)
+    const alternatives = displayedAlternatives(task.originalSlotExpr ?? task.slotExpr, fusionWeekday)
     if (alternatives.length < 2) return []
-    const filterBranches = filterSlots.map(filterSlot => branchApplyDayEquivalence(branchComplete(parser.parse(filterSlot)), dayEquivalence))
+    const filterBranches = filterSlots.map(filterSlot => branchApplyDayEquivalence(branchComplete(parser.parse(filterSlot)), fusionWeekday))
     // comparaison sur le jour fusionné (fusion today), mais libellé d'origine dans le résultat
     return alternatives
         .filter(({ normalized }) => !filterBranches.some(filterBranch => isBranchEqualOrInclude(normalized, filterBranch)))

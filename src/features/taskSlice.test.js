@@ -1,4 +1,4 @@
-import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, toggleFilterSlot, setSlotViewFilterConfMergeToday } from './taskSlice';
+import reducer, { selectTask, setFilterConf, setUserConfLoaded, logout, setFilterSlot, toggleFilterSlot, setSlotViewFilterConfMergeToday, setSlotViewFilterConfAround } from './taskSlice';
 
 describe('userConfLoaded', () => {
     test('faux à l’initialisation', () => {
@@ -60,6 +60,11 @@ describe('setFilterSlot — un seul créneau filtré à la fois (la fusion today
         expect(reducer(withSlots([MARDI]), setFilterSlot(MARDI)).currentFilter.slots).toEqual([]);
     });
 
+    test('le même créneau rechoisi sous une autre forme (court / localisé) retire le filtre', () => {
+        expect(reducer(withSlots(['today']), setFilterSlot('this_month this_week today')).currentFilter.slots).toEqual([]);
+        expect(reducer(withSlots(['this_month this_week today']), setFilterSlot('today')).currentFilter.slots).toEqual([]);
+    });
+
     test.each([['vide', ''], ['null', null]])('valeur %s : retire le filtre', (_, value) => {
         expect(reducer(withSlots([MARDI]), setFilterSlot(value)).currentFilter.slots).toEqual([]);
     });
@@ -85,7 +90,7 @@ describe('toggleFilterSlot — sélecteur de créneau : deux créneaux au plus',
 
     test('applique la table d’équivalence fournie', () => {
         const result = reducer(withSlots(['this_month this_week mercredi']),
-            toggleFilterSlot({ path: 'today', dayEquivalence: { today: 'mercredi' }, multi: true }));
+            toggleFilterSlot({ path: 'today', fusionWeekday: 'mercredi', multi: true }));
         expect(result.currentFilter.slots).toEqual([]);
     });
 
@@ -99,5 +104,13 @@ describe('setSlotViewFilterConfMergeToday— réglage de la fusion today', () =>
         const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
         const after = reducer(undefined, setSlotViewFilterConfMergeToday({ mergeToday: false })).slotViewFilterConf;
         expect(after).toEqual({ ...before, mergeToday: false });
+    });
+});
+
+describe('setSlotViewFilterConfAround — option « Voir autour » de la vue ligne', () => {
+    test('met à jour le seul champ around de la conf de vue', () => {
+        const before = reducer(undefined, { type: '@@INIT' }).slotViewFilterConf;
+        const after = reducer(undefined, setSlotViewFilterConfAround({ around: true })).slotViewFilterConf;
+        expect(after).toEqual({ ...before, around: true });
     });
 });

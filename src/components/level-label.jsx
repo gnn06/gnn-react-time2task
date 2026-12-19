@@ -17,6 +17,8 @@ export const ROW_TITLES = {
     rollingDays:  { depth: 3, text: 'rollingDays' },
     weekHours:    { depth: 4, text: 'weekHours' },
     rollingHours: { depth: 4, text: 'rollingHours' },
+    // Vue ligne : zone des tâches placées dans aucune case affichée (fallback), sans niveau.
+    autres:       { depth: 0, text: 'Autres créneaux' },
 };
 
 // Rend l'en-tête d'une ligne à partir de sa clé de titre (cf. ROW_TITLES).

@@ -13,6 +13,10 @@ vi.mock('./slot', () => ({
     )
 }));
 
+vi.mock('./task-in-slot', () => ({
+    default: ({ task, showSlotExpr }) => <span data-testid="other-task" data-show-slot-expr={String(!!showSlotExpr)}>{task.id}</span>
+}));
+
 import SlotViewList from './slotviewlist';
 
 beforeAll(() => {
@@ -264,10 +268,10 @@ describe('SlotViewList — weekDays (secondaire) : slots Past/Future masqués sa
 });
 
 describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () => {
-    const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ_WED = 'mercredi';
 
     test('sans tâche : ni case mercredi ni jeudi, ligne weekDays omise (plus de Present forcé)', () => {
-        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         const p = paths();
         expect(p).toContain('today');
         expect(p).toContain('tomorrow');
@@ -281,7 +285,7 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
             { id: 2, slotExpr: 'this_week mercredi matin' },
             { id: 3, slotExpr: 'this_week jeudi' },
         ];
-        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         const p = paths();
         expect(p).not.toContain('this_month this_week mercredi');
         expect(p).not.toContain('this_month this_week jeudi');
@@ -291,7 +295,7 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
     });
 
     test('tâche sur un jour restant (lundi) : ligne weekDays affichée avec lundi seul, en Past', () => {
-        render(<SlotViewList tasks={[{ id: 1, slotExpr: 'this_week lundi' }]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={EQ_WED} />);
+        render(<SlotViewList tasks={[{ id: 1, slotExpr: 'this_week lundi' }]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={EQ_WED} />);
         expect(rowKeys()).toContain('weekdays-jour');
         expect(screen.getByTestId('lcell-weekdays-jour-past').textContent).toBe('this_month this_week lundi');
         expect(screen.getByTestId('lcell-weekdays-jour-present').textContent).toBe('');
@@ -299,8 +303,31 @@ describe('SlotViewList — fusion today (rollingDays conservée, étape 3)', () 
     });
 
     test('table vide (week-end) : affichage inchangé', () => {
-        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} dayEquivalence={{}} />);
+        render(<SlotViewList tasks={[]} conf={CONF} snapDates={SNAP_WED} fusionWeekday={{}} />);
         expect(paths()).toContain('this_month this_week mercredi');
         expect(rowKeys()).toContain('weekdays-jour');
+    });
+});
+
+describe('SlotViewList — zone « Autres créneaux » (mêmes règles que la vue ligne)', () => {
+    const zoneCells = () => screen.getAllByTestId(/^list-others-\d+$/);
+
+    test('toujours affichée, même vide : puce « Autres créneaux · 0 » puis une cellule par colonne, en bas', () => {
+        render(<SlotViewList tasks={[{ id: 't1', slotExpr: 'this_week mardi' }]} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-header')).toHaveTextContent('Autres créneaux');
+        expect(screen.getByTestId('others-count')).toHaveTextContent('0');
+        expect(zoneCells()).toHaveLength(3);
+        const lastSlot = screen.getAllByTestId('slot').at(-1);
+        expect(lastSlot.compareDocumentPosition(screen.getByTestId('others-header')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByTestId('others-header').compareDocumentPosition(zoneCells()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('tâches sans créneau ou au créneau illisible : dans la zone, réparties en boucle, avec leur créneau', () => {
+        const tasks = [{ id: 'vide', slotExpr: '', order: 1 }, { id: 'illisible', slotExpr: 'xyz', order: 2 }, { id: 'mardi', slotExpr: 'this_week mardi', order: 3 }];
+        render(<SlotViewList tasks={tasks} conf={CONF} snapDates={SNAP_WED} />);
+        expect(screen.getByTestId('others-count')).toHaveTextContent('2');
+        expect(screen.getByTestId('list-others-0')).toHaveTextContent('vide');
+        expect(screen.getByTestId('list-others-1')).toHaveTextContent('illisible');
+        expect(screen.getAllByTestId('other-task').every(el => el.getAttribute('data-show-slot-expr') === 'true')).toBe(true);
     });
 });

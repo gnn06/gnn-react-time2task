@@ -6,7 +6,7 @@ const t = (id, slotExpr) => ({ id, slotExpr });
 // alternatives lisibles : expressions complètes
 const exprs = (normalized) => normalized.map(n => [n.task.id, n.alternatives.map(branchToExpr)]);
 
-const EQ_WED = { today: 'mercredi', tomorrow: 'jeudi' };
+const EQ_WED = 'mercredi';
 
 describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses alternatives, une fois)', () => {
     test('tâche simple : une alternative, complétée', () => {
@@ -50,14 +50,14 @@ describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses a
 
     describe('fusion today', () => {
         test('table : today/tomorrow remplacés par leur weekday', () => {
-            expect(exprs(normalizeTasks([t(1, 'today matin'), t(2, 'tomorrow')], { dayEquivalence: EQ_WED }))).toEqual([
+            expect(exprs(normalizeTasks([t(1, 'today matin'), t(2, 'tomorrow')], { fusionWeekday: EQ_WED }))).toEqual([
                 [1, ['this_month this_week mercredi matin']],
                 [2, ['this_month this_week jeudi']],
             ]);
         });
 
         test('table vide : today/tomorrow conservés', () => {
-            expect(exprs(normalizeTasks([t(1, 'today')], { dayEquivalence: {} }))).toEqual([
+            expect(exprs(normalizeTasks([t(1, 'today')], { fusionWeekday: null }))).toEqual([
                 [1, ['this_month this_week today']],
             ]);
         });
@@ -80,7 +80,7 @@ describe('normalizeTasks — étape A du pipeline des vues (une tâche → ses a
 
         test('filtre et tâche comparés après fusion : filtre today garde l\'alternative mercredi', () => {
             expect(exprs(normalizeTasks([t(1, 'this_week mercredi | this_week lundi')], {
-                dayEquivalence: EQ_WED, filterSlots: ['today'],
+                fusionWeekday: EQ_WED, filterSlots: ['today'],
             }))).toEqual([
                 [1, ['this_month this_week mercredi']],
             ]);

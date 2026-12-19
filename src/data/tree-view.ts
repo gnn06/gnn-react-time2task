@@ -1,23 +1,23 @@
 // Étapes B et D du pipeline de la vue tree (cf. docs/vue-refactor.md) : B construit les cases à partir de la conf
 // seule ; D les met en page. L'étape C (placement des tâches) est commune aux vues : cf. view-placement.ts.
-import { SLOTIDS_BY_LEVEL } from './slot-id';
-import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, getRollingDayColumnId, relativePresentDayPickerSlots, slotViewFilter, Slot, SlotViewConf } from './slot-view';
-import { DayEquivalence } from './view-tasks';
+import { rollingDayWeekday, SLOTIDS_BY_LEVEL } from './slot-id';
+import { CURRENT_WEEK_PATH, daySlotIdsHiddenByFusion, rollingDaySlots, slotViewFilter, Slot, SlotViewConf } from './slot-view';
+import { FusionWeekday } from './view-tasks';
 import { hasTasks } from './view-placement';
 
 const HOUR_LEVEL = 4;
 
 /**
- * Section rollingDays : today/tomorrow sous la semaine courante, si elle est dépliée, sauf les jours retirés par la
+ * Section rollingDays : today - 1 (la veille), today et tomorrow sous la semaine courante, si elle est dépliée, sauf les jours retirés par la
  * fusion today (la vue tree conserve weekDays). Ils portent matin/aprem quand le niveau heure est affiché.
  */
-function addRollingDays(slots: Slot[], conf: SlotViewConf, dayEquivalence?: DayEquivalence): Slot[] {
-    const hidden = daySlotIdsHiddenByFusion(dayEquivalence, 'weekDays');
+function addRollingDays(slots: Slot[], conf: SlotViewConf, fusionWeekday?: FusionWeekday): Slot[] {
+    const hidden = daySlotIdsHiddenByFusion(fusionWeekday, 'weekDays');
     const withHours = !conf.levelMaxIncluded || conf.levelMaxIncluded >= HOUR_LEVEL;
     return slots.map(slot => {
-        if (slot.path !== CURRENT_WEEK_PATH) return { ...slot, inner: addRollingDays(slot.inner, conf, dayEquivalence) };
+        if (slot.path !== CURRENT_WEEK_PATH) return { ...slot, inner: addRollingDays(slot.inner, conf, fusionWeekday) };
         if (slot.closed) return slot;
-        const rolling = relativePresentDayPickerSlots()
+        const rolling = rollingDaySlots()
             .filter(day => !hidden.includes(day.id))
             .map(day => withHours ? day : { ...day, inner: [] });
         return { ...slot, inner: [...rolling, ...slot.inner] };
@@ -28,15 +28,15 @@ function addRollingDays(slots: Slot[], conf: SlotViewConf, dayEquivalence?: DayE
  * Étape B : cases de la vue tree, sans tâches. Grille de la conf (niveaux, repli, retrait, levelMax) et section
  * rollingDays sous la semaine courante.
  */
-export function buildTreeGrid(conf: SlotViewConf, dayEquivalence?: DayEquivalence): Slot[] {
-    return addRollingDays(slotViewFilter(conf), conf, dayEquivalence);
+export function buildTreeGrid(conf: SlotViewConf, fusionWeekday?: FusionWeekday): Slot[] {
+    return addRollingDays(slotViewFilter(conf), conf, fusionWeekday);
 }
 
 /** Colonne dédiée aux jours roulants hors lundi..vendredi (week-end). */
 export const OVERFLOW_COLUMN = '__rolling_overflow__';
 const WEEKDAY_IDS: string[] = SLOTIDS_BY_LEVEL['3'];
 const HOUR_IDS = ['matin', 'aprem'];
-const ROLLING_IDS = ['today', 'tomorrow'];
+const ROLLING_IDS = rollingDaySlots().map(day => day.id);
 
 export type TreeRowKind = 'mois' | 'semaine' | 'weekDays' | 'rollingDays' | 'weekHours' | 'rollingHours';
 
@@ -72,7 +72,7 @@ const columnTestId = (row: string, column: string) => `tcell-${row}-${column ===
 export function layoutTree(grid: Slot[], tasksByPath: Map<string, unknown[]>, currentWeekday: string | null): TreeLayout {
     const currentWeek = grid.flatMap(month => month.inner).find(week => week.path === CURRENT_WEEK_PATH);
     const rollingDays = (currentWeek?.inner ?? []).filter(day => ROLLING_IDS.includes(day.id) && hasTasks(day, tasksByPath));
-    const rollingColumn = (day: Slot) => getRollingDayColumnId(day.id, currentWeekday ?? '') ?? OVERFLOW_COLUMN;
+    const rollingColumn = (day: Slot) => rollingDayWeekday(day.id, currentWeekday ?? '') ?? OVERFLOW_COLUMN;
 
     const gridDayIds = new Set(grid.flatMap(month => month.inner).flatMap(week => week.inner).map(day => day.id));
     const forcedIds = new Set(rollingDays.map(rollingColumn));

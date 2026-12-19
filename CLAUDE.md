@@ -1,5 +1,22 @@
 # Checklist de développement
 
+## Idéation
+
+- En début de session, lire les pages Notion « Use case », « Liste Fonctionnalités » et le backlog
+- Noter les décisions et la feuille de route dans `docs/<sujet>.todo.md`
+- Pas de commit ni de rédaction de spec tant que l'idéation n'est pas décidée comme aboutie
+- Dès que l'idéation est déclarée aboutie, et avant de coder : créer ou modifier les specs `docs/*-spec.md` à partir des décisions (la feuille de route `docs/<sujet>.todo.md` ne remplace pas la spec)
+- Le sens produit d'une notion se soumet toujours, même s'il paraît évident
+
+## Principes de décision par défaut
+
+Appliqués sans demander, et annoncés (« tranché selon le principe … ; dis-le si tu n'es pas d'accord ») :
+
+- Pas de règle supplémentaire tant que l'usage ne l'a pas montrée
+- Le comportement existant s'applique par défaut
+- Aligner sur la règle symétrique existante (ex. `today - 1` comme `tomorrow`)
+- Des étapes fines, une par résultat visible
+
 ## Phase de spécification
 
 - Cohérence : les paragraphes ne se contredisent pas entre eux
@@ -57,9 +74,12 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 
 - **Commit** : committer librement à la fin de chaque étape validée (`npx tsc --noEmit` et `npx vitest run` verts), sans demander confirmation, et indiquer le message après coup ; message sur une seule ligne, sans corps ni liste de fichiers
 - **Push** : pousser librement sur les branches de développement (`feat/…`, `fix/…`, `chore/…`). Sur `master`, un seul type de push : la fusion en squash (`git merge --squash`, message sur une seule ligne) d'une branche validée, sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
+- **Trace d'une fusion en squash** : juste après le push de la fusion sur `master`, poser une étiquette annotée `merged/<branche>` (`/` du nom remplacé par `-`, ex. `merged/feat-mot-de-passe-oublie`) sur le dernier commit de la branche, message « squashée dans master en <sha court du commit de fusion> », la pousser, puis supprimer la branche en local et sur `origin`. Ordre impératif : pousser l'étiquette avant de supprimer la branche distante. En session cloud, le push d'étiquette et la suppression de branche distante sont refusés : donner les commandes à l'utilisateur
 - **Commandes shell** : pas de `cd` en préfixe (casse le matching des permissions) ; ne jamais rediriger la sortie (`tee`, `>`) sauf demande explicite
 - **Tests Playwright** : lancer automatiquement la suite complète en fin d'évolution, une fois `npx tsc --noEmit` et `npx vitest run` verts, sans demander confirmation ; toujours contre la base dev (cf. règle Supabase)
+- **Tests Playwright pendant les itérations** : après chaque retour ou petite étape, ne lancer que les fichiers E2E concernés par le changement (ex. `npx playwright test teste2e/12-voir-autour.pw.test.ts`) ; la suite complète (environ 7 min) est réservée à la fin de l'évolution, avant la fusion
 - **Plan** : ne pas marquer ✅ FAIT sans confirmation explicite
+- **Fichiers todo** (`docs/*.todo.md`) : un point terminé est retiré de la liste ; une trace équivalente (quoi, date, branche) est ajoutée à la section « Historique » du même fichier
 - **Docs** : ne les modifier que sur demande ou si une décision d'architecture change (les specs, elles, se mettent à jour à chaque évolution qui change une règle)
 - **Supabase** : clé `anon` uniquement ; jamais de `service_role` dans le dépôt ni dans un `.env.*` ; les E2E ciblent la base dev (`icxyfpyfuamawldilhih`), jamais la prod
-- **Spécifications** : source de vérité = les fichiers `docs/*-spec.md` du dépôt, versionnés avec le code (vue des slots : `docs/slot-view-spec.md` ; vue table : `docs/table-spec.md` ; drag and drop : `docs/drag-and-drop-spec.md` ; modèle des slots : `docs/slot-model-spec.md` ; authentification : `docs/auth-spec.md`). Pas de copie dans Notion (qui ne garde que le backlog) : les mettre à jour dans le dépôt, en fin d'évolution
+- **Spécifications** : source de vérité = les fichiers `docs/*-spec.md` du dépôt, versionnés avec le code (vue des slots : `docs/slot-view-spec.md` ; vue table : `docs/table-spec.md` ; drag and drop : `docs/drag-and-drop-spec.md` ; modèle des slots : `docs/slot-model-spec.md` ; authentification : `docs/auth-spec.md`). Pas de copie dans Notion (qui ne garde que le backlog) : les créer ou modifier dans le dépôt à la fin de l'idéation, puis les compléter en fin d'évolution des décisions prises pendant le développement

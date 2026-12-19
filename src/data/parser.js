@@ -9,7 +9,7 @@ export class Parser {
     stackNode   = [];
 
     parseKeyWords = [...SLOTIDS_LST,
-            ...EXPR_KEYWORDS, 'EVERY2', '+', '1', '2', '3', '$end'];
+            ...EXPR_KEYWORDS, 'EVERY2', '+', '-', '1', '2', '3', '$end'];
 
     constructor(Pinput, PstackNode, PstackBranch) {
         this.input     = Pinput
@@ -86,10 +86,11 @@ export class Parser {
                 this.stackNode.push({ type: 'node', value: current })
                 continue ;
             }
-            if (current === '+') {
+            if (current === '+' || current === '-') {
                 const shiftNumber = this.input.shift();
                 const last = this.stackNode.pop();
-                this.stackNode.push({ ...last, shift: parseInt(shiftNumber) })
+                const sign = current === '-' ? -1 : 1
+                this.stackNode.push({ ...last, shift: sign * parseInt(shiftNumber) })
                 continue
             }
         }

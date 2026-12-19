@@ -1,0 +1,56 @@
+import Slot from "./slot";
+import { DashedTable, DashedCell } from "./dashed-table";
+import { normalizeTasks } from "../data/view-tasks";
+import { impreciseTasksAt, placeTasks } from "../data/view-placement";
+import { buildLineGrid, isLinePreview, layoutLine, lineAroundScope, lineCells, lineShiftedSlots } from "../data/line-view";
+import LineAround from "./line-around";
+import LineFilteredSlot from "./line-filtered-slot";
+import { getCurrentWeekdayId } from "../data/slot-date";
+import LinePreview from "./line-preview";
+import OthersRows from "./others-rows";
+
+const NO_TASKS = [];
+
+/**
+ * Vue ligne : rendu du pipeline A (normalizeTasks) → B (buildLineGrid) → C (placeTasks) → D (layoutLine),
+ * cf. docs/vue-refactor.md et docs/line-view-spec.md. Le composant ne fait que la mise en forme des lignes calculées.
+ * @param {tasks} tasks après filtrage
+ * @param {conf} conf issue du store (levelMaxIncluded : niveau enregistré, ramené dans les niveaux proposés ; families)
+ * @param snapDates le jour courant vient du today STOCKÉ, pas de l'horloge système
+ * @param {string[]} filterSlots chemins du filtre créneau actif : la vue n'affiche que des créneaux qu'il contient
+ * @param around « Voir autour » (cf. useLineAround) : parents et frères voisins du créneau filtré ; null sans l'option
+ */
+export default function SlotViewLine({ tasks, conf, snapDates, filterSlots = [], fusionWeekday, around = null }) {
+    // Aucun filtre créneau (étape 3) : aperçu grisé d'une vue figée, sans tâche (cf. docs/line-view-spec.md).
+    if (isLinePreview('line', filterSlots)) return <LinePreview snapDates={snapDates} />;
+    // Filtre à plusieurs créneaux : non pris en charge par la vue ligne (décision du 13/12/2026, à revoir avec la
+    // révision de la fusion today, cf. docs/line-view-spec.md, Hors périmètre).
+    if (filterSlots.length > 1) return <div className="p-2">La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre.</div>;
+    const scope = around ? lineAroundScope(around, fusionWeekday) : undefined;
+    const normalized = normalizeTasks(tasks, { fusionWeekday, filterSlots, scope });
+    const cells = lineCells(filterSlots, { levelMaxIncluded: conf?.levelMaxIncluded ?? null, families: conf?.families, shiftedSlots: lineShiftedSlots(normalized) }, getCurrentWeekdayId(snapDates), fusionWeekday);
+    const placement = placeTasks(buildLineGrid(cells, around), normalized, fusionWeekday);
+    const { tasksByPath } = placement;
+    const layout = layoutLine(placement, cells, around);
+    const { columns, rows, others, filtered } = layout;
+
+    // « Voir autour » : l'état déplié est remis à zéro à chaque changement de filtre (key).
+    if (layout.around) return <LineAround key={filterSlots.join('|')} layout={layout} placement={placement} fusionWeekday={fusionWeekday} />;
+    // Sans case pour les familles cochées, le tableau est réduit à la zone « Autres créneaux » (une colonne).
+    const span = { gridColumn: `span ${Math.max(columns, 1)}` };
+
+    // Sans en-têtes (ni « Créneau », ni titres de ligne) : les cases et les puces portent le nom de leur créneau.
+    return (
+        <DashedTable columns={Math.max(columns, 1)} rowHeaders={false}>
+            {/* Case du créneau filtré, au-dessus des cases du niveau affiché, sur toute la largeur. Dépliage remis à
+                zéro à chaque changement de filtre (key). */}
+            {filtered && <DashedCell style={span}><LineFilteredSlot key={filterSlots.join('|')} filtered={filtered} /></DashedCell>}
+            {rows.flatMap(row => row.cells.map(cell =>
+                <DashedCell key={cell.testId} data-testid={cell.testId}>
+                    {cell.slots.map(slot => <Slot key={slot.path} slot={slot} placedTasks={tasksByPath.get(slot.path) ?? NO_TASKS} impreciseTasks={impreciseTasksAt(placement, slot.path)} />)}
+                </DashedCell>))}
+            {/* Zone « Autres créneaux » (commune aux vues), sous les lignes des familles. */}
+            <OthersRows others={others} testIdPrefix="line" />
+        </DashedTable>
+    );
+}

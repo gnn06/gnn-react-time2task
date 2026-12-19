@@ -34,10 +34,10 @@ describe('slotShift', () => {
             expect(result).toEqual(expected)
         });
         
-        test('restart on NO repeat', () => {
+        test('this_week sans répétition → this_week - 1 (période précédente)', () => {
             const given = { type: 'branch', value: [ 'this_week' ] };
             const result = branchShift(given, 'week');
-            const expected = { type: 'branch', value: [ 'this_week' ] };
+            const expected = { type: 'branch', value: [ 'this_week' ], shift: -1 };
             expect(result).toEqual(expected)
         });
         
@@ -159,10 +159,10 @@ describe('slotShift', () => {
                 expect(result).toEqual(expected)
             });
 
-            test('shift month, no shift because already at start', () => {
+            test('shift month : this_month → this_month - 1 (période précédente)', () => {
                 const given = { type: 'branch', value: [ 'this_month' ] };
                 const result = branchShift(given, 'month');
-                const expected = { type: 'branch', value: [ 'this_month' ] };
+                const expected = { type: 'branch', value: [ 'this_month' ], shift: -1 };
                 expect(result).toEqual(expected)
             });
             
@@ -302,11 +302,34 @@ describe('slotAlias', () => {
         expect(result).toEqual(expected)
     });
     
-    test('should not transform because shift 3', () => {
+    // Au-delà du dernier nom (following_week, tomorrow, next_month) : décalage ramené sur ce dernier nom, forme
+    // unique d'un même créneau (today + 2 = tomorrow + 1), celle que produit la navigation.
+    test('this_week + 3 → following_week + 1 (compléments conservés)', () => {
         const given    = { value: ['this_week', 'mardi'], shift: 3 }
-        const expected = { value: ['this_week', 'mardi'], shift: 3 }
+        const expected = { value: ['following_week', 'mardi'], shift: 1 }
         const result = _branchAlias(given)
         expect(result).toEqual(expected)
+    });
+
+    test.each([
+        [{ value: ['today'], shift: 2 },            { value: ['tomorrow'], shift: 1 }],
+        [{ value: ['today'], shift: 5 },            { value: ['tomorrow'], shift: 4 }],
+        [{ value: ['tomorrow'], shift: 1 },         { value: ['tomorrow'], shift: 1 }],
+        [{ value: ['next_week'], shift: 2 },        { value: ['following_week'], shift: 1 }],
+        [{ value: ['following_week'], shift: 1 },   { value: ['following_week'], shift: 1 }],
+        [{ value: ['this_month'], shift: 1 },       { value: ['next_month'] }],
+        [{ value: ['this_month'], shift: 2 },       { value: ['next_month'], shift: 1 }],
+        [{ value: ['next_month'], shift: 1 },       { value: ['next_month'], shift: 1 }],
+        [{ value: ['today', 'matin'], shift: 3, repetition: 2 }, { value: ['tomorrow', 'matin'], shift: 2, repetition: 2 }],
+    ])('forme unique : %j → %j', (given, expected) => {
+        expect(_branchAlias(given)).toEqual(expected)
+    });
+
+    test.each([
+        [{ value: ['today'], shift: 0 }],
+        [{ value: ['mardi'], shift: 2 }],
+    ])('inchangé : %j', (given) => {
+        expect(_branchAlias(given)).toEqual(given)
     });
 });
 
@@ -357,8 +380,10 @@ describe('branchShift — niveau jour (family-aware)', () => {
     test('tomorrow → today', () => {
         expect(branchShift('tomorrow', 'day')).toBe('today')
     })
-    test('today → today (plancher)', () => {
-        expect(branchShift('today', 'day')).toBe('today')
+    test('today → today - 1 (la veille) ; today - 1 → today - 1 (plancher)', () => {
+        expect(branchShift('today', 'day')).toEqual({ type: 'branch', value: ['today'], shift: -1 })
+        const yesterday = { type: 'branch', value: ['today'], shift: -1 }
+        expect(branchShift(yesterday, 'day')).toEqual(yesterday)
     })
     // Ancre avec répétition à la borne : redémarre sur sa propre famille (today),
     // ne doit jamais basculer vers le complement 'lundi' (getSlotIdFirstLevel(3)

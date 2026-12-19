@@ -19,9 +19,13 @@ import { isTaskUnique, isTaskRepeat, taskHasRelatifParentDay, taskSlotsOutsideFi
 import { getActivityColor } from "./ui-helper";
 import { STATUS_LST } from "./task-status";
 import IconButtonLink from "./icon-button-link";
-import { useDayEquivalence } from "../hooks/useDayEquivalence";
+import { useFusionWeekday } from "../hooks/useFusionWeekday";
 
-export default function TaskInSlot({task, isImprecise = false}) {
+/**
+ * @param showSlotExpr affiche l'expression de créneau de la tâche (zone « Autres créneaux » de la vue ligne : on y
+ *   voit pourquoi la tâche n'a pas de case)
+ */
+export default function TaskInSlot({task, isImprecise = false, showSlotExpr = false}) {
 
     const { data } = useGetActivitiesQuery()
     const [ updateTask ] = useUpdateTaskMutation()
@@ -38,8 +42,8 @@ export default function TaskInSlot({task, isImprecise = false}) {
     const isRepeat = isTaskRepeat(effectiveTask)
     // Filtre créneau actif : une tâche multiple n'est affichée qu'au créneau filtré ; on signale ses autres créneaux.
     const filterSlots = useSelector(state => state.tasks.currentFilter.slots)
-    const dayEquivalence = useDayEquivalence()
-    const otherSlots = taskSlotsOutsideFilter(task, filterSlots, dayEquivalence)
+    const fusionWeekday = useFusionWeekday()
+    const otherSlots = taskSlotsOutsideFilter(task, filterSlots, fusionWeekday)
 
     const onSlotSelectionConfirm = (slotExpr) => {
         updateTask({id:task.id, slotExpr})
@@ -72,6 +76,7 @@ export default function TaskInSlot({task, isImprecise = false}) {
                 { otherSlots.length > 0 && <Tooltip title={`aussi sur : ${otherSlots.join(', ')}`}><AltRouteIcon data-testid="other-slots-icon" role="img" aria-hidden={false} sx={{ fontSize: 18, color: activityTextColor, opacity: 0.6 }} /></Tooltip> }
                 <FavoriteToggle favorite={task.favorite} onToggle={onToggleFavorite} size={24} color={activityTextColor} />
             </div>
+            { showSlotExpr && <div data-testid="task-slot-expr" className="text-xs opacity-75">{effectiveTask.slotExpr}</div> }
             <div className="italic">{task.nextAction} </div>
             <div className="flex flex-row items-center"  >
                 <div className="grow">

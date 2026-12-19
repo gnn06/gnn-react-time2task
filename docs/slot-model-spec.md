@@ -48,13 +48,16 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
 
 | Niveau | `relatifPresent` *(ancre, roule)* | `relatifParent` *(complément)* | `absolu` *(ancre, fixe — futur)* |
 |---|---|---|---|
-| 1 — Mois | `this_month`, `next_month` (=`this_month + 1`) | — | `mars` (mois de l'année) |
-| 2 — Semaine | `this_week`, `next_week` (=+1), `following_week` (=+2) | `semaine1..N` **du mois** *(prévu)* | `semaine N` **de l'année** |
-| 3 — Jour | `today`, `tomorrow` (=`today + 1`) | `lundi`…`vendredi` (**de la** semaine) | `jour N` **de l'année** |
+| 1 — Mois | `this_month - 1`, `this_month`, `next_month` (=`this_month + 1`) | — | `mars` (mois de l'année) |
+| 2 — Semaine | `this_week - 1`, `this_week`, `next_week` (=+1), `following_week` (=+2) | `semaine1..N` **du mois** *(prévu)* | `semaine N` **de l'année** |
+| 3 — Jour | `today - 1`, `today`, `tomorrow` (=`today + 1`) | `lundi`…`vendredi` (**de la** semaine) | `jour N` **de l'année** |
 | 4 — Heure | — | `matin`, `aprem` (**du** jour) | — |
 
 - `tomorrow` est l'**alias** de `today + 1`, comme `next_week` = `this_week + 1` et
   `following_week` = `this_week + 2`.
+- **Période précédente** : `today - 1` (la veille), `this_week - 1` (la semaine précédente), `this_month - 1` (le
+  mois précédent). C'est un créneau comme un autre (ni corbeille, ni créneau spécial) ; il est produit par le
+  roulement (§ 8) et peut être saisi. Son alias `yesterday` (= `today - 1`) est prévu.
 - Une ancre `absolu` peut elle aussi porter des compléments `relatifParent`
   (`mars semaine1 lundi` = le 1ᵉʳ lundi de mars).
 
@@ -123,6 +126,11 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
 | `this_week` | `this_week + n` | `next_week` = +1, `following_week` = +2 |
 | `today` | `today + n` | `tomorrow` = `today + 1` |
 
+- **Décalage négatif** : toute forme `± n` est lisible, il n'y a pas d'expression invalide (`tomorrow - 1` = `today`,
+  `next_week - 1` = `this_week`). Forme unique : un décalage positif est porté par la dernière ancre nommée
+  (`today + 2` → `tomorrow + 1`), un décalage négatif par la première (`tomorrow - 2` → `today - 1`).
+- Seul `- 1` a un sens produit (la période précédente, § 3) ; aucune règle ne produit `- 2`.
+
 - Les ancres `relatifPresent` sont routées par le **chemin shift** (offset ouvert),
   **pas** par un cycle fermé. En particulier `today`/`tomorrow` **ne sont pas** dans
   `SLOTIDS_BY_LEVEL['3']` (qui reste le cycle des 5 jours) ; sinon `next(tomorrow)`
@@ -147,9 +155,9 @@ Chaque niveau possède un **snapDate** (date calendaire concrète de son ancre
 
 | Déclencheur | Effet sur les ancres `relatifPresent` du niveau | snapDate | Autres |
 |---|---|---|---|
-| Démarrer Mois | `next_month`→`this_month`, `this_month + n`→`+ (n-1)`, `this_month` reste (plancher) | mois + 1 | inchangés |
-| Démarrer Semaine | `next_week`→`this_week`, `following_week`→`next_week`, … `this_week` reste | semaine + 7 j | inchangés |
-| Démarrer Jour | `tomorrow`→`today`, `today + n`→`+ (n-1)`, `today` reste (plancher) | jour + 1 j | inchangés |
+| Démarrer Mois | `next_month`→`this_month`, `this_month + n`→`+ (n-1)`, `this_month`→`this_month - 1`, `this_month - 1` reste (plancher) | mois + 1 | inchangés |
+| Démarrer Semaine | `next_week`→`this_week`, `following_week`→`next_week`, … `this_week`→`this_week - 1`, `this_week - 1` reste (plancher) | semaine + 7 j | inchangés |
+| Démarrer Jour | `tomorrow`→`today`, `today + n`→`+ (n-1)`, `today`→`today - 1`, `today - 1` reste (plancher) | jour + 1 j | inchangés |
 
 **Règle clé — `branchShift` conscient de la famille** : un roulement de niveau L roule
 uniquement les ancres **`relatifPresent`** de niveau L. Il **ne touche jamais** les
@@ -157,8 +165,20 @@ compléments `relatifParent` ni les ancres `absolu`, même de même niveau. En
 particulier « Démarrer Jour » roule `today`/`tomorrow` mais laisse `lundi..vendredi`
 **fixes** (sinon `mardi`→`lundi` casserait « chaque mardi »).
 
-**Comportement roulant** : une tâche `today` non faite reste `today` au Démarrer Jour
-(plancher) → elle « colle » au jour courant ; pas de jour passé en `relatifPresent`.
+**Période précédente et plancher** : au roulement de son niveau, l'ancre courante passe en `- 1` (la période
+précédente, § 3), qui ne recule plus : le plancher redate à la période précédente les tâches plus anciennes, comme
+`today` les redatait au jour courant avant la période précédente.
+
+- **Suite du chemin gardée** : seule l'ancre du niveau roulé change, tout ce qui suit est gardé tel quel, ancres plus
+  fines comprises — `today aprem` → `today - 1 aprem`, `this_week mardi` → `this_week - 1 mardi`,
+  `this_week today` → `this_week - 1 today`, `this_month this_week mardi` → `this_month - 1 this_week mardi`.
+  L'emboîtement des créneaux (une ancre plus fine qui suit le présent sous une période passée) n'est pas géré à ce
+  stade.
+- **Répétitions** : `every N today`, `every N this_week`, `every N this_month` et `chaque …` gardent leur
+  comportement (§ 7) ; ils ne passent jamais en `- 1`. La répétition vaut pour toute la suite de sa branche : dans
+  `chaque this_month this_week lundi`, le `this_week` reste au roulement semaine. Dans une tâche multiple, seule la
+  branche non répétée passe en `- 1` (`today every 1 this_week jeudi` → `today - 1 every 1 this_week jeudi`).
+- **Tâches faites** : elles roulent aussi, comme les autres.
 
 ## 9. Projection entre familles (via snapDate)
 
@@ -173,6 +193,10 @@ calendaire (`today` → `mercredi`, `this_month` → `janvier`) et réciproqueme
 ligne `{slotid:'lundi'}` en DB. Seules les **ancres `relatifPresent`** ont une entrée
 dans `SnapDates` (`this_month`, `this_week`, `today`). C'est cohérent avec le fait que
 le roulement ne porte que sur les ancres (§ 8).
+
+**Date de la période précédente** : `today - 1` est la veille du `today` stocké, `this_week - 1` le lundi de la
+semaine précédant `this_week`, `this_month - 1` le mois précédant `this_month`. Une période précédente n'a pas de
+prochain créneau (elle est passée) : la colonne « Prochain créneau » de la table reste vide.
 
 > L'affichage des familles dans chaque vue (arbre / liste) et l'UI de sélection
 > (relatifPresent vs relatifParent vs absolu) font l'objet d'une spec séparée —
@@ -189,7 +213,7 @@ tranche **avant** le poids (`getSlotIdFamilyRank`, `slot-id.js`) :
 | Rang | Famille | Niveau 3 |
 |---|---|---|
 | 0 | joker | `day` |
-| 1 | `relatifPresent` | `today` < `tomorrow` |
+| 1 | `relatifPresent` | `today - 1` < `today` < `tomorrow` |
 | 2 | `relatifParent` | `lundi` < … < `vendredi` |
 
 Elle est **nécessaire** au niveau jour : les deux familles y partagent l'échelle de
@@ -197,9 +221,10 @@ Elle est **nécessaire** au niveau jour : les deux familles y partagent l'échel
 roulantes — les plus urgentes — ouvrent ainsi la liste :
 
 ```
-today matin < today aprem < today
-  < tomorrow matin < tomorrow aprem < tomorrow
-    < lundi matin < … < vendredi
+today - 1 matin < today - 1 aprem < today - 1
+  < today matin < today aprem < today
+    < tomorrow matin < tomorrow aprem < tomorrow
+      < lundi matin < … < vendredi
 ```
 
 `today` **n'est pas converti** en son weekday réel : aucune lecture de `snapDates`, donc
@@ -208,7 +233,8 @@ corollaire de l'invariant § 1 (pas de réduction d'une famille vers une autre) 
 de la projection pour l'affichage.
 
 > Aux niveaux 1, 2 et 4, une seule famille est en jeu (ou le joker face à une ancre) :
-> la règle y est neutre et l'ordre reste celui de `weight`.
+> la règle y est neutre et l'ordre reste celui de `weight`, décalage compris : `this_week - 1` < `this_week`,
+> `this_month - 1` < `this_month`.
 
 **Règle de profondeur — le précis passe avant l'imprécis.** À poids égal, la branche qui
 se prolonge d'un niveau vient en premier :

@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
-import { placeTasks } from './view-placement';
+import { impreciseTasksAt, layoutOthers, placeTasks, rowsPaths } from './view-placement';
+import { buildTreeGrid } from './tree-view';
 import { normalizeTasks } from './view-tasks';
 
 /*
@@ -21,8 +22,8 @@ const rooted = (slot) => {
     return [node];
 };
 /** Tâches affichées dans la case `slot`. */
-const placedIn = (tasks, slot, { dayEquivalence, filterSlots } = {}) =>
-    (placeTasks(rooted(slot), normalizeTasks(tasks, { dayEquivalence, filterSlots }), dayEquivalence).tasksByPath.get(slot.path) ?? [])
+const placedIn = (tasks, slot, { fusionWeekday, filterSlots } = {}) =>
+    (placeTasks(rooted(slot), normalizeTasks(tasks, { fusionWeekday, filterSlots }), fusionWeekday).tasksByPath.get(slot.path) ?? [])
         .map(t => t.id).sort();
 
 const week = (inner) => ({ id: 'this_week', path: 'this_month this_week', inner });
@@ -151,7 +152,7 @@ describe('placeTasks — filtre créneau : une tâche multiple n\'apparaît qu\'
 });
 
 describe('placeTasks — fusion today (table d\'équivalence)', () => {
-    const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+    const EQ = 'mercredi';
     const tasks = [
         { id: 'a', slotExpr: 'today' },
         { id: 'b', slotExpr: 'this_week mercredi' },
@@ -162,33 +163,131 @@ describe('placeTasks — fusion today (table d\'équivalence)', () => {
     const today = { id: 'today', path: 'today', inner: hours('today') };
 
     test('case today : reçoit les tâches du weekday équivalent ; les tâches heure restent à matin', () => {
-        expect(placedIn(tasks, today, { dayEquivalence: EQ })).toEqual(['a', 'b']);
-        expect(placedIn(tasks, { id: 'matin', path: 'today matin' }, { dayEquivalence: EQ })).toEqual(['c', 'd']);
+        expect(placedIn(tasks, today, { fusionWeekday: EQ })).toEqual(['a', 'b']);
+        expect(placedIn(tasks, { id: 'matin', path: 'today matin' }, { fusionWeekday: EQ })).toEqual(['c', 'd']);
     });
 
     test('case mercredi (weekDays conservée) : reçoit les tâches today', () => {
-        expect(placedIn(tasks, day('mercredi', hours('this_month this_week mercredi')), { dayEquivalence: EQ })).toEqual(['a', 'b']);
+        expect(placedIn(tasks, day('mercredi', hours('this_month this_week mercredi')), { fusionWeekday: EQ })).toEqual(['a', 'b']);
     });
 
     test('bubbling : la semaine ne garde pas une tâche today captée par mercredi', () => {
-        expect(placedIn(tasks, week([day('mercredi'), day('jeudi')]), { dayEquivalence: EQ })).toEqual([]);
+        expect(placedIn(tasks, week([day('mercredi'), day('jeudi')]), { fusionWeekday: EQ })).toEqual([]);
     });
 
-    test('tâche décalée (tomorrow + 1) : sans équivalent, elle remonte dans la semaine', () => {
+    test('tâche décalée (tomorrow + 1) : fusionnée avec son weekday (vendredi), elle va dans sa case', () => {
         const weekFused = week(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map(d => day(d)));
-        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { dayEquivalence: EQ })).toEqual(['f']);
+        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], weekFused, { fusionWeekday: EQ })).toEqual([]);
+        expect(placedIn([{ id: 'f', slotExpr: 'tomorrow + 1' }], day('vendredi'), { fusionWeekday: EQ })).toEqual(['f']);
     });
 
     test('sans table (absente ou vide) : familles séparées', () => {
         expect(placedIn(tasks, today)).toEqual(['a']);
-        expect(placedIn(tasks, today, { dayEquivalence: {} })).toEqual(['a']);
+        expect(placedIn(tasks, today, { fusionWeekday: null })).toEqual(['a']);
     });
 
     test('filtre mercredi sur une tâche multiple today|vendredi : today la garde avec la table, pas sans', () => {
         const multi = [{ id: 'multi', slotExpr: 'today vendredi' }];
         const filterSlots = ['this_month this_week mercredi'];
-        expect(placedIn(multi, { id: 'today', path: 'today' }, { dayEquivalence: EQ, filterSlots })).toEqual(['multi']);
-        expect(placedIn(multi, day('vendredi'), { dayEquivalence: EQ, filterSlots })).toEqual([]);
+        expect(placedIn(multi, { id: 'today', path: 'today' }, { fusionWeekday: EQ, filterSlots })).toEqual(['multi']);
+        expect(placedIn(multi, day('vendredi'), { fusionWeekday: EQ, filterSlots })).toEqual([]);
         expect(placedIn(multi, { id: 'today', path: 'today' }, { filterSlots })).toEqual([]);
+    });
+});
+
+describe('placeTasks — tâches posées exactement sur une case (postedByPath)', () => {
+    const postedIn = (tasks, slot, fusionWeekday) =>
+        (placeTasks(rooted(slot), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday).postedByPath.get(slot.path) ?? [])
+            .map(t => t.id).sort();
+
+    test('tâche égale à la case : posée ; tâche remontée d\'une sous-case absente : pas posée', () => {
+        const tasks = [{ id: 'w', slotExpr: 'this_week' }, { id: 'up', slotExpr: 'this_week today' }];
+        expect(placedIn(tasks, week([day('lundi')]))).toEqual(['up', 'w']);
+        expect(postedIn(tasks, week([day('lundi')]))).toEqual(['w']);
+    });
+
+    test('fusion today : la tâche du weekday fusionné est posée sur la case today', () => {
+        const tasks = [{ id: 'mer', slotExpr: 'this_week mercredi' }, { id: 'tod', slotExpr: 'today' }, { id: 'h', slotExpr: 'today matin' }];
+        expect(postedIn(tasks, day('today', hours('this_month this_week today')), 'mercredi')).toEqual(['mer', 'tod']);
+    });
+
+    test('tâche placée dans une sous-case : posée sur la sous-case, pas sur la case', () => {
+        const tasks = [{ id: 'h', slotExpr: 'this_week mardi matin' }];
+        expect(postedIn(tasks, day('mardi', hours('this_month this_week mardi')))).toEqual([]);
+    });
+});
+
+describe('zone « Autres créneaux » : règle commune aux vues (layoutOthers)', () => {
+    const W = 'this_month this_week';
+    const grid = [cell({ id: 'this_month', path: 'this_month', inner: [week([day('lundi'), day('mardi')])] })];
+    const t = (id, slotExpr, order) => ({ id, slotExpr, order });
+    const place = (tasks) => placeTasks(grid, normalizeTasks(tasks));
+    const ids = (tasks) => tasks.map(task => task.id);
+
+    test('placeTasks : les tâches sans créneau ou au créneau illisible ne sont placées nulle part (unplaced)', () => {
+        const placement = place([t('vide', '', 1), t('illisible', 'xyz', 2), t('lundi', 'lundi', 3)]);
+        expect(ids(placement.unplaced)).toEqual(['vide', 'illisible']);
+    });
+
+    test('tâches non placées et tâches d\'une case non affichée, une seule fois, dans l\'ordre', () => {
+        const placement = place([t('mardi', 'mardi', 3), t('vide', '', 2), t('lundi', 'lundi', 1), t('multi', 'lundi | mardi', 4)]);
+        const others = layoutOthers(placement, path => path !== `${W} mardi`, 2);
+        expect(ids(others.tasks)).toEqual(['vide', 'mardi', 'multi']);
+    });
+
+    test('réparties en boucle sur les colonnes', () => {
+        const placement = place([t('a', '', 1), t('b', '', 2), t('c', '', 3)]);
+        expect(layoutOthers(placement, () => true, 2).cells.map(ids)).toEqual([['a', 'c'], ['b']]);
+    });
+
+    test('au moins une colonne', () => {
+        expect(layoutOthers(place([t('a', '', 1)]), () => true, 0).cells.map(ids)).toEqual([['a']]);
+    });
+
+    test('affichage par tâche : une case affichée peut n\'en montrer qu\'une partie', () => {
+        const placement = place([t('a', 'lundi', 1), t('b', 'lundi', 2)]);
+        expect(ids(layoutOthers(placement, (path, task) => task.id === 'a', 1).tasks)).toEqual(['b']);
+    });
+
+    test('chemins affichés par des lignes de cellules (arbre, liste)', () => {
+        const rows = [{ cells: [{ slots: [{ path: 'a' }] }, { slots: [] }] }, { cells: [{ slots: [{ path: 'b' }, { path: 'c' }] }] }];
+        expect([...rowsPaths(rows)]).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('marqueur d\'imprécision : tâches posées sur la case (impreciseTasksAt)', () => {
+    const W = 'this_month this_week';
+    const CONF = { collapse: [], remove: [], levelMin: null, levelMaxIncluded: null };
+    const t = (id, slotExpr) => ({ id, slotExpr });
+    const imprecise = (tasks, path, fusionWeekday = null) => {
+        const placement = placeTasks(buildTreeGrid(CONF, fusionWeekday), normalizeTasks(tasks, { fusionWeekday }), fusionWeekday);
+        return impreciseTasksAt(placement, path).map(task => task.id);
+    };
+
+    test('tâche posée sur la case : imprécise ; tâche remontée d\'une sous-case : non', () => {
+        expect(imprecise([t('w', 'this_week'), t('l', 'lundi')], W)).toEqual(['w']);
+        expect(imprecise([t('l', 'lundi'), t('lm', 'lundi matin')], `${W} lundi`)).toEqual(['l']);
+    });
+
+    test('FIX fusion today (mercredi) : une tâche today est posée sur la case mercredi', () => {
+        expect(imprecise([t('td', 'today'), t('me', 'mercredi')], `${W} mercredi`, 'mercredi')).toEqual(['td', 'me']);
+    });
+
+    test('FIX tâche entièrement désactivée : posée sur sa case', () => {
+        expect(imprecise([t('d', 'disable lundi')], `${W} lundi`)).toEqual(['d']);
+    });
+
+    test('tâche multiple : posée sur chacune de ses cases', () => {
+        expect(imprecise([t('m', 'lundi | mardi')], `${W} mardi`)).toEqual(['m']);
+    });
+
+    test('pas de marqueur au niveau heure ni hors de this_month this_week', () => {
+        expect(imprecise([t('h', 'lundi matin')], `${W} lundi matin`)).toEqual([]);
+        expect(imprecise([t('n', 'next_week')], 'this_month next_week')).toEqual([]);
+        expect(imprecise([t('m', 'next_month')], 'next_month')).toEqual([]);
+    });
+
+    test('mois courant : marqueur', () => {
+        expect(imprecise([t('m', 'this_month')], 'this_month')).toEqual(['m']);
     });
 });

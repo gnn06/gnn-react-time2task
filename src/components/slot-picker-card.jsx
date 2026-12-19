@@ -8,13 +8,13 @@ import { fusedDayLabel } from "../data/slot-view";
 import { isSlotEqual } from "../data/slot-expr";
 
 // snapDates : dates d'ancrage. Absentes (pas encore chargées), les dates sont calculées depuis les valeurs par défaut.
-// dayEquivalence : table de fusion today (facultative). Un filtre enregistré sur le weekday équivalent (ancien
+// fusionWeekday : jour de fusion today (facultatif). Un filtre enregistré sur le weekday équivalent (ancien
 // filtre, icône cible) met en évidence la carte du jour roulant, seule proposée sous fusion.
-export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSlotChange, dayEquivalence}) {
+export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSlotChange, fusionWeekday}) {
     const { id, title, path, start, end } = slot;
-    const hasFusion = dayEquivalence && Object.keys(dayEquivalence).length > 0;
+    const hasFusion = !!fusionWeekday;
     const isSelected = selectedSlotExprs?.includes(path)
-        || (hasFusion && selectedSlotExprs?.some(selected => isSlotEqual(selected, path, false, dayEquivalence)));
+        || (hasFusion && selectedSlotExprs?.some(selected => isSlotEqual(selected, path, false, fusionWeekday)));
 
     // Mêmes fonds que SlotSelect (picker de tâche) : carte grise par défaut,
     // accent bleu saturé pour le créneau sélectionné. Pas d'ancêtre ni de disable ici.
@@ -33,7 +33,7 @@ export default function SlotPickerCard({slot, snapDates, selectedSlotExprs, onSl
     return (
         <div className={slotStyle + " cursor-pointer min-w-[8.5em] min-h-[5.5em]"} data-slot-path={path} onClick={onSlotClick}>
             <div className="flex flex-row">
-                <SlotTitle slot={slot} label={fusedDayLabel(slot, dayEquivalence)} date={getDisplayDate(slot, snapDates ?? [])} dateInline={isDateShownInTitle(slot)} />
+                <SlotTitle slot={slot} label={fusedDayLabel(slot, fusionWeekday)} date={getDisplayDate(slot, snapDates ?? [])} dateInline={isDateShownInTitle(slot)} />
                 <div>                    
                     {start != null && end != null && <div className="time text-xs">{start} - {end}</div>}
                 </div>            

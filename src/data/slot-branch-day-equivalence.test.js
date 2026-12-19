@@ -6,7 +6,7 @@ vi.useFakeTimers()
 vi.setSystemTime(new Date('2023-12-20')) // mercredi
 
 const parser = new Parser();
-const EQ = { today: 'mercredi', tomorrow: 'jeudi' };
+const EQ = 'mercredi';
 const normalized = (expr, eq = EQ) => branchToExpr(branchApplyDayEquivalence(branchComplete(parser.parse(expr)), eq));
 
 describe('branchApplyDayEquivalence — remplace today/tomorrow par leur weekday, en mémoire', () => {
@@ -24,15 +24,29 @@ describe('branchApplyDayEquivalence — remplace today/tomorrow par leur weekday
         expect(normalized(expr)).toBe(expected)
     })
 
-    test('id décalé (tomorrow + 1) : pas d\'équivalence (D6)', () => {
-        expect(normalized('tomorrow + 1')).toBe('this_month this_week tomorrow + 1')
+    // Jours décalés : fusionnés avec le weekday où ils tombent (le décalage est consommé).
+    test.each([
+        ['tomorrow + 1',          'this_month this_week vendredi'],
+        ['today + 2',             'this_month this_week vendredi'],
+        ['tomorrow + 1 matin',    'this_month this_week vendredi matin'],
+        ['this_week today + 2',   'this_month this_week vendredi'],
+    ])('jour décalé %s → %s', (expr, expected) => {
+        expect(normalized(expr)).toBe(expected)
+    })
+
+    test('jour décalé hors lundi…vendredi (tomorrow + 2 un mercredi = samedi) : inchangé', () => {
+        expect(normalized('tomorrow + 2')).toBe('this_month this_week tomorrow + 2')
+    })
+
+    test('ancre décalée non glissante (following_week + 1) : inchangée', () => {
+        expect(normalized('following_week + 1')).toBe('this_month following_week + 1')
     })
 
     test('id sans entrée dans la table (week-end) : inchangé', () => {
-        expect(normalized('tomorrow', { today: 'vendredi' })).toBe('this_month this_week tomorrow')
+        expect(normalized('tomorrow', 'vendredi')).toBe('this_month this_week tomorrow')
     })
 
-    test.each([['absente', undefined], ['vide', {}], ['null', null]])('table %s : même arbre renvoyé (non-régression)', (_, eq) => {
+    test.each([['absent', undefined], ['vide', ''], ['null', null]])('jour de fusion %s : même arbre renvoyé (non-régression)', (_, eq) => {
         const tree = branchComplete(parser.parse('today matin'))
         expect(branchApplyDayEquivalence(tree, eq)).toBe(tree)
     })

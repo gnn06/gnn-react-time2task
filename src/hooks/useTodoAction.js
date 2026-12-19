@@ -2,13 +2,13 @@ import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { filterSlotExpr } from '../data/task.js';
 import { useGetTasksQuery, useUpdateTaskMutation } from "../features/apiSlice.js";
-import { useDayEquivalence } from "./useDayEquivalence";
+import { useFusionWeekday } from "./useFusionWeekday";
 
 export function useTodoAction() {
     const userId   = useSelector(state => state.tasks.user.id);
     const activity = useSelector(state => state.tasks.currentActivity);
     const currentFilter = useSelector(state => state.tasks.currentFilter);
-    const dayEquivalence = useDayEquivalence();
+    const fusionWeekday = useFusionWeekday();
     const { data: tasksData } = useGetTasksQuery({userId, activity})
     const [ updateTask, { error: updateError } ] = useUpdateTaskMutation()
 
@@ -16,9 +16,9 @@ export function useTodoAction() {
     const [hideErrorDialog, setHideErrorDialog] = useState(false);
 
     const tasks = useMemo(() => {
-        const filtered = filterSlotExpr(tasksData || [], currentFilter, dayEquivalence);
+        const filtered = filterSlotExpr(tasksData || [], currentFilter, fusionWeekday);
         return filtered.filter(t => t.status !== "A faire" && t.status !== "terminé" && t.status !== "fait-à repositionner");
-    }, [tasksData, currentFilter, dayEquivalence]);
+    }, [tasksData, currentFilter, fusionWeekday]);
 
     const onTodo = () => {
         setShow(true)

@@ -31,9 +31,9 @@ export function tokenizer(expr) {
     return expr.trim().split(/\s+/)
 }
 
-// sépare autour des blancs sauf quand " + 12"
+// sépare autour des blancs sauf quand " + 12" ou " - 1"
 export function IDizer(expr) {
-    return expr.trim().match(/\S+(\s+\+\s+\d+)?/g)
+    return expr.trim().match(/\S+(\s+[+-]\s+\d+)?/g)
 }
 
 export function appendWithSpace(str1, str2) {

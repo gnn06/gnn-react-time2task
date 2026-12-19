@@ -127,3 +127,22 @@ test('don\'t loose nextAction and url on favorite click', async () => {
 
     expect(patchSpy).toHaveBeenCalledWith({extra_props: {favorite: true, nextAction: 'do it', url: 'http://example.com' }});
 });
+describe('créneau affiché sur la carte (zone « Autres créneaux » de la vue ligne)', () => {
+    test('showSlotExpr : la carte affiche l\'expression de créneau de la tâche', () => {
+        const task = { id: 1, title: 'test', slotExpr: 'this_week today' }
+        render(<Provider store={store}><TaskInSlot task={task} showSlotExpr /></Provider>)
+        expect(screen.getByTestId('task-slot-expr')).toHaveTextContent('this_week today')
+    })
+
+    test('showSlotExpr : expression d\'origine pour une tâche projetée', () => {
+        const task = { id: 1, title: 'test', slotExpr: 'today', originalSlotExpr: 'this_week mardi' }
+        render(<Provider store={store}><TaskInSlot task={task} showSlotExpr /></Provider>)
+        expect(screen.getByTestId('task-slot-expr')).toHaveTextContent('this_week mardi')
+    })
+
+    test('par défaut : pas de créneau affiché', () => {
+        const task = { id: 1, title: 'test', slotExpr: 'this_week today' }
+        render(<Provider store={store}><TaskInSlot task={task} /></Provider>)
+        expect(screen.queryByTestId('task-slot-expr')).not.toBeInTheDocument()
+    })
+})

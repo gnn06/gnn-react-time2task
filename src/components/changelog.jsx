@@ -1,13 +1,61 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '18/12/2026';
+export const RELEASE = '19/12/2026';
 
 const text = `
+19/12/2026
+==========
+- nouveaux créneaux de la période précédente : today - 1 (la veille), this_week - 1 (la semaine précédente), this_month - 1 (le mois précédent). Ce sont des créneaux comme les autres, datés (infobulle ou titre), triés avant leur ancre, sans prochain créneau
+- Démarrer Jour, Démarrer Semaine et Démarrer Mois : today, this_week et this_month passent en - 1 au lieu de rester tels quels ; une tâche déjà en - 1 ne recule plus. La suite du créneau est gardée (today aprem → today - 1 aprem, this_week mardi → this_week - 1 mardi) ; les répétitions (every, chaque) ne changent pas
+- vues arbre, liste et ligne : la période précédente a sa case quand une tâche la porte, avant son ancre (arbre : la veille dans la colonne de son jour, débordement le lundi ; liste : colonne Past ; vue ligne : la veille et la semaine précédente, pas le mois)
+- fusion today : today - 1 est fusionné avec le jour de la veille (today - 1/mardi un mercredi) ; en vue ligne, sa case remplace mardi, même vide
+- vue ligne, « Voir autour » : la période précédente est le voisin de gauche (today - 1/mardi avec un filtre today, this_week - 1 avec this_week, this_month - 1 avec this_month)
+- sélecteur de créneau d'une tâche : today - 1, this_week - 1 et this_month - 1 ne sont proposés qu'à une tâche qui les porte, cochés, avant leur ancre ; la flèche avant les fait passer à leur ancre
+- FIX déposer une tâche tomorrow + 1 sur la case tomorrow ne faisait rien ; tomorrow s'ajoute maintenant à la tâche
+
 18/12/2026
 ==========
 - mot de passe oublié : un lien « Mot de passe oublié ? » sur l'écran de connexion permet de recevoir par mail un lien de réinitialisation. Le message de confirmation est le même que l'email corresponde ou non à un compte
 - le lien du mail ouvre un écran où l'on saisit le nouveau mot de passe deux fois ; une fois enregistré, on entre directement dans l'application. Un lien expiré ou déjà utilisé ramène à la demande d'un nouveau lien
+
+13/12/2026
+==========
+- FIX vues arbre, liste et ligne : l'icône « imprécise » manquait sur une tâche today rangée dans la case de son jour avec la fusion today (today/mercredi), et sur une tâche entièrement désactivée ; elle est maintenant calculée au placement des tâches
+- vues arbre et liste : la zone « Autres créneaux » de la vue ligne arrive en bas des deux vues, avec les mêmes règles (puce avec compteur, toujours affichée, chaque tâche avec son créneau) ; les tâches sans créneau, jusqu'ici absentes du panneau des créneaux, y sont visibles
+- FIX vue ligne : avec un filtre par expression, une tâche sans créneau n'apparaissait nulle part ; elle va maintenant dans la zone « Autres créneaux »
+- vue ligne : la zone « Autres créneaux » est nommée par une puce grise « Autres créneaux » avec le nombre de ses tâches (info-bulle : ce qu'elle contient), toujours affichée, même vide
+- vue ligne sans filtre créneau : au lieu du seul message « Choisir un créneau à filtrer », la vue montre un aperçu grisé de ce qu'elle affiche avec un filtre sur today (fil d'Ariane this_month › this_week, la veille, today, le lendemain, tout déplié, cases vides, dates réelles), avec au centre un message qui invite à choisir un créneau. Les menus Niveau et Familles et les interrupteurs Fusion today et Voir autour sont grisés tant qu'il n'y a pas de filtre
+- vue ligne : avec un filtre sur plusieurs créneaux (Ctrl+clic dans le sélecteur), la vue affiche « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un dans le filtre. » au lieu de ne montrer que le premier créneau
+
+12/12/2026
+==========
+- vue ligne : le menu « Familles » devient une liste à choix unique (Toutes les familles, Jours de la semaine, Jours glissants) au lieu de cases à cocher ; combiné à l'interrupteur « Fusion today », il donne toujours les six façons de voir les jours
+
+11/12/2026
+==========
+- FIX vue ligne, « Voir autour » sans fusion today avec les deux familles : avec un filtre sur today, le jour d'avant (mardi) n'apparaissait pas. Les voisins sont maintenant les créneaux des colonnes d'à côté, un par famille : mardi avant, jeudi et tomorrow empilés après
+- vue ligne, « Voir autour » sans fusion today avec les deux familles : dans la colonne du créneau filtré, chaque jour a sa puce puis son contenu (today en premier, avec son fil d'Ariane en haut, puis mercredi), comme les colonnes voisines, qui suivent le même ordre (tomorrow puis jeudi) ; plus de titres de famille ni d'espaces en trop
+- vue ligne, « Voir autour » : toutes les puces dépliées ont le même bleu que la puce du créneau filtré
+- vue ligne : plus d'en-têtes (ni « Créneau » en haut, ni titres de ligne à gauche comme weekDays, Au-dessus ou Autres créneaux), pour gagner de la place ; les cases et les puces portent le nom de leur créneau
+
+10/12/2026
+==========
+- vue ligne : les tâches posées sur le créneau filtré sans être plus précises (une tâche « today » sans heure avec le niveau Hour, une tâche « this_week » sans jour avec le niveau Day) sont dans une case « Sans heure » / « Sans jour » au-dessus des cases, et non plus dans la zone « Autres créneaux » : du plus large en haut au plus fin en bas. La case est repliée par défaut (une puce avec le nombre de tâches, ▸ pour la déplier) et présente même vide ; on ne peut pas y déposer de tâche. Avec « Voir autour », sa puce suit celle du créneau filtré en fil d'Ariane (« today/mercredi › Sans heure »)
+- vue ligne, « Voir autour » : on ne dépose plus une tâche sur une puce repliée ; on déplie le créneau et on dépose dans sa case
+
+09/12/2026
+==========
+- vue ligne : interrupteur « Voir autour » (revue de début ou de fin de journée), conservé d'une session à l'autre. Avec un filtre sur un seul créneau, la vue montre aussi ses parents (fil d'Ariane « this_month › this_week ») et ses frères voisins (le jour d'avant et celui d'après), repliés : une puce avec le nombre de tâches. Un clic sur ▸ déplie le créneau (un frère s'ouvre en une case jour, avec les tâches de ses heures) ; le créneau filtré reste toujours déplié. On peut déposer une tâche de la table sur la puce d'un créneau replié. Seul le panneau des créneaux est élargi : la table garde le filtre. Interrupteur grisé hors vue ligne, sans filtre ou avec un filtre à plusieurs créneaux
+
+08/12/2026
+==========
+- nouvelle vue « Ligne » (menu Vue du panneau des créneaux) : avec un filtre créneau, elle affiche les créneaux contenus dans le créneau filtré, au niveau du filtre ou au niveau suivant (menu Niveau), en lignes par famille (jours de la semaine, jours glissants) ; mêmes règles de placement des tâches que les vues tree et list
+- vue ligne : menu « Familles » pour choisir les familles affichées (Toutes, jours de la semaine, jours glissants), conservé d'une session à l'autre ; grisé avec une info-bulle quand il n'a pas d'effet
+- vue ligne : zone « Autres créneaux » en bas du tableau, pour les tâches du créneau filtré qui n'ont pas de case affichée (par exemple une tâche posée sur la semaine) ; chaque tâche y montre son créneau
+- vue ligne : jours décalés (tomorrow + 1…) et semaines décalées (following_week + 1…) affichés quand une tâche y est placée
+- fusion today étendue aux jours décalés : tomorrow + 1 est traité comme son jour de la semaine (jeudi quand on est mardi), dans toutes les vues et au filtre ; la case s'intitule « tomorrow + 1/jeudi ». En vue ligne, sous fusion, chaque jour glissant de la semaine remplace son jour de la semaine, même vide
+- FIX : avec la fusion active et un filtre sur today, l'icône cible de la case today ne reconnaissait pas le créneau filtré
 
 05/12/2026
 ==========
