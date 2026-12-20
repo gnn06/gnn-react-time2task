@@ -58,8 +58,7 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
 - **Période précédente** : `today - 1` (la veille), `this_week - 1` (la semaine précédente), `this_month - 1` (le
   mois précédent). C'est un créneau comme un autre (ni corbeille, ni créneau spécial) ; il est produit par le
   roulement (§ 8) et peut être saisi. Usage : le matin, après « Démarrer Jour », les tâches `today` de la veille sont
-  en `today - 1` ; on les voit comme telles, puis on les réaffecte ou on les supprime. Son alias `yesterday` (= `today - 1`) est prévu (§ 12). Carte du backlog :
-  [créer un yesterday](https://app.notion.com/p/424d6a86b49f80b68a6dd422cf6dfd49).
+  en `today - 1` ; on les voit comme telles, puis on les réaffecte ou on les supprime.
 - Une ancre `absolu` peut elle aussi porter des compléments `relatifParent`
   (`mars semaine1 lundi` = le 1ᵉʳ lundi de mars).
 
@@ -289,18 +288,9 @@ sur un seul de ses slots (le slot courant s'il en fait partie, sinon le premier)
 - TDD : shift/alias/récurrence sur `today`, snapDate jour, roulement jour ;
   **non-régression** des formes `relatifParent` (multi, `every N this_week mardi`).
 
-**Prévu, même patron, hors premier build** :
-- compléments `relatifParent` semaine : `semaine1..N du mois` (la règle § 8 « famille »
-  s'appliquera aussi au niveau semaine) ;
-- famille **`absolu`** : `mars` (mois de l'année), `semaine N de l'année`,
-  `jour N de l'année` — ancres auto-localisantes **fixes** (ne roulent pas).
-
-**Période précédente — à venir, hors périmètre de l'évolution du 17/12/2026** :
-- alias `yesterday` = `today - 1`, comme `tomorrow` = `today + 1` : forme unique `yesterday` (`_branchAlias`),
-  libellés `yesterday/mardi` ; reporté, à ne pas démarrer sans demande. Pas d'alias décidé pour `this_week - 1` ni
-  `this_month - 1` ;
+**Période précédente — limites et règles écartées** :
 - jours de week-end, dont `today - 1` un lundi : avec le filtre `today`, la veille (un dimanche) n'a pas de case en
-  vue ligne et « Voir autour » ne la montre pas (cf. `docs/line-view.todo.md`, Week-end) ;
+  vue ligne et « Voir autour » ne la montre pas ;
 - une règle propre aux heures de la veille (`today - 1 aprem` → `today - 1`) a été écartée : pas de règle tant que
   l'usage ne l'a pas montrée ;
 - emboîtement des créneaux : non géré (§ 8, `this_week today` → `this_week - 1 today`).
