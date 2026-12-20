@@ -61,6 +61,10 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 
 ## En fin d'évolution
 
+Tous ces points se traitent sur la branche de l'évolution, **avant** la fusion dans `master` : la fusion n'est
+proposée qu'une fois la liste entièrement traitée, fichier d'idéation compris. Aucun point de fin d'évolution ne se
+traite après la fusion (ce qui obligerait à une seconde branche et une seconde fusion).
+
 - Vérifier que la couverture de test correspond à la spec (cas nominaux + cas limites)
 - Mettre à jour la spec si des décisions ont été prises pendant le développement
 - Fichier d'idéation (`docs/<sujet>.todo.md`) : reporter dans la spec ce qui n'y figure pas encore (décisions, hors périmètre, contraintes techniques, lien vers la carte du backlog), puis supprimer le fichier ; l'historique git en garde la trace
@@ -73,7 +77,7 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 # Règles de collaboration (valables en local et en cloud)
 
 - **Commit** : committer librement à la fin de chaque étape validée (`npx tsc --noEmit` et `npx vitest run` verts), sans demander confirmation, et indiquer le message après coup ; message sur une seule ligne, sans corps ni liste de fichiers
-- **Push** : pousser librement sur les branches de développement (`feat/…`, `fix/…`, `chore/…`). Sur `master`, un seul type de push : la fusion normale (`git merge --no-ff`, message sur une seule ligne) d'une branche validée, sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
+- **Push** : pousser librement sur les branches de développement (`feat/…`, `fix/…`, `chore/…`). Sur `master`, un seul type de push : la fusion normale (`git merge --no-ff`, message sur une seule ligne) d'une branche validée, fin d'évolution entièrement traitée (cf. « En fin d'évolution »), sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
 - **Après une fusion** : juste après le push de la fusion sur `master`, supprimer la branche en local et sur `origin`. Pas d'étiquette : l'historique de la branche est dans `master` et le commit de fusion la nomme. En session cloud, la suppression de branche distante est refusée : donner la commande à l'utilisateur
 - **Commandes shell** : pas de `cd` en préfixe (casse le matching des permissions) ; ne jamais rediriger la sortie (`tee`, `>`) sauf demande explicite
 - **Tests Playwright** : lancer automatiquement la suite complète en fin d'évolution, une fois `npx tsc --noEmit` et `npx vitest run` verts, sans demander confirmation ; toujours contre la base dev (cf. règle Supabase)
