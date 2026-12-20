@@ -23,6 +23,7 @@ npx playwright test
 | `09-mode-vue.pw.test.ts` | chromium | Modes list/tree, option répétitions |
 | `10-sections-jour.pw.test.ts` | chromium | Sections jour `rollingDays`/`weekDays` en liste et arbre, fusion today (case unique, filtre créneau, sélecteur, interrupteur), vérité unique avec filtre statut, bubbling, repli d'une semaine en arbre |
 | `11-reordonner-table.pw.test.ts` | chromium | Réordonner une tâche par glisser-déposer sur une ligne de la table (monter, descendre, tâches sans order, persistance après rechargement) |
+| `16-periode-precedente.pw.test.ts` | chromium | Période précédente (`today - 1`, `this_week - 1`, `this_month - 1`) : roulement jour, semaine, mois (fenêtre de « Démarrer Créneau »), cases dans les vues, dépôt, sélecteur |
 | `98-noauth-login.pw.test.ts` | chromium-unauth | Login, logout, redirection si non authentifié |
 | `99-noauth-userconf.pw.test.ts` | chromium-unauth | Persistance des préférences utilisateur |
 
@@ -76,3 +77,5 @@ La session Supabase est persistée dans `localStorage` (clé gérée par `browse
 - **React re-render après networkidle** : wraper les assertions dans `toPass({ timeout: 10000 })` si nécessaire
 - **Bouton "Créer Tâche" présent 2 fois** : utiliser `.first()`
 - **Filtrage MUI NestedMenuItem** : cibler `getByRole('checkbox', { name: '...' })` et non le menuitem parent
+- **Roulement « Démarrer Créneau »** : vérifier la fenêtre (tâches annoncées) puis annuler ; confirmer décalerait toutes les tâches du compte E2E, pas seulement celles du test
+- **Dépôt d'une tâche de la table** : viser une case sur toute la largeur (le dépôt retient la case qui recouvre le plus la ligne glissée) ; mesurer la case après le début du glisser (le bandeau « Déposer une tâche ici ! » décale la mise en page) ; fenêtre haute si la case est en bas du panneau
