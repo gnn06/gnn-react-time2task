@@ -10,7 +10,7 @@ import { IDizer } from '../utils/stringUtil'
 import { getSlotIdIndex, getSlotIdNextPrev } from './slot-id'
 import { getTaskNextSlotLabel, taskShiftFilter } from './task'
 
-// Décalage négatif (`today - 1`, la veille) : cf. docs/yesterday.todo.md.
+// Période précédente (`today - 1`, `this_week - 1`, `this_month - 1`) : cf. docs/slot-model-spec.md (§ 3, § 6, § 8).
 
 const parse = (expr) => new Parser().parse(expr)
 
