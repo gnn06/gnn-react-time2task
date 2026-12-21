@@ -181,6 +181,32 @@ précédente, § 3), qui ne recule plus : le plancher redate à la période pré
   branche non répétée passe en `- 1` (`today every 1 this_week jeudi` → `today - 1 every 1 this_week jeudi`).
 - **Tâches faites** : elles roulent aussi, comme les autres.
 
+### Roulement de plusieurs crans
+
+Après un week-end ou des vacances, un seul « Démarrer » roule le niveau de **N crans**.
+
+- **Sens** : rouler de N crans = rouler N fois de suite d'un cran. Une ancre `relatifPresent` du niveau décalée de k
+  recule à `max(k − N, −1)` (`today + 5` avec N = 3 → `today + 2` ; `tomorrow` avec N = 3 → `today - 1`) ; le
+  plancher `- 1` est inchangé. Les répétitions (`every N`, `chaque`) donnent le résultat de N roulements successifs.
+  Le snapDate avance de N périodes (N jours, N × 7 jours, N mois).
+- **Tous les niveaux** : jour, semaine et mois. Une action roule un seul niveau (pas d'enchaînement jour + semaine +
+  mois).
+- **Unité du jour** : le jour calendaire, week-end compris : d'un snapDate vendredi à un lundi, N = 3. Une tâche
+  `tomorrow` posée un vendredi devient donc `today - 1` le lundi.
+- **N proposé** : l'écart entre le snapDate du niveau et la date réelle, modifiable par l'utilisateur :
+  - jour : nombre de jours du snapDate à la date réelle ;
+  - semaine : nombre de semaines du lundi du snapDate au lundi de la semaine réelle ;
+  - mois : nombre de mois du mois du snapDate au mois réel.
+  Si l'écart est nul ou négatif (déjà démarré, snapDate dans le futur), N proposé = 1.
+- **snapDate absent** : comportement existant gardé : la validation enregistre la date par défaut (la période
+  courante) sans tenir compte de N.
+- **Aperçu** : la boîte de confirmation montre, pour chaque tâche modifiée, le créneau avant et le créneau après les
+  N crans (pas les étapes intermédiaires).
+- **Écritures** : le résultat final est calculé avant tout appel : une écriture par tâche dont le créneau final
+  diffère du créneau initial, et une seule écriture du snapDate, quel que soit N.
+- **Limites connues** (comportement existant gardé) : une écriture par tâche (pas d'appel groupé) ; pas
+  d'atomicité : si l'écriture d'une tâche échoue, le snapDate est quand même enregistré.
+
 ## 9. Projection entre familles (via snapDate)
 
 Le snapDate de niveau est le **pont** : connaissant la date concrète de
