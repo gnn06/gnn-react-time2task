@@ -52,8 +52,25 @@ export function getSnapDateToSave(levelID, snapDate, count = 1) {
 }
 
 
+const PERIOD_BY_LEVEL = { day: { unit: 'days', start: 'day' }, week: { unit: 'weeks', start: 'isoWeek' }, month: { unit: 'months', start: 'month' } }
+
 /**
- * 
+ * Nombre de crans proposé pour « Démarrer » : écart, en périodes du niveau, entre le snapDate et la date réelle
+ * (jours calendaires ; du lundi au lundi ; du mois au mois). 1 si l'écart est nul ou négatif, ou sans snapDate.
+ * Cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans ».
+ * @param {string} levelID "day" | "week" | "month"
+ * @param {string} snapDate "YYYY-MM-DD", "YYYY-MM" ou ""
+ */
+export function getShiftCountProposal(levelID, snapDate) {
+    const period = PERIOD_BY_LEVEL[levelID]
+    if (snapDate === "" || period === undefined) return 1
+    const from = moment(snapDate).startOf(period.start)
+    const to = moment(getNow()).startOf(period.start)
+    return Math.max(1, to.diff(from, period.unit))
+}
+
+/**
+ *
  * @param {string} date "YYYY-MM-DD" or "YYYY-MM" (not "")
  * @param {string level} level "month" | "week" | "day"
  * @param {number} count nombre de crans (périodes du niveau) dont la date avance

@@ -10,7 +10,7 @@ import { Stack } from '@mui/material';
 import { useGetSnapDatesQuery, useUpdateSnapDateMutation, useUpdateTaskMutation } from "../features/apiSlice.js";
 import { useGetTasksQuery } from "../features/apiSlice.js";
 import { taskShiftFilter } from '../data/task.js';
-import { getSnapDateToShow, getSnapDateToSave, getSnapSlotId } from '../data/slot-date';
+import { getSnapDateToShow, getSnapDateToSave, getSnapSlotId, getShiftCountProposal } from '../data/slot-date';
 import Confirm from './Confirm'
 import SlotAnimate from './slot-animation';
 
@@ -41,13 +41,15 @@ export default function ShiftAction() {
     }, [isSuccessSnapDates, level.value, snapDates])
 
     function onShift() {
-        setCount(1)
+        setCount(getShiftCountProposal(level.value, snapDate))
         setShiftDialog(true)
     }
 
     function handleChangeLevel(value) {
+        const newSnapDate = getSnapDateToShow(value.value, snapDates)
         setLevel(value)
-        setSnapDate(getSnapDateToShow(value.value, snapDates))
+        setSnapDate(newSnapDate)
+        setCount(getShiftCountProposal(value.value, newSnapDate))
     }
 
     function handleShiftCancel() {
@@ -72,6 +74,7 @@ export default function ShiftAction() {
 
     function handleDate(date) {
         setSnapDate(date.target.value)
+        setCount(getShiftCountProposal(level.value, date.target.value))
     }
 
     function handleCount(event) {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, vi } from 'vitest'
 
-import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getCurrentWeekdayId, getFusionWeekday, formatDisplayDate, getDisplayDate, isDateShownInTitle } from "./slot-date";
+import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getShiftCountProposal, getCurrentWeekdayId, getFusionWeekday, formatDisplayDate, getDisplayDate, isDateShownInTitle } from "./slot-date";
 
 describe('getDate', () => {
     beforeEach(() => {
@@ -318,6 +318,53 @@ describe('getSnapDateToSave — plusieurs crans', () => {
     })
     test('snapDate="" → date par défaut, le nombre de crans est ignoré', () => {
         expect(getSnapDateToSave('day', '', 3)).toBe('2025-01-03')
+    })
+});
+
+describe('getShiftCountProposal — N proposé = écart entre le snapDate et la date réelle (cf. slot-model-spec § 8)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date(2025, 0, 6, 8, 30)) // lundi 6 janvier 2025
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    test('day : snapDate vendredi, lundi → 3 (jours calendaires, week-end compris)', () => {
+        expect(getShiftCountProposal('day', '2025-01-03')).toBe(3)
+    })
+    test('day : snapDate veille → 1', () => {
+        expect(getShiftCountProposal('day', '2025-01-05')).toBe(1)
+    })
+    test('day : déjà démarré aujourd\'hui (écart nul) → 1', () => {
+        expect(getShiftCountProposal('day', '2025-01-06')).toBe(1)
+    })
+    test('day : snapDate dans le futur (écart négatif) → 1', () => {
+        expect(getShiftCountProposal('day', '2025-01-08')).toBe(1)
+    })
+    test('day : passage d\'année', () => {
+        expect(getShiftCountProposal('day', '2024-12-20')).toBe(17)
+    })
+    test('week : du lundi du snapDate au lundi de la semaine réelle', () => {
+        expect(getShiftCountProposal('week', '2024-12-16')).toBe(3)
+    })
+    test('week : snapDate hors lundi → compté depuis le lundi de sa semaine', () => {
+        expect(getShiftCountProposal('week', '2024-12-19')).toBe(3)
+    })
+    test('week : même semaine → 1', () => {
+        vi.setSystemTime(new Date(2025, 0, 10, 8, 30)) // vendredi
+        expect(getShiftCountProposal('week', '2025-01-06')).toBe(1)
+    })
+    test('week : semaine précédente, jour réel dimanche → 1', () => {
+        vi.setSystemTime(new Date(2025, 0, 12, 20, 0)) // dimanche
+        expect(getShiftCountProposal('week', '2024-12-30')).toBe(1)
+    })
+    test('month : du mois du snapDate au mois réel', () => {
+        expect(getShiftCountProposal('month', '2024-10')).toBe(3)
+    })
+    test('month : même mois → 1', () => {
+        expect(getShiftCountProposal('month', '2025-01')).toBe(1)
+    })
+    test('snapDate absent → 1', () => {
+        expect(getShiftCountProposal('day', '')).toBe(1)
     })
 });
 

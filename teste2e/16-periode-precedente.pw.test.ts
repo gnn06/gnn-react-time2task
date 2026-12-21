@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import moment from 'moment';
 import { uniqueTitle, creerTache, getTaskRowIndex } from './helpers/tasks';
 import { mockSnapToday } from './helpers/snapdates';
 import { setTaskSlotExpr, deleteE2ETasks, resetViewConf, resetFilterConf, setFilterSlots, setViewConf } from './helpers/tasks-api';
@@ -55,9 +56,8 @@ test.describe('Période précédente', () => {
             await dialog.getByRole('combobox').click({ force: true });
             await page.getByRole('option', { name: level, exact: true }).click();
         }
-        if (count !== 1) {
-            await dialog.getByLabel('Nombre de crans').fill(String(count));
-        }
+        // toujours saisi : le nombre proposé dépend de l'écart entre le today stocké (mercredi) et la date réelle
+        await dialog.getByLabel('Nombre de crans').fill(String(count));
         const cells = await dialog.locator('.grid.grid-cols-3 > div').allTextContents();
         await dialog.getByRole('button', { name: 'Annuler' }).click();
         const result: Record<string, [string, string]> = {};
@@ -82,6 +82,16 @@ test.describe('Période précédente', () => {
         expect(annonces[tDemain]).toEqual(['tomorrow', 'today - 1']);
         expect(annonces[tLoin]).toEqual(['tomorrow + 3', 'tomorrow']);
         expect(annonces[tVeille]).toBeUndefined();
+    });
+
+    test('N proposé : today stocké mercredi, date réelle le lundi suivant → 5 crans proposés', async ({ page }) => {
+        const lundiSuivant = moment().startOf('isoWeek').add(7, 'days').hour(9).toDate();
+        await page.clock.setFixedTime(lundiSuivant);
+        await preparer(page, []);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('5');
+        await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {

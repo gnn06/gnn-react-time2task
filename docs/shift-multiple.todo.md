@@ -46,10 +46,12 @@ Idéation déclarée aboutie le 21/12/2026. Spec : `docs/slot-model-spec.md`, §
 
 ## Feuille de route
 
-1. Champ « Nombre de crans » (1 par défaut) dans la boîte : `shiftDate` et `taskShiftFilter` reçoivent le nombre de
-   crans (composition de N roulements, TDD). Résultat visible : aperçu et validation sur N crans.
 2. N proposé = écart entre le snapDate et la date réelle (fonction de la couche data, TDD, `getNow`). Résultat
    visible : le lundi, la boîte propose 3.
 3. Fin d'évolution : couverture de test vs spec, E2E complets, changelog, report de ce fichier puis suppression.
 
 ## Historique
+
+- 21/12/2026, branche `ccr-cbecd8a6-bwx00x` : étape 1, champ « Nombre de crans » dans « Démarrer Créneau »
+  (`branchShiftTimes`, `taskShiftFilter` et `getSnapDateToSave` / `shiftDate` avec nombre de crans) ; correction de
+  `_getBranchPreviousOrShift` (plus de `shift: 0` produit) ; test visuel validé.
