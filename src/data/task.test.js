@@ -609,6 +609,9 @@ describe('taskShiftFilter — plusieurs crans (cf. docs/slot-model-spec.md § 8,
             { slotExpr: 'this_week - 1', oldSlotExpr: 'next_week' },
         ])
     })
+    test('jour, 2 crans : every 2 today revient à son créneau de départ → non inclus (pas d\'écriture)', () => {
+        expect(taskShiftFilter([ { slotExpr: 'every 2 today' } ], 'day', 2)).toEqual([])
+    })
     test('mois, 2 crans : next_month → this_month - 1', () => {
         expect(taskShiftFilter([ { slotExpr: 'next_month' } ], 'month', 2)).toEqual([ { slotExpr: 'this_month - 1', oldSlotExpr: 'next_month' } ])
     })

@@ -198,14 +198,26 @@ Après un week-end ou des vacances, un seul « Démarrer » roule le niveau de *
   - semaine : nombre de semaines du lundi du snapDate au lundi de la semaine réelle ;
   - mois : nombre de mois du mois du snapDate au mois réel.
   Si l'écart est nul ou négatif (déjà démarré, snapDate dans le futur), N proposé = 1.
+  N est recalculé à l'ouverture de la boîte, au changement de niveau et à la saisie du snapDate (une valeur saisie à
+  la main est alors remplacée). N vaut au moins 1 : une saisie vide ou inférieure à 1 donne 1.
 - **snapDate absent** : comportement existant gardé : la validation enregistre la date par défaut (la période
   courante) sans tenir compte de N.
 - **Aperçu** : la boîte de confirmation montre, pour chaque tâche modifiée, le créneau avant et le créneau après les
   N crans (pas les étapes intermédiaires).
 - **Écritures** : le résultat final est calculé avant tout appel : une écriture par tâche dont le créneau final
-  diffère du créneau initial, et une seule écriture du snapDate, quel que soit N.
+  diffère du créneau initial (une tâche qui revient à son créneau de départ, comme `every 2 today` sur 2 crans,
+  n'est pas écrite), et une seule écriture du snapDate, quel que soit N. Roulé de N crans à la main, c'était N fois
+  ces écritures.
+- **Réalisation** : `branchShiftTimes` enchaîne N fois `branchShift` sur l'arbre ; `taskShiftFilter`,
+  `getSnapDateToSave` / `shiftDate` reçoivent le nombre de crans ; `getShiftCountProposal` calcule N proposé.
+  Condition : un roulement ne produit jamais de `shift: 0` (`tomorrow + 1` → `tomorrow`, sans décalage), sinon le
+  cran suivant sur l'arbre ne reculerait plus ; un test vérifie que N crans donnent le même résultat que N roulements
+  successifs relus depuis l'expression.
 - **Limites connues** (comportement existant gardé) : une écriture par tâche (pas d'appel groupé) ; pas
   d'atomicité : si l'écriture d'une tâche échoue, le snapDate est quand même enregistré.
+- **Règles écartées** : jours ouvrés (le week-end compte, une tâche `tomorrow` d'un vendredi n'est pas lue comme
+  « lundi ») ; enchaîner jour, semaine et mois en une seule action.
+- **Hors périmètre** : regrouper les écritures en un appel (upsert en tableau ou RPC), l'atomicité du roulement.
 
 ## 9. Projection entre familles (via snapDate)
 

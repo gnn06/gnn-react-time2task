@@ -1,9 +1,14 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '19/12/2026';
+export const RELEASE = '21/12/2026';
 
 const text = `
+21/12/2026
+==========
+- Démarrer Créneau : un champ « Nombre de crans » décale le niveau choisi de plusieurs jours, semaines ou mois en une seule validation, avec le même résultat que plusieurs validations successives (tomorrow → today - 1 sur 3 jours ; une tâche déjà en - 1 ne recule plus). L'aperçu montre le créneau final de chaque tâche
+- Démarrer Créneau : le nombre de crans proposé est l'écart entre la dernière date de démarrage et aujourd'hui (jours calendaires : 3 le lundi après un démarrage le vendredi ; semaines du lundi au lundi ; mois), 1 si le niveau est déjà démarré ; il reste modifiable
+
 19/12/2026
 ==========
 - nouveaux créneaux de la période précédente : today - 1 (la veille), this_week - 1 (la semaine précédente), this_month - 1 (le mois précédent). Ce sont des créneaux comme les autres, datés (infobulle ou titre), triés avant leur ancre, sans prochain créneau
