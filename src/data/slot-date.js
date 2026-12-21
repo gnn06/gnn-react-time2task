@@ -36,13 +36,17 @@ export function getSnapSlotId(levelID) {
     return ANCHOR_IDS_BY_LEVEL[level.toString()][0];
 }
 
-export function getSnapDateToSave(levelID, snapDate) {
+/**
+ * snapDate à enregistrer après un roulement de `count` crans ; sans snapDate, la date par défaut (période courante),
+ * sans tenir compte de `count` (cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans »).
+ */
+export function getSnapDateToSave(levelID, snapDate, count = 1) {
     const snapSlotID = getSnapSlotId(levelID);
     let result
     if (snapDate === "") {
         result = getDefaultDate(snapSlotID)
     } else {
-        result = shiftDate(snapDate, levelID)
+        result = shiftDate(snapDate, levelID, count)
     }
     return result
 }
@@ -51,24 +55,25 @@ export function getSnapDateToSave(levelID, snapDate) {
 /**
  * 
  * @param {string} date "YYYY-MM-DD" or "YYYY-MM" (not "")
- * @param {string level} level "month" | "week"
+ * @param {string level} level "month" | "week" | "day"
+ * @param {number} count nombre de crans (périodes du niveau) dont la date avance
  * @returns string ("YYYY-MM-DD" or "YYYY-MM")
  */
-export function shiftDate(date, level) {
+export function shiftDate(date, level, count = 1) {
     if (date === "") return ""
     if (level === "month") {
         const pivotDate = moment(date)
-        pivotDate.add(1,'months')
+        pivotDate.add(count,'months')
         date = pivotDate.format("YYYY-MM")
     }
     if (level === "week") {
         const pivotDate = moment(date)
-        pivotDate.add(7,'days')
+        pivotDate.add(7 * count,'days')
         date = pivotDate.format("YYYY-MM-DD")
     }
     if (level === "day") {
         const pivotDate = moment(date)
-        pivotDate.add(1,'days')
+        pivotDate.add(count,'days')
         date = pivotDate.format("YYYY-MM-DD")
     }
     return date

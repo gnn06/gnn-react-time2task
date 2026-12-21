@@ -586,6 +586,55 @@ describe('taskShiftFilter', () => {
     })
 });
 
+describe('taskShiftFilter — plusieurs crans (cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans »)', () => {
+    test('sans nombre de crans → un cran (comportement existant)', () => {
+        expect(taskShiftFilter([ { slotExpr: 'tomorrow' } ], 'day')).toEqual([ { slotExpr: 'today', oldSlotExpr: 'tomorrow' } ])
+    })
+    test('jour, 3 crans : tomorrow → today - 1 (plancher)', () => {
+        expect(taskShiftFilter([ { slotExpr: 'tomorrow' } ], 'day', 3)).toEqual([ { slotExpr: 'today - 1', oldSlotExpr: 'tomorrow' } ])
+    })
+    test('jour, 3 crans : today - 1 inchangé, non inclus', () => {
+        expect(taskShiftFilter([ { slotExpr: 'today - 1' } ], 'day', 3)).toEqual([])
+    })
+    test('jour, 3 crans : weekday inchangé, non inclus', () => {
+        expect(taskShiftFilter([ { slotExpr: 'this_week mardi' } ], 'day', 3)).toEqual([])
+    })
+    test('jour, 3 crans : répétition conservée sur la branche répétée', () => {
+        expect(taskShiftFilter([ { slotExpr: 'tomorrow every 1 this_week jeudi' } ], 'day', 3))
+            .toEqual([ { slotExpr: 'today - 1 every 1 this_week jeudi', oldSlotExpr: 'tomorrow every 1 this_week jeudi' } ])
+    })
+    test('semaine, 2 crans : following_week → this_week, next_week → this_week - 1', () => {
+        expect(taskShiftFilter([ { slotExpr: 'following_week' }, { slotExpr: 'next_week' } ], 'week', 2)).toEqual([
+            { slotExpr: 'this_week', oldSlotExpr: 'following_week' },
+            { slotExpr: 'this_week - 1', oldSlotExpr: 'next_week' },
+        ])
+    })
+    test('mois, 2 crans : next_month → this_month - 1', () => {
+        expect(taskShiftFilter([ { slotExpr: 'next_month' } ], 'month', 2)).toEqual([ { slotExpr: 'this_month - 1', oldSlotExpr: 'next_month' } ])
+    })
+
+    // N crans = N validations successives d'un cran (chaque validation relit l'expression enregistrée)
+    const rollSuccessively = (tasks, level, count) => {
+        let current = tasks
+        for (let i = 0; i < count; i++) {
+            const shifted = taskShiftFilter(current, level)
+            current = current.map(task => shifted.find(s => s.id === task.id) ?? task).map(({ oldSlotExpr, ...task }) => task)
+        }
+        return tasks.map((task, i) => ({ ...current[i], oldSlotExpr: task.slotExpr })).filter(t => t.slotExpr !== t.oldSlotExpr)
+    }
+    const exprs = [ 'today', 'tomorrow', 'today - 1', 'tomorrow + 3', 'this_week today', 'this_week tomorrow aprem',
+        'every 1 today', 'every 2 today', 'every 3 today', 'chaque today', 'tomorrow every 1 this_week jeudi',
+        'this_week', 'next_week', 'following_week', 'next_week + 2', 'this_week mardi', 'every 1 this_week',
+        'every 2 this_week vendredi', 'this_month', 'next_month', 'this_month + 3', 'every 2 this_month',
+        'chaque this_month this_week lundi', 'next_week lundi tomorrow', 'today | next_week' ]
+    const tasks = exprs.map((slotExpr, id) => ({ id, slotExpr }))
+    describe.each([ 'day', 'week', 'month' ])('niveau %s : N crans = N validations successives', (level) => {
+        test.each([ 1, 2, 3, 5 ])('%i crans', (count) => {
+            expect(taskShiftFilter(tasks, level, count)).toEqual(rollSuccessively(tasks, level, count))
+        })
+    })
+});
+
 describe('getTaskNextSlotLabel', () => {
     beforeEach(() => vi.setSystemTime(new Date('2023-12-20'))) // mercredi
     test('slot futur → premier niveau divergent', () => {

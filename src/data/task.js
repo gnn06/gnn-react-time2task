@@ -8,7 +8,7 @@ import { getDate, getDefaultDates, getCurrentWeekdayId } from './slot-date';
 import { getSlotIdLevel, getSlotIdFamily, getSlotIdCurrent, SLOTIDS_BY_LEVEL, weight } from './slot-id';
 import { IDizer } from '../utils/stringUtil';
 import { slotHasImpreciseIcon } from './slot-view';
-import { branchShift, isBranchEqualOrInclude } from './slot-branch++';
+import { branchShiftTimes, isBranchEqualOrInclude } from './slot-branch++';
 import { displayedAlternatives } from './view-tasks';
 import { SlotPath, getCurrentPathExpr } from './slot-path';
 import { getSlotNextPrev } from './slot-next-prev';
@@ -202,10 +202,14 @@ export function taskGroupActivity(tasks) {
 /**
  * tasks shift, returns only task that shift, put oldSlotExpr into task 
  */
-export function taskShiftFilter(tasks, level) {
+/**
+ * Tâches dont le créneau change après un roulement de `count` crans du niveau, avec leur créneau final (`slotExpr`)
+ * et initial (`oldSlotExpr`). Cf. docs/slot-model-spec.md § 8.
+ */
+export function taskShiftFilter(tasks, level, count = 1) {
     const tasksTree = tasks.map(item => parser.parse(item.slotExpr))
     
-    const newTree = tasksTree.map(item => branchShift(item, level))
+    const newTree = tasksTree.map(item => branchShiftTimes(item, level, count))
 
     const result = []
     for (let i = 0; i < newTree.length; i++) {

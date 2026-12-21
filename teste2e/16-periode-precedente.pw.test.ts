@@ -47,13 +47,16 @@ test.describe('Période précédente', () => {
     // --- Roulement : la fenêtre annonce les décalages (puis annulée) ---
 
     /** Ouvre « Démarrer Créneau », choisit le niveau, renvoie { titre: [avant, après] } des tâches annoncées. */
-    async function decalagesAnnonces(page: Page, level: 'day' | 'week' | 'month'): Promise<Record<string, [string, string]>> {
+    async function decalagesAnnonces(page: Page, level: 'day' | 'week' | 'month', count = 1): Promise<Record<string, [string, string]>> {
         await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
         const dialog = page.getByTestId('confirm-dialog');
         await expect(dialog).toBeVisible();
         if (level !== 'day') {
             await dialog.getByRole('combobox').click({ force: true });
             await page.getByRole('option', { name: level, exact: true }).click();
+        }
+        if (count !== 1) {
+            await dialog.getByLabel('Nombre de crans').fill(String(count));
         }
         const cells = await dialog.locator('.grid.grid-cols-3 > div').allTextContents();
         await dialog.getByRole('button', { name: 'Annuler' }).click();
@@ -70,6 +73,15 @@ test.describe('Période précédente', () => {
         expect(annonces[tAprem]).toEqual(['today aprem', 'today - 1 aprem']);
         expect(annonces[tVeille]).toBeUndefined();
         expect(annonces[tRepet]?.[1] ?? '').not.toContain('- 1');
+    });
+
+    test('Démarrer Jour, 3 crans : tomorrow → today - 1, tomorrow + 3 → tomorrow ; today - 1 non annoncé', async ({ page }) => {
+        const [tDemain, tLoin, tVeille] = ['crans-demain', 'crans-loin', 'crans-veille'].map(uniqueTitle);
+        await preparer(page, [[tDemain, 'tomorrow'], [tLoin, 'tomorrow + 3'], [tVeille, 'today - 1']]);
+        const annonces = await decalagesAnnonces(page, 'day', 3);
+        expect(annonces[tDemain]).toEqual(['tomorrow', 'today - 1']);
+        expect(annonces[tLoin]).toEqual(['tomorrow + 3', 'tomorrow']);
+        expect(annonces[tVeille]).toBeUndefined();
     });
 
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {

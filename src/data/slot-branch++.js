@@ -198,6 +198,18 @@ export function branchShift (branch, levelToShift) {
 
 
 /**
+ * Roulement de `count` crans : `count` roulements successifs d'un cran (cf. branchShift), donc le même résultat que
+ * `count` « Démarrer » successifs. Cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans ».
+ */
+export function branchShiftTimes(branch, levelToShift, count = 1) {
+    let result = branch
+    for (let i = 0; i < count; i++) {
+        result = branchShift(result, levelToShift)
+    }
+    return result
+}
+
+/**
  * Retire d'une liste de branches celles qui contiennent une autre branche de la liste, ou qui en répètent une
  * précédente : ne restent que les plus précises, sans doublon (`this_week | this_week vendredi` → `this_week vendredi`).
  * Une branche à plusieurs créneaux (`this_week lundi mardi`) est contenue dans une autre si chacun de ses créneaux

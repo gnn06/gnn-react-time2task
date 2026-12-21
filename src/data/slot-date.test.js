@@ -300,6 +300,42 @@ describe('getSnapDateToSave — snapDate non vide (avancement)', () => {
     })
 });
 
+describe('getSnapDateToSave — plusieurs crans', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date(2025, 0, 3, 13, 35, 45))
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    test('day, 3 crans → avance de 3 jours', () => {
+        expect(getSnapDateToSave('day', '2025-01-03', 3)).toBe('2025-01-06')
+    })
+    test('week, 2 crans → avance de 2 semaines', () => {
+        expect(getSnapDateToSave('week', '2024-12-30', 2)).toBe('2025-01-13')
+    })
+    test('month, 3 crans → avance de 3 mois', () => {
+        expect(getSnapDateToSave('month', '2024-12', 3)).toBe('2025-03')
+    })
+    test('snapDate="" → date par défaut, le nombre de crans est ignoré', () => {
+        expect(getSnapDateToSave('day', '', 3)).toBe('2025-01-03')
+    })
+});
+
+describe('shiftDate — plusieurs crans', () => {
+    test('day, 3 crans (vendredi → lundi)', () => {
+        expect(shiftDate("2025-01-03", "day", 3)).toEqual("2025-01-06")
+    })
+    test('week, 2 crans', () => {
+        expect(shiftDate("2024-12-30", "week", 2)).toEqual("2025-01-13")
+    })
+    test('month, 3 crans (passage d\'année)', () => {
+        expect(shiftDate("2024-11", "month", 3)).toEqual("2025-02")
+    })
+    test('vide, 3 crans → vide', () => {
+        expect(shiftDate("", "day", 3)).toEqual("")
+    })
+});
+
 describe('shiftDate', () => {
     beforeEach(() => {
         // tell vitest we use mocked time

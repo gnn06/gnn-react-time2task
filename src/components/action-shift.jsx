@@ -21,6 +21,7 @@ export default function ShiftAction() {
     const [shiftDialog, setShiftDialog] = useState(false);
     const [hideErrorDialog, setHideErrorDialog] = useState(false);
     const [level, setLevel] = useState(options.find(o => o.value === 'day'));
+    const [count, setCount] = useState(1);
 
     const userId   = useSelector(state => state.tasks.user.id);
     const activity = useSelector(state => state.tasks.currentActivity);
@@ -40,6 +41,7 @@ export default function ShiftAction() {
     }, [isSuccessSnapDates, level.value, snapDates])
 
     function onShift() {
+        setCount(1)
         setShiftDialog(true)
     }
 
@@ -58,7 +60,7 @@ export default function ShiftAction() {
         for (const item of shiftedTasks) {
             updateTask({id: item.id, slotExpr: item.slotExpr})
         }
-        const snapDateToSave = getSnapDateToSave(level.value, snapDate)
+        const snapDateToSave = getSnapDateToSave(level.value, snapDate, count)
         const snapSlotID = getSnapSlotId(level.value);
         updateSnapDate({id: snapSlotID, slotid: snapSlotID, date: snapDateToSave})
     }
@@ -72,9 +74,14 @@ export default function ShiftAction() {
         setSnapDate(date.target.value)
     }
 
+    function handleCount(event) {
+        const value = parseInt(event.target.value, 10)
+        setCount(Number.isNaN(value) || value < 1 ? 1 : value)
+    }
+
     if (!tasksRedux) return null;
 
-    const shiftedTasks = shiftDialog ? taskShiftFilter(tasksRedux, level.value) : []
+    const shiftedTasks = shiftDialog ? taskShiftFilter(tasksRedux, level.value, count) : []
 
     return <>
         <Button variant="outlined"
@@ -99,10 +106,13 @@ export default function ShiftAction() {
                         <label htmlFor='level' className='flex flex-row items-baseline' >Niveau de créneau à décaler : 
                             <Select className="ml-2" name="level" options={options} defaultValue={level} onChange={handleChangeLevel}/>
                         </label>
+                        <label htmlFor='count' className='flex flex-row items-baseline mt-2'>Nombre de crans :
+                            <input id='count' name='count' type='number' min='1' className='ml-2 w-16 border' value={count} onChange={handleCount}/>
+                        </label>
                         Before / last shift : { isSuccessSnapDates && getSnapSlotId(level.value) } = { isSuccessSnapDates && <input key={level.value} value={snapDate} onChange={handleDate}/> }
-                        After shift :  { isSuccessSnapDates && getSnapSlotId(level.value) } =  { isSuccessSnapDates && getSnapDateToSave(level.value, snapDate) }
-                        <div className='mt-3'>{`${shiftedTasks.length} tâches vont être décalées sur le créneau précédent
-                            (chaque ancre du niveau choisi recule d'un cran : l'ancre suivante devient l'ancre courante ;
+                        After shift :  { isSuccessSnapDates && getSnapSlotId(level.value) } =  { isSuccessSnapDates && getSnapDateToSave(level.value, snapDate, count) }
+                        <div className='mt-3'>{`${shiftedTasks.length} tâches vont être décalées de ${count} cran${count > 1 ? 's' : ''}
+                            (chaque ancre du niveau choisi recule d'autant de crans, jusqu'à la période précédente ;
                             les répétitions 'every' décalent pareillement).`}</div>
                     </div>
                     <SlotAnimate/>
