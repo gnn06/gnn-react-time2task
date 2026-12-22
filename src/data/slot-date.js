@@ -89,11 +89,25 @@ export function getShiftCountProposal(levelID, snapDate) {
 
 /**
  * Nombre de crans recalculé depuis la date cible saisie dans « Démarrer Créneau » : écart entre la date de départ
- * (snapDate) et la date cible. Cf. docs/slot-model-spec.md § 8, « Boîte Démarrer Créneau ».
+ * (snapDate) et la date cible ; 0 si la date cible est égale ou antérieure (correction du snapDate sans décalage).
+ * Cf. docs/slot-model-spec.md § 8, « Boîte Démarrer Créneau ».
  */
 export function getShiftCountForTarget(levelID, snapDate, targetDate) {
-    // ÉTAPE A (temporaire) : au moins 1 ; l'étape B donnera 0 pour une date cible égale ou antérieure (correction)
-    return Math.max(1, getPeriodGap(levelID, snapDate, targetDate))
+    return Math.max(0, getPeriodGap(levelID, snapDate, targetDate))
+}
+
+/**
+ * Date cible recalculée depuis le nombre de crans : date de départ + `count` périodes ; à 0, la date cible saisie
+ * (`currentTarget`) est gardée. Cf. docs/slot-model-spec.md § 8, « Boîte Démarrer Créneau ».
+ */
+export function getTargetDateForCount(levelID, snapDate, count, currentTarget) {
+    return count > 0 ? getSnapDateToSave(levelID, snapDate, count) : currentTarget
+}
+
+/** Nombre de crans saisi : un entier ≥ 0 ; une saisie vide ou négative vaut 0. */
+export function parseShiftCount(text) {
+    const value = parseInt(text, 10)
+    return Number.isNaN(value) || value < 0 ? 0 : value
 }
 
 /**

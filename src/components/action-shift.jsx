@@ -10,7 +10,7 @@ import { Stack } from '@mui/material';
 import { useGetSnapDatesQuery, useUpdateSnapDateMutation, useUpdateTaskMutation } from "../features/apiSlice.js";
 import { useGetTasksQuery } from "../features/apiSlice.js";
 import { taskShiftFilter } from '../data/task.js';
-import { getSnapDateToShow, getSnapDateToSave, getSnapSlotId, getShiftCountProposal, getShiftCountForTarget, normalizePeriodDate } from '../data/slot-date';
+import { getSnapDateToShow, getSnapDateToSave, getSnapSlotId, getShiftCountProposal, getShiftCountForTarget, getTargetDateForCount, normalizePeriodDate, parseShiftCount } from '../data/slot-date';
 import Confirm from './Confirm'
 import SlotAnimate from './slot-animation';
 
@@ -81,10 +81,9 @@ export default function ShiftAction() {
     }
 
     function handleCount(event) {
-        const value = parseInt(event.target.value, 10)
-        const newCount = Number.isNaN(value) || value < 1 ? 1 : value
+        const newCount = parseShiftCount(event.target.value)
         setCount(newCount)
-        setTargetDate(getSnapDateToSave(level.value, snapDate, newCount))
+        setTargetDate(getTargetDateForCount(level.value, snapDate, newCount, targetDate))
     }
 
     if (!tasksRedux) return null;
@@ -115,7 +114,8 @@ export default function ShiftAction() {
                             <Select className="ml-2" name="level" options={options} defaultValue={level} onChange={handleChangeLevel}/>
                         </label>
                         <label htmlFor='count' className='flex flex-row items-baseline mt-2'>Nombre de crans :
-                            <input id='count' name='count' type='number' min='1' className='ml-2 w-16 border' value={count} onChange={handleCount}/>
+                            <input id='count' name='count' type='number' min='0' className='ml-2 w-16 border' value={count} onChange={handleCount}/>
+                            <span className='ml-2 text-sm text-gray-500'>0 : enregistre la date cible sans décaler les tâches</span>
                         </label>
                         { isSuccessSnapDates && <>
                             <div className='mt-2'>Dernier démarrage : {getSnapSlotId(level.value)} = <span data-testid='shift-snap-date'>{snapDate}</span></div>
@@ -125,7 +125,9 @@ export default function ShiftAction() {
                                     value={targetDate} disabled={snapDate === ""} onChange={handleTargetDate}/>
                             </label>
                         </> }
-                        <div className='mt-3'>{`${shiftedTasks.length} tâches vont être décalées de ${count} cran${count > 1 ? 's' : ''}
+                        <div className='mt-3'>{count === 0
+                            ? 'Aucune tâche ne sera décalée : seule la date cible sera enregistrée.'
+                            : `${shiftedTasks.length} tâches vont être décalées de ${count} cran${count > 1 ? 's' : ''}
                             (chaque ancre du niveau choisi recule d'autant de crans, jusqu'à la période précédente ;
                             les répétitions 'every' décalent pareillement).`}</div>
                     </div>

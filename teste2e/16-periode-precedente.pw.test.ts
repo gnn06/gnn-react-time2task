@@ -107,6 +107,28 @@ test.describe('Période précédente', () => {
         await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
+    test('0 cran : date cible antérieure → 0, aucune tâche annoncée ; 0 saisi garde la date cible', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        const tDemain = uniqueTitle('zero-demain');
+        await preparer(page, [[tDemain, 'tomorrow']]);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        const lundi = mercredi.clone().subtract(2, 'days').format('YYYY-MM-DD');
+        await dialog.getByLabel(/Date cible/).fill(lundi);
+        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('0');
+        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(lundi);
+        await expect(dialog).toContainText('Aucune tâche ne sera décalée');
+        await expect(dialog.locator('.grid.grid-cols-3')).not.toContainText(tDemain);
+
+        const vendredi = mercredi.clone().add(2, 'days').format('YYYY-MM-DD');
+        await dialog.getByLabel(/Date cible/).fill(vendredi);
+        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('2');
+        await dialog.getByLabel('Nombre de crans').fill('0');
+        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(vendredi);
+        await expect(dialog.locator('.grid.grid-cols-3')).not.toContainText(tDemain);
+        await dialog.getByRole('button', { name: 'Annuler' }).click();
+    });
+
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {
         const [tSem, tMardi, tPrec, tNext, tRepet] = ['roul-sem', 'roul-mardi', 'roul-prec', 'roul-next', 'roul-repet'].map(uniqueTitle);
         await preparer(page, [[tSem, 'this_week'], [tMardi, 'this_week mardi'], [tPrec, 'this_week - 1'], [tNext, 'next_week'], [tRepet, 'every 1 this_week']]);
