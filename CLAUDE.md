@@ -39,6 +39,18 @@ Appliqués sans demander, et annoncés (« tranché selon le principe … ; dis-
 Le code doit toujours refléter la spécification — toute divergence est soit un bug, soit un signe que la spec doit être mise à jour.
 
 - **TDD** : écrire un test qui échoue avant de toucher à l'implémentation — une règle de filtrage ou de partition doit être testée même si ses fonctions constitutives le sont déjà
+- **Niveau de test** : tester au niveau le plus bas qui peut vérifier le comportement
+  - règle de calcul ou de filtrage → test unitaire de la couche data ;
+  - comportement d'un seul composant (champs liés, affichage conditionnel, valeurs proposées, appels d'écriture) →
+    test de composant (`src/components/*.test.jsx`, API simulée par `vi.mock`) ; chercher d'abord le fichier de
+    test existant du composant ;
+  - E2E seulement pour ce que seuls le navigateur ou la vraie base peuvent vérifier : mise en page réelle,
+    enchaînement de plusieurs écrans, persistance, authentification.
+- **E2E par évolution** : un parcours nominal de bout en bout par fonctionnalité ; les variantes et cas limites vont
+  en tests de composant ou unitaires. Annoncer chaque E2E ajouté avec ce qu'il vérifie qu'un test de composant ne
+  peut pas vérifier.
+- **Signal d'alerte E2E** : un E2E qui intercepte ses écritures (`page.route`), qui reste dans une seule boîte de
+  dialogue, ou qui revérifie une règle déjà testée en unitaire, doit devenir un test de composant.
 - **DRY** : explorer le code existant avant d'écrire du nouveau — la logique, la valeur ou le type cherché existe peut-être déjà (opérations sur un type, fonctions du domaine comme `getSlotIdCurrent`)
 - **Responsabilité unique** : chaque fonction/composant a une seule responsabilité — scinder puis composer plutôt que mélanger
 - **Encapsulation** : préférer une méthode de classe à une fonction standalone quand la logique opère sur un objet existant
@@ -65,7 +77,7 @@ Tous ces points se traitent sur la branche de l'évolution, **avant** la fusion 
 proposée qu'une fois la liste entièrement traitée, fichier d'idéation compris. Aucun point de fin d'évolution ne se
 traite après la fusion (ce qui obligerait à une seconde branche et une seconde fusion).
 
-- Vérifier que la couverture de test correspond à la spec (cas nominaux + cas limites)
+- Lancer `/audit-tests` et traiter ses propositions (couverture de la spec, mutants survivants, E2E à déplacer)
 - Mettre à jour la spec si des décisions ont été prises pendant le développement
 - Fichier d'idéation (`docs/<sujet>.todo.md`) : reporter dans la spec ce qui n'y figure pas encore (décisions, hors périmètre, contraintes techniques), puis supprimer le fichier ; l'historique git en garde la trace
 - Lancer les tests E2E Playwright (suite complète) et en rapporter le résultat
