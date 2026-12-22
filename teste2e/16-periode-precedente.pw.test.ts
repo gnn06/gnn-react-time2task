@@ -94,6 +94,19 @@ test.describe('Période précédente', () => {
         await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
+    test('date cible et nombre de crans liés : today stocké mercredi, date cible vendredi → 2 ; 3 crans → samedi', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        await preparer(page, []);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        await expect(dialog.getByTestId('shift-snap-date')).toHaveText(mercredi.format('YYYY-MM-DD'));
+        await dialog.getByLabel(/Date cible/).fill(mercredi.clone().add(2, 'days').format('YYYY-MM-DD'));
+        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('2');
+        await dialog.getByLabel('Nombre de crans').fill('3');
+        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(mercredi.clone().add(3, 'days').format('YYYY-MM-DD'));
+        await dialog.getByRole('button', { name: 'Annuler' }).click();
+    });
+
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {
         const [tSem, tMardi, tPrec, tNext, tRepet] = ['roul-sem', 'roul-mardi', 'roul-prec', 'roul-next', 'roul-repet'].map(uniqueTitle);
         await preparer(page, [[tSem, 'this_week'], [tMardi, 'this_week mardi'], [tPrec, 'this_week - 1'], [tNext, 'next_week'], [tRepet, 'every 1 this_week']]);

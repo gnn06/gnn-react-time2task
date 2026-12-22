@@ -52,21 +52,48 @@ export function getSnapDateToSave(levelID, snapDate, count = 1) {
 }
 
 
-const PERIOD_BY_LEVEL = { day: { unit: 'days', start: 'day' }, week: { unit: 'weeks', start: 'isoWeek' }, month: { unit: 'months', start: 'month' } }
+const PERIOD_BY_LEVEL = {
+    day:   { unit: 'days',   start: 'day',     format: 'YYYY-MM-DD' },
+    week:  { unit: 'weeks',  start: 'isoWeek', format: 'YYYY-MM-DD' },
+    month: { unit: 'months', start: 'month',   format: 'YYYY-MM' },
+}
 
 /**
- * Nombre de crans proposé pour « Démarrer » : écart, en périodes du niveau, entre le snapDate et la date réelle
- * (jours calendaires ; du lundi au lundi ; du mois au mois). 1 si l'écart est nul ou négatif, ou sans snapDate.
- * Cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans ».
+ * Écart, en périodes du niveau, de `fromDate` à `toDate` (jours calendaires ; du lundi au lundi ; du mois au mois),
+ * négatif si `toDate` est antérieure.
+ * @param {string} levelID "day" | "week" | "month"
+ * @param {string|Date} fromDate
+ * @param {string|Date} toDate
+ */
+export function getPeriodGap(levelID, fromDate, toDate) {
+    const period = PERIOD_BY_LEVEL[levelID]
+    return moment(toDate).startOf(period.start).diff(moment(fromDate).startOf(period.start), period.unit)
+}
+
+/** Date ramenée à sa période : le jour, le lundi de sa semaine, son mois ("YYYY-MM-DD" ou "YYYY-MM"). */
+export function normalizePeriodDate(levelID, date) {
+    const period = PERIOD_BY_LEVEL[levelID]
+    return moment(date).startOf(period.start).format(period.format)
+}
+
+/**
+ * Nombre de crans proposé pour « Démarrer » : écart, en périodes du niveau, entre le snapDate et la date réelle.
+ * 1 si l'écart est nul ou négatif, ou sans snapDate. Cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans ».
  * @param {string} levelID "day" | "week" | "month"
  * @param {string} snapDate "YYYY-MM-DD", "YYYY-MM" ou ""
  */
 export function getShiftCountProposal(levelID, snapDate) {
-    const period = PERIOD_BY_LEVEL[levelID]
-    if (snapDate === "" || period === undefined) return 1
-    const from = moment(snapDate).startOf(period.start)
-    const to = moment(getNow()).startOf(period.start)
-    return Math.max(1, to.diff(from, period.unit))
+    if (snapDate === "" || PERIOD_BY_LEVEL[levelID] === undefined) return 1
+    return Math.max(1, getPeriodGap(levelID, snapDate, getNow()))
+}
+
+/**
+ * Nombre de crans recalculé depuis la date cible saisie dans « Démarrer Créneau » : écart entre la date de départ
+ * (snapDate) et la date cible. Cf. docs/slot-model-spec.md § 8, « Boîte Démarrer Créneau ».
+ */
+export function getShiftCountForTarget(levelID, snapDate, targetDate) {
+    // ÉTAPE A (temporaire) : au moins 1 ; l'étape B donnera 0 pour une date cible égale ou antérieure (correction)
+    return Math.max(1, getPeriodGap(levelID, snapDate, targetDate))
 }
 
 /**
