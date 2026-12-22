@@ -99,7 +99,7 @@ test.describe('Période précédente', () => {
         await preparer(page, []);
         await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
         const dialog = page.getByTestId('confirm-dialog');
-        await expect(dialog.getByTestId('shift-snap-date')).toHaveText(mercredi.format('YYYY-MM-DD'));
+        await expect(dialog.getByLabel(/Dernier démarrage/)).toHaveValue(mercredi.format('YYYY-MM-DD'));
         await dialog.getByLabel(/Date cible/).fill(mercredi.clone().add(2, 'days').format('YYYY-MM-DD'));
         await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('2');
         await dialog.getByLabel('Nombre de crans').fill('3');
@@ -118,14 +118,14 @@ test.describe('Période précédente', () => {
         await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('0');
         await expect(dialog.getByLabel(/Date cible/)).toHaveValue(lundi);
         await expect(dialog).toContainText('Aucune tâche ne sera décalée');
-        await expect(dialog.locator('.grid.grid-cols-3')).not.toContainText(tDemain);
+        await expect(dialog).not.toContainText(tDemain);
 
         const vendredi = mercredi.clone().add(2, 'days').format('YYYY-MM-DD');
         await dialog.getByLabel(/Date cible/).fill(vendredi);
         await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('2');
         await dialog.getByLabel('Nombre de crans').fill('0');
         await expect(dialog.getByLabel(/Date cible/)).toHaveValue(vendredi);
-        await expect(dialog.locator('.grid.grid-cols-3')).not.toContainText(tDemain);
+        await expect(dialog).not.toContainText(tDemain);
         await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
