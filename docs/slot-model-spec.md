@@ -212,13 +212,18 @@ Après un week-end ou des vacances, un seul « Démarrer » roule le niveau de *
 - **snapDate absent** : comportement existant gardé : la validation enregistre la date par défaut (la période
   courante), affichée comme date cible non modifiable, sans tenir compte de N.
 - **Aperçu** : la boîte de confirmation montre, pour chaque tâche modifiée, le créneau avant et le créneau après les
-  N crans (pas les étapes intermédiaires).
+  N crans (pas les étapes intermédiaires). L'aperçu est toujours affiché, à hauteur fixe avec défilement (« Aucune
+  tâche à décaler » s'il est vide), et le message réserve deux lignes : la boîte, centrée, ne change pas de hauteur
+  quand N ou la date cible changent.
 - **Écritures** : le résultat final est calculé avant tout appel : une écriture par tâche dont le créneau final
   diffère du créneau initial (une tâche qui revient à son créneau de départ, comme `every 2 today` sur 2 crans,
   n'est pas écrite), et une seule écriture du snapDate, quel que soit N. Roulé de N crans à la main, c'était N fois
   ces écritures.
 - **Réalisation** : `branchShiftTimes` enchaîne N fois `branchShift` sur l'arbre ; `taskShiftFilter`,
-  `getSnapDateToSave` / `shiftDate` reçoivent le nombre de crans ; `getShiftCountProposal` calcule N proposé.
+  `getSnapDateToSave` / `shiftDate` reçoivent le nombre de crans ; `getShiftCountProposal` calcule N proposé ; dans
+  la boîte, `getShiftCountForTarget` (N depuis la date cible), `getTargetDateForCount` (date cible depuis N),
+  `normalizePeriodDate` (date ramenée à sa période) et `parseShiftCount` (saisie de N), sur `getPeriodGap` (écart
+  en périodes).
   Condition : un roulement ne produit jamais de `shift: 0` (`tomorrow + 1` → `tomorrow`, sans décalage), sinon le
   cran suivant sur l'arbre ne reculerait plus ; un test vérifie que N crans donnent le même résultat que N roulements
   successifs relus depuis l'expression.

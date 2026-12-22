@@ -1,13 +1,16 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '21/12/2026';
+export const RELEASE = '22/12/2026';
 
 const text = `
-21/12/2026
+22/12/2026
 ==========
 - Démarrer Créneau : un champ « Nombre de crans » décale le niveau choisi de plusieurs jours, semaines ou mois en une seule validation, avec le même résultat que plusieurs validations successives (tomorrow → today - 1 sur 3 jours ; une tâche déjà en - 1 ne recule plus). L'aperçu montre le créneau final de chaque tâche
-- Démarrer Créneau : le nombre de crans proposé est l'écart entre la dernière date de démarrage et aujourd'hui (jours calendaires : 3 le lundi après un démarrage le vendredi ; semaines du lundi au lundi ; mois), 1 si le niveau est déjà démarré ; il reste modifiable
+- Démarrer Créneau : le nombre de crans proposé est l'écart entre le dernier démarrage et aujourd'hui (jours calendaires : 3 le lundi après un démarrage le vendredi ; semaines du lundi au lundi ; mois), 1 si le niveau est déjà démarré
+- Démarrer Créneau : le dernier démarrage n'est plus modifiable ; on choisit la date cible, et date cible et nombre de crans se recalculent l'un l'autre (une date de semaine est ramenée à son lundi)
+- Démarrer Créneau : 0 cran enregistre la date cible sans décaler les tâches, pour corriger la date de démarrage, y compris vers une date antérieure ; une date cible antérieure au dernier démarrage met le nombre de crans à 0
+- Démarrer Créneau : champs MUI espacés, mêmes formats de date, et la boîte ne change plus de hauteur quand on modifie la date ou le nombre de crans
 
 19/12/2026
 ==========

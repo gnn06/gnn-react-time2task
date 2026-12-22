@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Request } from '@playwright/test';
 import moment from 'moment';
 import { uniqueTitle, creerTache, getTaskRowIndex } from './helpers/tasks';
 import { mockSnapToday } from './helpers/snapdates';
@@ -148,6 +148,72 @@ test.describe('Période précédente', () => {
             heights.push((await paper.boundingBox())!.height);
         }
         expect(new Set(heights).size).toBe(1);
+        await dialog.getByRole('button', { name: 'Annuler' }).click();
+    });
+
+    /**
+     * Intercepte les écritures de la validation (PATCH /tasks, POST /SnapDates) sans les envoyer à la base : la
+     * validation peut être testée sans décaler les tâches du compte E2E.
+     */
+    async function interceptShiftWrites(page: Page): Promise<{ taskPatches: Request[]; snapPosts: Request[] }> {
+        const writes = { taskPatches: [] as Request[], snapPosts: [] as Request[] };
+        await page.route((url) => url.pathname.endsWith('/tasks'), (route) => {
+            if (route.request().method() !== 'PATCH') return route.fallback();
+            writes.taskPatches.push(route.request());
+            return route.fulfill({ status: 204 });
+        });
+        await page.route((url) => url.pathname.endsWith('/SnapDates'), (route) => {
+            if (route.request().method() !== 'POST') return route.fallback();
+            writes.snapPosts.push(route.request());
+            return route.fulfill({ status: 201 });
+        });
+        return writes;
+    }
+
+    test('validation, 2 crans : une écriture par tâche annoncée, snapDate = date cible', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        const tDemain = uniqueTitle('valid-demain');
+        await preparer(page, [[tDemain, 'tomorrow']]);
+        const writes = await interceptShiftWrites(page);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        await expect(dialog.getByLabel(/Dernier démarrage/)).toHaveAttribute('readonly', '');
+        await dialog.getByLabel('Nombre de crans').fill('2');
+        const cible = mercredi.clone().add(2, 'days').format('YYYY-MM-DD');
+        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(cible);
+        await expect(dialog.locator('.grid.grid-cols-3')).toContainText(tDemain);
+        const annoncees = (await dialog.locator('.grid.grid-cols-3 > div').count()) / 3;
+        await dialog.getByRole('button', { name: 'Confirmer' }).click();
+        await expect.poll(() => writes.snapPosts.length).toBe(1);
+        expect(writes.snapPosts[0].postDataJSON()).toMatchObject({ slotid: 'today', date: cible });
+        await expect.poll(() => writes.taskPatches.length).toBe(annoncees);
+    });
+
+    test('validation, 0 cran : aucune tâche écrite, snapDate = date cible saisie (antérieure)', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        await preparer(page, [[uniqueTitle('valid-zero'), 'tomorrow']]);
+        const writes = await interceptShiftWrites(page);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        await expect(dialog).toContainText('0 : enregistre la date cible sans décaler les tâches');
+        const lundi = mercredi.clone().subtract(2, 'days').format('YYYY-MM-DD');
+        await dialog.getByLabel(/Date cible/).fill(lundi);
+        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('0');
+        await dialog.getByRole('button', { name: 'Confirmer' }).click();
+        await expect.poll(() => writes.snapPosts.length).toBe(1);
+        expect(writes.snapPosts[0].postDataJSON()).toMatchObject({ slotid: 'today', date: lundi });
+        expect(writes.taskPatches).toHaveLength(0);
+    });
+
+    test('sans snapDate : date cible non modifiable', async ({ page }) => {
+        await page.route((url) => url.pathname.endsWith('/SnapDates'), (route) => route.request().method() === 'GET'
+            ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+            : route.fallback());
+        await page.goto('');
+        await waitForAppReady(page);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        await expect(dialog.getByLabel(/Date cible/)).toBeDisabled();
         await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
