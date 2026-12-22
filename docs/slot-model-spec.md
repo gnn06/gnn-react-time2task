@@ -58,8 +58,7 @@ Comportement au roulement (§ 8) : `relatifPresent` roule ; `absolu` est fixe ;
 - **Période précédente** : `today - 1` (la veille), `this_week - 1` (la semaine précédente), `this_month - 1` (le
   mois précédent). C'est un créneau comme un autre (ni corbeille, ni créneau spécial) ; il est produit par le
   roulement (§ 8) et peut être saisi. Usage : le matin, après « Démarrer Jour », les tâches `today` de la veille sont
-  en `today - 1` ; on les voit comme telles, puis on les réaffecte ou on les supprime. Son alias `yesterday` (= `today - 1`) est prévu (§ 12). Carte du backlog :
-  [créer un yesterday](https://app.notion.com/p/424d6a86b49f80b68a6dd422cf6dfd49).
+  en `today - 1` ; on les voit comme telles, puis on les réaffecte ou on les supprime.
 - Une ancre `absolu` peut elle aussi porter des compléments `relatifParent`
   (`mars semaine1 lundi` = le 1ᵉʳ lundi de mars).
 
@@ -182,6 +181,58 @@ précédente, § 3), qui ne recule plus : le plancher redate à la période pré
   branche non répétée passe en `- 1` (`today every 1 this_week jeudi` → `today - 1 every 1 this_week jeudi`).
 - **Tâches faites** : elles roulent aussi, comme les autres.
 
+### Roulement de plusieurs crans
+
+Après un week-end ou des vacances, un seul « Démarrer » roule le niveau de **N crans**.
+
+- **Sens** : rouler de N crans = rouler N fois de suite d'un cran. Une ancre `relatifPresent` du niveau décalée de k
+  recule à `max(k − N, −1)` (`today + 5` avec N = 3 → `today + 2` ; `tomorrow` avec N = 3 → `today - 1`) ; le
+  plancher `- 1` est inchangé. Les répétitions (`every N`, `chaque`) donnent le résultat de N roulements successifs.
+  Le snapDate avance de N périodes (N jours, N × 7 jours, N mois).
+- **Tous les niveaux** : jour, semaine et mois. Une action roule un seul niveau (pas d'enchaînement jour + semaine +
+  mois).
+- **Unité du jour** : le jour calendaire, week-end compris : d'un snapDate vendredi à un lundi, N = 3. Une tâche
+  `tomorrow` posée un vendredi devient donc `today - 1` le lundi.
+- **N proposé** : l'écart entre le snapDate du niveau et la date réelle, modifiable par l'utilisateur :
+  - jour : nombre de jours du snapDate à la date réelle ;
+  - semaine : nombre de semaines du lundi du snapDate au lundi de la semaine réelle ;
+  - mois : nombre de mois du mois du snapDate au mois réel.
+  Si l'écart est nul ou négatif (déjà démarré, snapDate dans le futur), N proposé = 1. N est proposé à l'ouverture
+  de la boîte et au changement de niveau, avec la date cible correspondante.
+- **Boîte « Démarrer Créneau »** : la date de départ (snapDate du niveau, dernier démarrage) est en lecture seule ; la
+  date cible (le snapDate après validation) et N sont modifiables et se recalculent l'un l'autre :
+  - changer la date cible recalcule N = écart entre la date de départ et la date cible (mêmes unités que N
+    proposé) ; la date saisie est ramenée à sa période (le lundi de sa semaine, son mois) ; une date cible égale ou
+    antérieure à la date de départ donne N = 0, la date saisie est gardée ;
+  - changer N recalcule la date cible = date de départ + N périodes ; N = 0 garde la date cible saisie ; une saisie
+    de N vide ou négative vaut 0 ;
+  - un libellé explique N = 0 : « 0 : enregistre la date cible sans décaler les tâches ».
+- **Validation** : le snapDate enregistré est la date cible affichée. N ≥ 1 : les tâches roulent de N crans.
+  N = 0 : aucune tâche n'est écrite (correction du snapDate sans décalage, y compris vers une date antérieure).
+- **snapDate absent** : comportement existant gardé : la validation enregistre la date par défaut (la période
+  courante), affichée comme date cible non modifiable, sans tenir compte de N.
+- **Aperçu** : la boîte de confirmation montre, pour chaque tâche modifiée, le créneau avant et le créneau après les
+  N crans (pas les étapes intermédiaires). L'aperçu est toujours affiché, à hauteur fixe avec défilement (« Aucune
+  tâche à décaler » s'il est vide), et le message réserve deux lignes : la boîte, centrée, ne change pas de hauteur
+  quand N ou la date cible changent.
+- **Écritures** : le résultat final est calculé avant tout appel : une écriture par tâche dont le créneau final
+  diffère du créneau initial (une tâche qui revient à son créneau de départ, comme `every 2 today` sur 2 crans,
+  n'est pas écrite), et une seule écriture du snapDate, quel que soit N. Roulé de N crans à la main, c'était N fois
+  ces écritures.
+- **Réalisation** : `branchShiftTimes` enchaîne N fois `branchShift` sur l'arbre ; `taskShiftFilter`,
+  `getSnapDateToSave` / `shiftDate` reçoivent le nombre de crans ; `getShiftCountProposal` calcule N proposé ; dans
+  la boîte, `getShiftCountForTarget` (N depuis la date cible), `getTargetDateForCount` (date cible depuis N),
+  `normalizePeriodDate` (date ramenée à sa période) et `parseShiftCount` (saisie de N), sur `getPeriodGap` (écart
+  en périodes).
+  Condition : un roulement ne produit jamais de `shift: 0` (`tomorrow + 1` → `tomorrow`, sans décalage), sinon le
+  cran suivant sur l'arbre ne reculerait plus ; un test vérifie que N crans donnent le même résultat que N roulements
+  successifs relus depuis l'expression.
+- **Limites connues** (comportement existant gardé) : une écriture par tâche (pas d'appel groupé) ; pas
+  d'atomicité : si l'écriture d'une tâche échoue, le snapDate est quand même enregistré.
+- **Règles écartées** : jours ouvrés (le week-end compte, une tâche `tomorrow` d'un vendredi n'est pas lue comme
+  « lundi ») ; enchaîner jour, semaine et mois en une seule action.
+- **Hors périmètre** : regrouper les écritures en un appel (upsert en tableau ou RPC), l'atomicité du roulement.
+
 ## 9. Projection entre familles (via snapDate)
 
 Le snapDate de niveau est le **pont** : connaissant la date concrète de
@@ -289,18 +340,9 @@ sur un seul de ses slots (le slot courant s'il en fait partie, sinon le premier)
 - TDD : shift/alias/récurrence sur `today`, snapDate jour, roulement jour ;
   **non-régression** des formes `relatifParent` (multi, `every N this_week mardi`).
 
-**Prévu, même patron, hors premier build** :
-- compléments `relatifParent` semaine : `semaine1..N du mois` (la règle § 8 « famille »
-  s'appliquera aussi au niveau semaine) ;
-- famille **`absolu`** : `mars` (mois de l'année), `semaine N de l'année`,
-  `jour N de l'année` — ancres auto-localisantes **fixes** (ne roulent pas).
-
-**Période précédente — à venir, hors périmètre de l'évolution du 17/12/2026** :
-- alias `yesterday` = `today - 1`, comme `tomorrow` = `today + 1` : forme unique `yesterday` (`_branchAlias`),
-  libellés `yesterday/mardi` ; reporté, à ne pas démarrer sans demande. Pas d'alias décidé pour `this_week - 1` ni
-  `this_month - 1` ;
+**Période précédente — limites et règles écartées** :
 - jours de week-end, dont `today - 1` un lundi : avec le filtre `today`, la veille (un dimanche) n'a pas de case en
-  vue ligne et « Voir autour » ne la montre pas (cf. `docs/line-view.todo.md`, Week-end) ;
+  vue ligne et « Voir autour » ne la montre pas ;
 - une règle propre aux heures de la veille (`today - 1 aprem` → `today - 1`) a été écartée : pas de règle tant que
   l'usage ne l'a pas montrée ;
 - emboîtement des créneaux : non géré (§ 8, `this_week today` → `this_week - 1 today`).

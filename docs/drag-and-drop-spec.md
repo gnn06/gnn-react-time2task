@@ -15,7 +15,3 @@
 - **Cible retenue au dépôt d'une tâche de la table** (contrainte technique, 17/12/2026) : la case retenue est celle qui
   recouvre le plus la ligne glissée, large, pas celle sous le pointeur ; près de la frontière entre deux cases jour,
   la tâche peut tomber dans la voisine. Les tests E2E de dépôt visent une case sur toute la largeur.
-- **Tâche dont les créneaux couvrent deux semaines** (bug antérieur, trouvé le 16/12/2026, à traiter sur une branche
-  `fix/…`) : la déposer sur une case (`mardi next_week`, `today next_week`) corrompt son expression (`slotExprAdd`
-  renvoie ` + function shift() { [native code] }`). Piste : `branchToTree` met un tableau (multi) comme `child`, et un
-  `.shift` lu sur ce tableau est pris pour un décalage.

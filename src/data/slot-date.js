@@ -36,39 +36,102 @@ export function getSnapSlotId(levelID) {
     return ANCHOR_IDS_BY_LEVEL[level.toString()][0];
 }
 
-export function getSnapDateToSave(levelID, snapDate) {
+/**
+ * snapDate à enregistrer après un roulement de `count` crans ; sans snapDate, la date par défaut (période courante),
+ * sans tenir compte de `count` (cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans »).
+ */
+export function getSnapDateToSave(levelID, snapDate, count = 1) {
     const snapSlotID = getSnapSlotId(levelID);
     let result
     if (snapDate === "") {
         result = getDefaultDate(snapSlotID)
     } else {
-        result = shiftDate(snapDate, levelID)
+        result = shiftDate(snapDate, levelID, count)
     }
     return result
 }
 
 
+const PERIOD_BY_LEVEL = {
+    day:   { unit: 'days',   start: 'day',     format: 'YYYY-MM-DD' },
+    week:  { unit: 'weeks',  start: 'isoWeek', format: 'YYYY-MM-DD' },
+    month: { unit: 'months', start: 'month',   format: 'YYYY-MM' },
+}
+
 /**
- * 
+ * Écart, en périodes du niveau, de `fromDate` à `toDate` (jours calendaires ; du lundi au lundi ; du mois au mois),
+ * négatif si `toDate` est antérieure.
+ * @param {string} levelID "day" | "week" | "month"
+ * @param {string|Date} fromDate
+ * @param {string|Date} toDate
+ */
+export function getPeriodGap(levelID, fromDate, toDate) {
+    const period = PERIOD_BY_LEVEL[levelID]
+    return moment(toDate).startOf(period.start).diff(moment(fromDate).startOf(period.start), period.unit)
+}
+
+/** Date ramenée à sa période : le jour, le lundi de sa semaine, son mois ("YYYY-MM-DD" ou "YYYY-MM"). */
+export function normalizePeriodDate(levelID, date) {
+    const period = PERIOD_BY_LEVEL[levelID]
+    return moment(date).startOf(period.start).format(period.format)
+}
+
+/**
+ * Nombre de crans proposé pour « Démarrer » : écart, en périodes du niveau, entre le snapDate et la date réelle.
+ * 1 si l'écart est nul ou négatif, ou sans snapDate. Cf. docs/slot-model-spec.md § 8, « Roulement de plusieurs crans ».
+ * @param {string} levelID "day" | "week" | "month"
+ * @param {string} snapDate "YYYY-MM-DD", "YYYY-MM" ou ""
+ */
+export function getShiftCountProposal(levelID, snapDate) {
+    if (snapDate === "" || PERIOD_BY_LEVEL[levelID] === undefined) return 1
+    return Math.max(1, getPeriodGap(levelID, snapDate, getNow()))
+}
+
+/**
+ * Nombre de crans recalculé depuis la date cible saisie dans « Démarrer Créneau » : écart entre la date de départ
+ * (snapDate) et la date cible ; 0 si la date cible est égale ou antérieure (correction du snapDate sans décalage).
+ * Cf. docs/slot-model-spec.md § 8, « Boîte Démarrer Créneau ».
+ */
+export function getShiftCountForTarget(levelID, snapDate, targetDate) {
+    return Math.max(0, getPeriodGap(levelID, snapDate, targetDate))
+}
+
+/**
+ * Date cible recalculée depuis le nombre de crans : date de départ + `count` périodes ; à 0, la date cible saisie
+ * (`currentTarget`) est gardée. Cf. docs/slot-model-spec.md § 8, « Boîte Démarrer Créneau ».
+ */
+export function getTargetDateForCount(levelID, snapDate, count, currentTarget) {
+    return count > 0 ? getSnapDateToSave(levelID, snapDate, count) : currentTarget
+}
+
+/** Nombre de crans saisi : un entier ≥ 0 ; une saisie vide ou négative vaut 0. */
+export function parseShiftCount(text) {
+    const value = parseInt(text, 10)
+    return Number.isNaN(value) || value < 0 ? 0 : value
+}
+
+/**
+ *
  * @param {string} date "YYYY-MM-DD" or "YYYY-MM" (not "")
- * @param {string level} level "month" | "week"
+ * @param {string level} level "month" | "week" | "day"
+ * @param {number} count nombre de crans (périodes du niveau) dont la date avance
  * @returns string ("YYYY-MM-DD" or "YYYY-MM")
  */
-export function shiftDate(date, level) {
+export function shiftDate(date, level, count = 1) {
     if (date === "") return ""
     if (level === "month") {
         const pivotDate = moment(date)
-        pivotDate.add(1,'months')
+        pivotDate.add(count,'months')
         date = pivotDate.format("YYYY-MM")
     }
     if (level === "week") {
         const pivotDate = moment(date)
-        pivotDate.add(7,'days')
+        pivotDate.add(7 * count,'days')
         date = pivotDate.format("YYYY-MM-DD")
     }
     if (level === "day") {
         const pivotDate = moment(date)
-        pivotDate.add(1,'days')
+        pivotDate.add(count,'days')
         date = pivotDate.format("YYYY-MM-DD")
     }
     return date

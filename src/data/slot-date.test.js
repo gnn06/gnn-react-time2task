@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, vi } from 'vitest'
 
-import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getCurrentWeekdayId, getFusionWeekday, formatDisplayDate, getDisplayDate, isDateShownInTitle } from "./slot-date";
+import { getDate, getDateString, getDefaultDates, getISODate, getSnapDateToSave, getSnapSlotId, shiftDate, getShiftCountProposal, getPeriodGap, normalizePeriodDate, getShiftCountForTarget, getTargetDateForCount, parseShiftCount, getCurrentWeekdayId, getFusionWeekday, formatDisplayDate, getDisplayDate, isDateShownInTitle } from "./slot-date";
 
 describe('getDate', () => {
     beforeEach(() => {
@@ -297,6 +297,174 @@ describe('getSnapDateToSave — snapDate non vide (avancement)', () => {
     })
     test('month → avance d\'un mois', () => {
         expect(getSnapDateToSave('month', '2025-01')).toBe('2025-02')
+    })
+});
+
+describe('getSnapDateToSave — plusieurs crans', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date(2025, 0, 3, 13, 35, 45))
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    test('day, 3 crans → avance de 3 jours', () => {
+        expect(getSnapDateToSave('day', '2025-01-03', 3)).toBe('2025-01-06')
+    })
+    test('week, 2 crans → avance de 2 semaines', () => {
+        expect(getSnapDateToSave('week', '2024-12-30', 2)).toBe('2025-01-13')
+    })
+    test('month, 3 crans → avance de 3 mois', () => {
+        expect(getSnapDateToSave('month', '2024-12', 3)).toBe('2025-03')
+    })
+    test('snapDate="" → date par défaut, le nombre de crans est ignoré', () => {
+        expect(getSnapDateToSave('day', '', 3)).toBe('2025-01-03')
+    })
+});
+
+describe('getShiftCountProposal — N proposé = écart entre le snapDate et la date réelle (cf. slot-model-spec § 8)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date(2025, 0, 6, 8, 30)) // lundi 6 janvier 2025
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    test('day : snapDate vendredi, lundi → 3 (jours calendaires, week-end compris)', () => {
+        expect(getShiftCountProposal('day', '2025-01-03')).toBe(3)
+    })
+    test('day : snapDate veille → 1', () => {
+        expect(getShiftCountProposal('day', '2025-01-05')).toBe(1)
+    })
+    test('day : déjà démarré aujourd\'hui (écart nul) → 1', () => {
+        expect(getShiftCountProposal('day', '2025-01-06')).toBe(1)
+    })
+    test('day : snapDate dans le futur (écart négatif) → 1', () => {
+        expect(getShiftCountProposal('day', '2025-01-08')).toBe(1)
+    })
+    test('day : passage d\'année', () => {
+        expect(getShiftCountProposal('day', '2024-12-20')).toBe(17)
+    })
+    test('week : du lundi du snapDate au lundi de la semaine réelle', () => {
+        expect(getShiftCountProposal('week', '2024-12-16')).toBe(3)
+    })
+    test('week : snapDate hors lundi → compté depuis le lundi de sa semaine', () => {
+        expect(getShiftCountProposal('week', '2024-12-19')).toBe(3)
+    })
+    test('week : même semaine → 1', () => {
+        vi.setSystemTime(new Date(2025, 0, 10, 8, 30)) // vendredi
+        expect(getShiftCountProposal('week', '2025-01-06')).toBe(1)
+    })
+    test('week : semaine précédente, jour réel dimanche → 1', () => {
+        vi.setSystemTime(new Date(2025, 0, 12, 20, 0)) // dimanche
+        expect(getShiftCountProposal('week', '2024-12-30')).toBe(1)
+    })
+    test('month : du mois du snapDate au mois réel', () => {
+        expect(getShiftCountProposal('month', '2024-10')).toBe(3)
+    })
+    test('month : même mois → 1', () => {
+        expect(getShiftCountProposal('month', '2025-01')).toBe(1)
+    })
+    test('snapDate absent → 1', () => {
+        expect(getShiftCountProposal('day', '')).toBe(1)
+    })
+    test('niveau inconnu (hors day, week, month) → 1', () => {
+        expect(getShiftCountProposal('hour', '2025-01-03')).toBe(1)
+    })
+});
+
+describe('getPeriodGap — écart en périodes du niveau entre deux dates', () => {
+    test('day : jours calendaires', () => {
+        expect(getPeriodGap('day', '2025-01-03', '2025-01-06')).toBe(3)
+    })
+    test('day : date antérieure → négatif', () => {
+        expect(getPeriodGap('day', '2025-01-06', '2025-01-03')).toBe(-3)
+    })
+    test('week : du lundi au lundi', () => {
+        expect(getPeriodGap('week', '2024-12-19', '2025-01-09')).toBe(3)
+    })
+    test('month : du mois au mois', () => {
+        expect(getPeriodGap('month', '2024-11', '2025-02')).toBe(3)
+    })
+    test('month : date en milieu de mois → compté du mois au mois, pas en mois écoulés', () => {
+        expect(getPeriodGap('month', '2024-10-20', '2025-01-06')).toBe(3)
+    })
+    test('day : jours calendaires, pas en 24 h écoulées (23 h → 1 h le lendemain = 1)', () => {
+        expect(getPeriodGap('day', new Date(2025, 0, 3, 23, 0), new Date(2025, 0, 4, 1, 0))).toBe(1)
+    })
+});
+
+describe('normalizePeriodDate — date ramenée à sa période', () => {
+    test('day : inchangée', () => {
+        expect(normalizePeriodDate('day', '2025-01-09')).toBe('2025-01-09')
+    })
+    test('week : lundi de sa semaine', () => {
+        expect(normalizePeriodDate('week', '2025-01-09')).toBe('2025-01-06')
+    })
+    test('week : dimanche → lundi précédent', () => {
+        expect(normalizePeriodDate('week', '2025-01-12')).toBe('2025-01-06')
+    })
+    test('month : son mois', () => {
+        expect(normalizePeriodDate('month', '2025-03')).toBe('2025-03')
+    })
+});
+
+describe('getShiftCountForTarget — N recalculé depuis la date cible (cf. slot-model-spec § 8, boîte)', () => {
+    test('day : vendredi → lundi = 3', () => {
+        expect(getShiftCountForTarget('day', '2025-01-03', '2025-01-06')).toBe(3)
+    })
+    test('week : date cible hors lundi', () => {
+        expect(getShiftCountForTarget('week', '2024-12-30', '2025-01-15')).toBe(2)
+    })
+    test('month', () => {
+        expect(getShiftCountForTarget('month', '2024-12', '2025-02')).toBe(2)
+    })
+    test('date cible égale à la date de départ → 0 (correction sans décalage)', () => {
+        expect(getShiftCountForTarget('day', '2025-01-03', '2025-01-03')).toBe(0)
+    })
+    test('date cible antérieure → 0, pas de N négatif', () => {
+        expect(getShiftCountForTarget('day', '2025-01-03', '2024-12-30')).toBe(0)
+        expect(getShiftCountForTarget('week', '2025-01-06', '2024-12-23')).toBe(0)
+        expect(getShiftCountForTarget('month', '2025-01', '2024-11')).toBe(0)
+    })
+});
+
+describe('getTargetDateForCount — date cible recalculée depuis N (cf. slot-model-spec § 8, boîte)', () => {
+    test('N ≥ 1 → date de départ + N périodes', () => {
+        expect(getTargetDateForCount('day', '2025-01-03', 3, '2025-01-04')).toBe('2025-01-06')
+        expect(getTargetDateForCount('week', '2024-12-30', 2, '2025-01-06')).toBe('2025-01-13')
+        expect(getTargetDateForCount('month', '2024-12', 2, '2025-01')).toBe('2025-02')
+    })
+    test('N = 0 → la date cible saisie est gardée', () => {
+        expect(getTargetDateForCount('day', '2025-01-03', 0, '2024-12-30')).toBe('2024-12-30')
+    })
+});
+
+describe('parseShiftCount — saisie du nombre de crans', () => {
+    test('entier positif', () => {
+        expect(parseShiftCount('3')).toBe(3)
+    })
+    test('0', () => {
+        expect(parseShiftCount('0')).toBe(0)
+    })
+    test('vide → 0', () => {
+        expect(parseShiftCount('')).toBe(0)
+    })
+    test('négatif → 0', () => {
+        expect(parseShiftCount('-2')).toBe(0)
+    })
+});
+
+describe('shiftDate — plusieurs crans', () => {
+    test('day, 3 crans (vendredi → lundi)', () => {
+        expect(shiftDate("2025-01-03", "day", 3)).toEqual("2025-01-06")
+    })
+    test('week, 2 crans', () => {
+        expect(shiftDate("2024-12-30", "week", 2)).toEqual("2025-01-13")
+    })
+    test('month, 3 crans (passage d\'année)', () => {
+        expect(shiftDate("2024-11", "month", 3)).toEqual("2025-02")
+    })
+    test('vide, 3 crans → vide', () => {
+        expect(shiftDate("", "day", 3)).toEqual("")
     })
 });
 

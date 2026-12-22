@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Request } from '@playwright/test';
+import moment from 'moment';
 import { uniqueTitle, creerTache, getTaskRowIndex } from './helpers/tasks';
 import { mockSnapToday } from './helpers/snapdates';
 import { setTaskSlotExpr, deleteE2ETasks, resetViewConf, resetFilterConf, setFilterSlots, setViewConf } from './helpers/tasks-api';
@@ -7,7 +8,8 @@ import { waitForApiIdle, waitForAppReady } from './helpers/api';
 // Période précédente (`today - 1`, `this_week - 1`, `this_month - 1`) : cf. docs/slot-model-spec.md (§ 3, § 8),
 // docs/slot-view-spec.md, docs/line-view-spec.md, docs/drag-and-drop-spec.md. Today stocké = mercredi.
 // Roulement : seule la fenêtre de « Démarrer Créneau » est vérifiée, puis annulée ; confirmer décalerait toutes les
-// tâches du compte E2E, pas seulement celles du test.
+// tâches du compte E2E, pas seulement celles du test (la validation est vérifiée écritures interceptées). Les règles de
+// la boîte (N proposé, date cible et N liés, 0 cran, sans snapDate) sont couvertes par src/components/action-shift.test.jsx.
 
 const W = 'this_month this_week';
 
@@ -55,6 +57,8 @@ test.describe('Période précédente', () => {
             await dialog.getByRole('combobox').click({ force: true });
             await page.getByRole('option', { name: level, exact: true }).click();
         }
+        // 1 cran saisi : le nombre proposé dépend de l'écart entre le today stocké (mercredi) et la date réelle
+        await dialog.getByLabel('Nombre de crans').fill('1');
         const cells = await dialog.locator('.grid.grid-cols-3 > div').allTextContents();
         await dialog.getByRole('button', { name: 'Annuler' }).click();
         const result: Record<string, [string, string]> = {};
@@ -70,6 +74,66 @@ test.describe('Période précédente', () => {
         expect(annonces[tAprem]).toEqual(['today aprem', 'today - 1 aprem']);
         expect(annonces[tVeille]).toBeUndefined();
         expect(annonces[tRepet]?.[1] ?? '').not.toContain('- 1');
+    });
+
+    test('hauteur de la boîte stable quand N ou la date cible changent', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        await preparer(page, [[uniqueTitle('hauteur-demain'), 'tomorrow']]);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        const paper = dialog.locator('.MuiDialog-paper');
+        const heights: number[] = [];
+        const steps: Array<() => Promise<void>> = [
+            () => dialog.getByLabel('Nombre de crans').fill('1'),
+            () => dialog.getByLabel('Nombre de crans').fill('0'),
+            () => dialog.getByLabel('Nombre de crans').fill('5'),
+            () => dialog.getByLabel(/Date cible/).fill(mercredi.clone().subtract(3, 'days').format('YYYY-MM-DD')),
+            () => dialog.getByLabel(/Date cible/).fill(mercredi.clone().add(9, 'days').format('YYYY-MM-DD')),
+        ];
+        for (const step of steps) {
+            await step();
+            heights.push((await paper.boundingBox())!.height);
+        }
+        expect(new Set(heights).size).toBe(1);
+        await dialog.getByRole('button', { name: 'Annuler' }).click();
+    });
+
+    /**
+     * Intercepte les écritures de la validation (PATCH /tasks, POST /SnapDates) sans les envoyer à la base : la
+     * validation peut être testée sans décaler les tâches du compte E2E.
+     */
+    async function interceptShiftWrites(page: Page): Promise<{ taskPatches: Request[]; snapPosts: Request[] }> {
+        const writes = { taskPatches: [] as Request[], snapPosts: [] as Request[] };
+        await page.route((url) => url.pathname.endsWith('/tasks'), (route) => {
+            if (route.request().method() !== 'PATCH') return route.fallback();
+            writes.taskPatches.push(route.request());
+            return route.fulfill({ status: 204 });
+        });
+        await page.route((url) => url.pathname.endsWith('/SnapDates'), (route) => {
+            if (route.request().method() !== 'POST') return route.fallback();
+            writes.snapPosts.push(route.request());
+            return route.fulfill({ status: 201 });
+        });
+        return writes;
+    }
+
+    test('validation, 2 crans : une écriture par tâche annoncée, snapDate = date cible', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        const tDemain = uniqueTitle('valid-demain');
+        await preparer(page, [[tDemain, 'tomorrow']]);
+        const writes = await interceptShiftWrites(page);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        await expect(dialog.getByLabel(/Dernier démarrage/)).toHaveAttribute('readonly', '');
+        await dialog.getByLabel('Nombre de crans').fill('2');
+        const cible = mercredi.clone().add(2, 'days').format('YYYY-MM-DD');
+        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(cible);
+        await expect(dialog.locator('.grid.grid-cols-3')).toContainText(tDemain);
+        const annoncees = (await dialog.locator('.grid.grid-cols-3 > div').count()) / 3;
+        await dialog.getByRole('button', { name: 'Confirmer' }).click();
+        await expect.poll(() => writes.snapPosts.length).toBe(1);
+        expect(writes.snapPosts[0].postDataJSON()).toMatchObject({ slotid: 'today', date: cible });
+        await expect.poll(() => writes.taskPatches.length).toBe(annoncees);
     });
 
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {

@@ -266,7 +266,7 @@ export function lineAround(filterSlots: string[], conf: LineCellsConf, currentWe
     let row: (string | null)[] | undefined;
     let index: number;
     if (!parentPath) {
-        // Mois : pas de parent, les mois dans l'ordre (mois décalés hors périmètre, cf. line-view.todo.md), précédés du mois
+        // Mois : pas de parent, les mois dans l'ordre (mois décalés hors périmètre), précédés du mois
         // précédent s'il porte une tâche (cf. docs/line-view-spec.md, Période précédente).
         const previousMonths = (conf.shiftedSlots ?? []).filter(path => !parentOf(path) && lastId(path).includes(' - '));
         rows = [insertPaths(SLOTIDS_BY_LEVEL[filterLevel] ?? [], previousMonths)];

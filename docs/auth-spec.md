@@ -7,12 +7,7 @@ de passe ; il entre ensuite directement dans l'application.
 La **table de loi** énonce les décisions, une règle atomique par ligne. Le **détail** en donne les
 justifications. En cas de doute, la table de loi fait foi.
 
-Hors périmètre : le changement de mot de passe d'un utilisateur connecté (entrée de menu), et
-l'inscription (`#/signup/`). L'écran de réinitialisation pourra servir au premier ; à noter alors : si
-l'option Supabase « Secure password change » est active, une session ouverte depuis plus de 24 h doit se
-réauthentifier (code envoyé par mail) avant `updateUser`.
-
-Backlog Notion : carte « compléter login ».
+Hors périmètre : le changement de mot de passe d'un utilisateur connecté et l'inscription (`#/signup/`).
 
 ---
 
@@ -101,7 +96,7 @@ réinitialisation navigue vers `#/` (application principale).
 
 L'écran de connexion affiche ses erreurs par `alert`. Les nouveaux écrans affichent leurs messages
 dans le formulaire (B3, B5, C3, D1, D3), comme le fait le bloc de référence de la Supabase UI Library.
-Écart signalé : l'écran de connexion reste en `alert` (hors périmètre), à harmoniser plus tard.
+Écart signalé : l'écran de connexion reste en `alert` (hors périmètre).
 
 ### Configuration Supabase (hors code, à faire par le propriétaire)
 

@@ -1,26 +1,27 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import Select from 'react-select';
 import Dialog from '@mui/material/Dialog';
-import { Button, Paper } from '@mui/material';
-import { Stack } from '@mui/material';
+import { Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 
 
 import { useGetSnapDatesQuery, useUpdateSnapDateMutation, useUpdateTaskMutation } from "../features/apiSlice.js";
 import { useGetTasksQuery } from "../features/apiSlice.js";
 import { taskShiftFilter } from '../data/task.js';
-import { getSnapDateToShow, getSnapDateToSave, getSnapSlotId } from '../data/slot-date';
+import { getSnapDateToShow, getSnapDateToSave, getSnapSlotId, getShiftCountProposal, getShiftCountForTarget, getTargetDateForCount, normalizePeriodDate, parseShiftCount } from '../data/slot-date';
 import Confirm from './Confirm'
 import SlotAnimate from './slot-animation';
 
 const options = [{ value: 'week', label: 'week'}, { value: 'month', label: 'month'}, { value: 'day', label: 'day'}]
+const dateFieldProps = { inputLabel: { shrink: true } }
 
 export default function ShiftAction() {
 
     const [shiftDialog, setShiftDialog] = useState(false);
     const [hideErrorDialog, setHideErrorDialog] = useState(false);
-    const [level, setLevel] = useState(options.find(o => o.value === 'day'));
+    const [level, setLevel] = useState('day');
+    const [count, setCount] = useState(1);
+    const [targetDate, setTargetDate] = useState("");
 
     const userId   = useSelector(state => state.tasks.user.id);
     const activity = useSelector(state => state.tasks.currentActivity);
@@ -31,21 +32,25 @@ export default function ShiftAction() {
     const { data:snapDates, isSuccess:isSuccessSnapDates }= useGetSnapDatesQuery()    
     const [ updateSnapDate ] = useUpdateSnapDateMutation()
 
-    const [ snapDate, setSnapDate ] = useState(getSnapDateToShow(level.value, snapDates))
+    // date de départ (dernier démarrage du niveau), en lecture seule
+    const snapDate = getSnapDateToShow(level, snapDates)
 
-    useEffect(() => {
-        if (isSuccessSnapDates) {
-            setSnapDate(getSnapDateToShow(level.value, snapDates))
-        }
-    }, [isSuccessSnapDates, level.value, snapDates])
+    /** N proposé et date cible correspondante, pour un niveau (à l'ouverture et au changement de niveau). */
+    function proposeFor(levelID) {
+        const levelSnapDate = getSnapDateToShow(levelID, snapDates)
+        const proposed = getShiftCountProposal(levelID, levelSnapDate)
+        setCount(proposed)
+        setTargetDate(getSnapDateToSave(levelID, levelSnapDate, proposed))
+    }
 
     function onShift() {
+        proposeFor(level)
         setShiftDialog(true)
     }
 
-    function handleChangeLevel(value) {
-        setLevel(value)
-        setSnapDate(getSnapDateToShow(value.value, snapDates))
+    function handleChangeLevel(event) {
+        setLevel(event.target.value)
+        proposeFor(event.target.value)
     }
 
     function handleShiftCancel() {
@@ -58,9 +63,8 @@ export default function ShiftAction() {
         for (const item of shiftedTasks) {
             updateTask({id: item.id, slotExpr: item.slotExpr})
         }
-        const snapDateToSave = getSnapDateToSave(level.value, snapDate)
-        const snapSlotID = getSnapSlotId(level.value);
-        updateSnapDate({id: snapSlotID, slotid: snapSlotID, date: snapDateToSave})
+        const snapSlotID = getSnapSlotId(level);
+        updateSnapDate({id: snapSlotID, slotid: snapSlotID, date: targetDate})
     }
 
     function handleErrorDialogConfirm() {
@@ -68,13 +72,22 @@ export default function ShiftAction() {
     }
 
 
-    function handleDate(date) {
-        setSnapDate(date.target.value)
+    function handleTargetDate(event) {
+        if (event.target.value === "") return
+        const target = normalizePeriodDate(level, event.target.value)
+        setTargetDate(target)
+        setCount(getShiftCountForTarget(level, snapDate, target))
+    }
+
+    function handleCount(event) {
+        const newCount = parseShiftCount(event.target.value)
+        setCount(newCount)
+        setTargetDate(getTargetDateForCount(level, snapDate, newCount, targetDate))
     }
 
     if (!tasksRedux) return null;
 
-    const shiftedTasks = shiftDialog ? taskShiftFilter(tasksRedux, level.value) : []
+    const shiftedTasks = shiftDialog ? taskShiftFilter(tasksRedux, level, count) : []
 
     return <>
         <Button variant="outlined"
@@ -94,23 +107,39 @@ export default function ShiftAction() {
             titre="Confirmez-vous le décalage des tâches ?" 
             handleConfirm={handleShiftConfirm}
             handleCancel={handleShiftCancel} >
-                <Stack direction="row" spacing={1}>
-                    <div>
-                        <label htmlFor='level' className='flex flex-row items-baseline' >Niveau de créneau à décaler : 
-                            <Select className="ml-2" name="level" options={options} defaultValue={level} onChange={handleChangeLevel}/>
-                        </label>
-                        Before / last shift : { isSuccessSnapDates && getSnapSlotId(level.value) } = { isSuccessSnapDates && <input key={level.value} value={snapDate} onChange={handleDate}/> }
-                        After shift :  { isSuccessSnapDates && getSnapSlotId(level.value) } =  { isSuccessSnapDates && getSnapDateToSave(level.value, snapDate) }
-                        <div className='mt-3'>{`${shiftedTasks.length} tâches vont être décalées sur le créneau précédent
-                            (chaque ancre du niveau choisi recule d'un cran : l'ancre suivante devient l'ancre courante ;
-                            les répétitions 'every' décalent pareillement).`}</div>
-                    </div>
+                <Stack direction="row" spacing={3} sx={{ mt: 1 }}>
+                    <Stack spacing={2} sx={{ width: 320, flexShrink: 0 }}>
+                        <TextField select size="small" label="Niveau de créneau à décaler" value={level} onChange={handleChangeLevel}>
+                            { options.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>) }
+                        </TextField>
+                        { isSuccessSnapDates && <>
+                            <TextField size="small" label={`Dernier démarrage (${getSnapSlotId(level)})`} value={snapDate}
+                                type={level === 'month' ? 'month' : 'date'}
+                                slotProps={{ ...dateFieldProps, input: { readOnly: true } }}/>
+                            <TextField size="small" id='target-date' label={`Date cible (${getSnapSlotId(level)})`}
+                                type={level === 'month' ? 'month' : 'date'}
+                                value={targetDate} disabled={snapDate === ""} onChange={handleTargetDate}
+                                slotProps={dateFieldProps}/>
+                        </> }
+                        <TextField size="small" id='count' label="Nombre de crans" type="number" value={count} onChange={handleCount}
+                            helperText="0 : enregistre la date cible sans décaler les tâches"
+                            slotProps={{ htmlInput: { min: 0 } }}/>
+                    </Stack>
                     <SlotAnimate/>
                 </Stack>
-                <Paper variant='outlined' className='p-2 mt-5'>
-                    <div className="grid grid-cols-3 gap-4 overflow-auto max-h-80">
-                    { shiftedTasks.map(t => (<React.Fragment key={t.id}><div>{t.title}</div><div className='font-mono'>{t.oldSlotExpr}</div><div className='font-mono'>{t.slotExpr}</div></React.Fragment>)) }
-                    </div>
+                {/* hauteurs fixes (message sur 2 lignes, aperçu à défilement) : la boîte, centrée, ne change pas de
+                    hauteur quand N ou la date cible changent */}
+                <Typography variant="body2" sx={{ mt: 3, minHeight: '3em' }}>{count === 0
+                            ? 'Aucune tâche ne sera décalée : seule la date cible sera enregistrée.'
+                            : `${shiftedTasks.length} tâches vont être décalées de ${count} cran${count > 1 ? 's' : ''}
+                            (chaque ancre du niveau choisi recule d'autant de crans, jusqu'à la période précédente ;
+                            les répétitions 'every' décalent pareillement).`}</Typography>
+                <Paper variant='outlined' sx={{ p: 2, mt: 2, height: 320, overflow: 'auto' }}>
+                    { shiftedTasks.length > 0
+                        ? <div className="grid grid-cols-3 gap-4">
+                            { shiftedTasks.map(t => (<React.Fragment key={t.id}><div>{t.title}</div><div className='font-mono'>{t.oldSlotExpr}</div><div className='font-mono'>{t.slotExpr}</div></React.Fragment>)) }
+                          </div>
+                        : <Typography variant="body2" color="text.secondary">Aucune tâche à décaler</Typography> }
                 </Paper>
         </Confirm> }
         </>

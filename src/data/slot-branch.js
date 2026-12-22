@@ -385,6 +385,12 @@ export function _getBranchPreviousOrShift(branch) {
     if (branch.shift < 0) return branch  // plancher : la veille (today - 1) ne recule plus
     if (branch.shift !== undefined) {
         const newShift = branch.shift === 0 ? (branch.repetition !== undefined ? branch.repetition - 1 : 0) : branch.shift - 1;
+        if (newShift === 0 && branch.shift !== 0) {
+            // tomorrow + 1 → tomorrow : pas de shift 0, la forme de l'expression enregistrée, pour qu'un roulement de
+            // plusieurs crans sur l'arbre donne le même résultat que des roulements successifs (cf. branchShiftTimes)
+            const { shift, ...withoutShift } = branch
+            return withoutShift
+        }
         return {...branch, shift: newShift }
     } else {
         const slotId = getBranchFirstSlot(branch);

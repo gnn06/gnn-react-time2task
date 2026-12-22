@@ -9,8 +9,7 @@ mêmes règles que les deux autres vues (remontée, fusion today, tâche multipl
 propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 
 > Étape 1 = le cas filtré. Étape 2 = « Voir autour » (section du même nom). Étape 3 = aucun filtre créneau (section
-> « Aperçu sans filtre »). Les points reportés sont listés en fin de document (Hors périmètre) et dans
-> `docs/line-view.todo.md`.
+> « Aperçu sans filtre »). Ce qui n'est pas pris en charge est listé en fin de document (Hors périmètre).
 >
 > Maquettes : tableau Whimsical « Vue ligne — idéation ».
 
@@ -46,7 +45,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Filtre à plusieurs créneaux (`currentFilter.slots` est une liste) : **non pris en charge**. La vue ligne
   n'affiche ni cases ni zone, seulement le message « La vue ligne n'affiche qu'un seul créneau : n'en garder qu'un
   dans le filtre. » Avec la fusion today, `today` et le weekday fusionné restent un seul créneau (équivalence du
-  sélecteur). La prise en charge est à trancher plus tard (cf. Hors périmètre).
+  sélecteur).
 - Niveau semaine : les trois semaines nommées (`this_week`, `next_week`, `following_week`) sont affichées vides
   comprises ; les semaines décalées seulement si une tâche y est placée (section « Semaines décalées »).
 
@@ -67,8 +66,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - Trois choix possibles : les deux familles, `weekDays` seule ou `rollingDays` seule. Il y a donc toujours au moins
   une famille affichée.
 - Par défaut, les deux familles.
-- Combiné à l'interrupteur Fusion today, ce choix donne six visualisations, toutes proposées pour l'instant. L'usage
-  dira lesquelles garder (cf. `docs/line-view.todo.md`) :
+- Combiné à l'interrupteur Fusion today, ce choix donne six visualisations, toutes proposées :
 
   | Familles | Sans fusion | Avec fusion |
   |---|---|---|
@@ -116,7 +114,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
 - **La veille** `today - 1` suit les règles des jours décalés : sans fusion, case seulement si une tâche passée par le
   filtre y est placée, dans la colonne de son jour réel (la veille), sur la ligne `rollingDays` ; ses heures sur la
   ligne `rollingHours` (`today - 1 · aprem`). Un lundi, la veille tombe un dimanche : pas de case, la tâche va dans
-  « Autres créneaux » (le cas du lundi est à trancher avec le week-end, cf. `docs/line-view.todo.md`).
+  « Autres créneaux ».
 - **Fusion** : `today - 1` remplace le weekday de la veille, même vide (section Fusion today).
 - **La semaine précédente** `this_week - 1` suit les règles des semaines décalées : case seulement si une tâche y est
   placée, rangée sous son mois, **avant** `this_week`.
@@ -218,9 +216,7 @@ propre à la vue ligne est : **quels créneaux affiche-t-on ?**
   - trois options, aux libellés fixes (ils ne changent pas avec la fusion) : « Toutes les familles », « Jours de la
     semaine (lun→ven) », « Jours glissants (today, tomorrow) » ;
   - menu fermé : « Familles : Toutes », ou « Familles : » suivi du nom de la famille choisie.
-- Fusion today reste un interrupteur à part, commun aux trois vues. **Choix provisoire** : à moyen terme, la fusion
-  deviendra un paramètre de l'application, et masquer une famille passera par les filtres de tâches. La vue ne
-  gérera plus que la représentation des tâches, et le menu Familles pourra disparaître (cf. `docs/line-view.todo.md`).
+- Fusion today reste un interrupteur à part, commun aux trois vues.
 - **Un contrôle sans effet est grisé**, jamais masqué, avec une info-bulle qui explique pourquoi :
   - Familles : grisé en vue arbre et en vue liste, et en vue ligne sans filtre créneau ou si le niveau affiché
     a moins de deux familles (semaine, mois) ;
@@ -366,7 +362,7 @@ affiche avec un filtre, pour faire voir son intérêt. Maquette : artefact « Vu
   « Autres créneaux » est présente, vide. Pas de case « Sans jour » : le niveau affiché est celui du filtre.
 - **Dates réelles** : celles du today stocké, comme la vue filtrée. Aucune règle propre : l'aperçu est la vue réelle de
   ce filtre, quel que soit le jour (bouts de semaine : un seul voisin ; week-end : ce que donnent les règles
-  existantes, sans message particulier, cf. point Week-end de `docs/line-view.todo.md`).
+  existantes, sans message particulier).
 - **Grisé**, pour montrer que la vue est factice : rien n'y réagit (pas de dépôt, pas de bouton cible, pas de repli).
   Les puces des parents et des frères sont des puces neutres (bleues, sans compteur ni icône de repli).
 - Barre de contrôles : Niveau, Familles, Fusion today et Voir autour sont grisés (cf. Barre de contrôles) ; seul le menu
@@ -406,51 +402,11 @@ Today stocké = mercredi (→ tomorrow = jeudi).
 
 ---
 
-## À décider plus tard
-
-Règles proposées, **pas encore en vigueur ni codées** : elles seront confirmées ou abandonnées selon l'usage. Le code
-suit les sections précédentes.
-
-### Familles bloqué sur « Toutes » avec la fusion (proposition du 12/12/2026)
-
-**Intention** : le menu Familles choisit une **mise en page** (une ligne ou deux), pas des tâches à masquer. Pour
-distinguer visuellement les deux familles, on passe par un code couleur ou par un filtre de tâches, pas par le choix
-d'une famille.
-
-**Règles**
-
-- Avec la fusion, le menu Familles est **bloqué sur « Toutes »** : grisé, avec une info-bulle qui dit pourquoi.
-- Sans la fusion, les trois choix restent proposés là où le niveau affiché a deux familles.
-- Aux niveaux semaine et mois, rien ne change : Familles y est déjà grisé (une seule famille).
-
-| Filtre | Niveau affiché | Sans fusion | Avec fusion |
-|---|---|---|---|
-| `this_month` | Mois ou Semaine | grisé (une famille) | grisé (une famille) |
-| `this_week` | Semaine | grisé (une famille) | grisé (une famille) |
-| `this_week` | Jour | 3 choix | « Toutes » seulement |
-| `today` | Jour ou Heure | 3 choix | « Toutes » seulement |
-
-**Points ouverts**
-
-- **⚠ Point principal à vérifier à l'usage** : la règle **supprime la vue `rollingDays` seule avec fusion** (filtre
-  `this_week`, niveau Jour : reste de la semaine, today → vendredi, avec « Autres créneaux » comme zone de retard),
-  seul usage sans équivalent. Avant de coder la règle, confirmer à l'usage que cette vue ne manque pas ; sinon,
-  prévoir de la retrouver autrement (filtre de tâches « pas encore passé »…).
-- Conf enregistrée (`families`) : ramenée à « Toutes » **à l'affichage**, sans réécriture, comme le niveau
-  (`levelMaxIncluded`) ; couper la fusion retrouve le choix d'avant. *À confirmer.*
-- Code couleur : utile surtout avec la fusion (la case `today/mercredi` mélange les deux familles) ; la forme
-  d'origine de chaque alternative est déjà connue (`displayedAlternatives`). Forme à choisir : couleur de carte,
-  pastille, libellé du créneau d'origine.
-
----
-
 ## Hors périmètre
 
-- **Filtre à plusieurs créneaux** : non pris en charge (message, cf. Créneaux affichés). À trancher plus tard,
-  probablement avec la révision de la fusion today (futur paramètre de l'application), qui dira s'il faut pouvoir
-  choisir deux créneaux. Si oui : union des cases de chaque créneau, dans l'ordre chronologique (même niveau supposé,
-  niveaux différents à étudier), et « Voir autour » à désactiver ou à étendre à chaque créneau.
-- **Largeur de la grille**, **week-end**, **mois décalés** (`next_month + n`) : cf. `docs/line-view.todo.md`.
+- **Filtre à plusieurs créneaux** : non pris en charge (message, cf. Créneaux affichés).
+- **Week-end** : pas de règle propre ; s'appliquent les règles existantes.
+- **Mois décalés** (`next_month + n`) et **mois précédent** (`this_month - 1`) : pas de case.
 
 ---
 
@@ -536,3 +492,5 @@ d'une famille.
 - **17/12/2026** — période précédente : `today - 1` (comme un jour décalé ; sous fusion, remplace le weekday de la
   veille, même vide), `this_week - 1` (comme une semaine décalée, avant `this_week`), `this_month - 1` (hors
   périmètre, comme les mois décalés) ; voisin de gauche de son ancre dans « Voir autour ».
+- **20/12/2026** — points à décider et points reportés déplacés dans le backlog Notion ; section « À décider plus
+  tard » et `docs/line-view.todo.md` supprimés.

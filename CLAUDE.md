@@ -39,6 +39,18 @@ Appliqués sans demander, et annoncés (« tranché selon le principe … ; dis-
 Le code doit toujours refléter la spécification — toute divergence est soit un bug, soit un signe que la spec doit être mise à jour.
 
 - **TDD** : écrire un test qui échoue avant de toucher à l'implémentation — une règle de filtrage ou de partition doit être testée même si ses fonctions constitutives le sont déjà
+- **Niveau de test** : tester au niveau le plus bas qui peut vérifier le comportement
+  - règle de calcul ou de filtrage → test unitaire de la couche data ;
+  - comportement d'un seul composant (champs liés, affichage conditionnel, valeurs proposées, appels d'écriture) →
+    test de composant (`src/components/*.test.jsx`, API simulée par `vi.mock`) ; chercher d'abord le fichier de
+    test existant du composant ;
+  - E2E seulement pour ce que seuls le navigateur ou la vraie base peuvent vérifier : mise en page réelle,
+    enchaînement de plusieurs écrans, persistance, authentification.
+- **E2E par évolution** : un parcours nominal de bout en bout par fonctionnalité ; les variantes et cas limites vont
+  en tests de composant ou unitaires. Annoncer chaque E2E ajouté avec ce qu'il vérifie qu'un test de composant ne
+  peut pas vérifier.
+- **Signal d'alerte E2E** : un E2E qui intercepte ses écritures (`page.route`), qui reste dans une seule boîte de
+  dialogue, ou qui revérifie une règle déjà testée en unitaire, doit devenir un test de composant.
 - **DRY** : explorer le code existant avant d'écrire du nouveau — la logique, la valeur ou le type cherché existe peut-être déjà (opérations sur un type, fonctions du domaine comme `getSlotIdCurrent`)
 - **Responsabilité unique** : chaque fonction/composant a une seule responsabilité — scinder puis composer plutôt que mélanger
 - **Encapsulation** : préférer une méthode de classe à une fonction standalone quand la logique opère sur un objet existant
@@ -61,9 +73,13 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 
 ## En fin d'évolution
 
-- Vérifier que la couverture de test correspond à la spec (cas nominaux + cas limites)
+Tous ces points se traitent sur la branche de l'évolution, **avant** la fusion dans `master` : la fusion n'est
+proposée qu'une fois la liste entièrement traitée, fichier d'idéation compris. Aucun point de fin d'évolution ne se
+traite après la fusion (ce qui obligerait à une seconde branche et une seconde fusion).
+
+- Lancer `/audit-tests` et traiter ses propositions (couverture de la spec, mutants survivants, E2E à déplacer)
 - Mettre à jour la spec si des décisions ont été prises pendant le développement
-- Fichier d'idéation (`docs/<sujet>.todo.md`) : reporter dans la spec ce qui n'y figure pas encore (décisions, hors périmètre, contraintes techniques, lien vers la carte du backlog), puis supprimer le fichier ; l'historique git en garde la trace
+- Fichier d'idéation (`docs/<sujet>.todo.md`) : reporter dans la spec ce qui n'y figure pas encore (décisions, hors périmètre, contraintes techniques), puis supprimer le fichier ; l'historique git en garde la trace
 - Lancer les tests E2E Playwright (suite complète) et en rapporter le résultat
 - Mettre à jour `src/components/changelog.jsx`
 
@@ -73,7 +89,7 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 # Règles de collaboration (valables en local et en cloud)
 
 - **Commit** : committer librement à la fin de chaque étape validée (`npx tsc --noEmit` et `npx vitest run` verts), sans demander confirmation, et indiquer le message après coup ; message sur une seule ligne, sans corps ni liste de fichiers
-- **Push** : pousser librement sur les branches de développement (`feat/…`, `fix/…`, `chore/…`). Sur `master`, un seul type de push : la fusion normale (`git merge --no-ff`, message sur une seule ligne) d'une branche validée, sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
+- **Push** : pousser librement sur toutes les branches sauf `master` (`develop`, `feat/…`, `fix/…`, `chore/…`…). Sur `master`, un seul type de push : la fusion normale (`git merge --no-ff`, message sur une seule ligne) d'une branche validée, fin d'évolution entièrement traitée (cf. « En fin d'évolution »), sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
 - **Après une fusion** : juste après le push de la fusion sur `master`, supprimer la branche en local et sur `origin`. Pas d'étiquette : l'historique de la branche est dans `master` et le commit de fusion la nomme. En session cloud, la suppression de branche distante est refusée : donner la commande à l'utilisateur
 - **Commandes shell** : pas de `cd` en préfixe (casse le matching des permissions) ; ne jamais rediriger la sortie (`tee`, `>`) sauf demande explicite
 - **Tests Playwright** : lancer automatiquement la suite complète en fin d'évolution, une fois `npx tsc --noEmit` et `npx vitest run` verts, sans demander confirmation ; toujours contre la base dev (cf. règle Supabase)
@@ -83,3 +99,4 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 - **Docs** : ne les modifier que sur demande ou si une décision d'architecture change (les specs, elles, se mettent à jour à chaque évolution qui change une règle)
 - **Supabase** : clé `anon` uniquement ; jamais de `service_role` dans le dépôt ni dans un `.env.*` ; les E2E ciblent la base dev (`icxyfpyfuamawldilhih`), jamais la prod
 - **Spécifications** : source de vérité = les fichiers `docs/*-spec.md` du dépôt, versionnés avec le code (vue des slots : `docs/slot-view-spec.md` ; vue table : `docs/table-spec.md` ; drag and drop : `docs/drag-and-drop-spec.md` ; modèle des slots : `docs/slot-model-spec.md` ; authentification : `docs/auth-spec.md`). Pas de copie dans Notion (qui ne garde que le backlog) : les créer ou modifier dans le dépôt à la fin de l'idéation, puis les compléter en fin d'évolution des décisions prises pendant le développement
+- **Spec ou backlog Notion** : la spec dit ce que le code fait aujourd'hui ; le backlog Notion garde ce qui est à faire ou à décider. Dans la spec : règles en vigueur, limites connues, écarts voulus, règles écartées (pour ne pas rouvrir la question), frontière « Hors périmètre » en une ligne. Dans une carte Notion : idées d'évolution, bugs à corriger, propositions et questions à trancher (même rédigées au format spec : elles reviennent dans la spec une fois décidées). Pas de lien entre les deux

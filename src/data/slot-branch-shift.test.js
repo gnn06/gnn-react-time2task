@@ -360,6 +360,11 @@ describe('_getBranchPreviousOrShift', () => {
         expect(result).toEqual({ type: 'branch', value: ['this_week', 'mardi'], shift: 1 })
     })
 
+    test('shift = 1 → décalage retiré, pas de shift 0 (même forme que l\'expression enregistrée, roulement de plusieurs crans)', () => {
+        expect(_getBranchPreviousOrShift({ type: 'branch', value: ['tomorrow'], shift: 1 })).toEqual({ type: 'branch', value: ['tomorrow'] })
+        expect(_getBranchPreviousOrShift({ type: 'branch', value: ['today'], shift: 1, repetition: 2 })).toEqual({ type: 'branch', value: ['today'], repetition: 2 })
+    })
+
     test('shift =  0 no repetition', () => {
         const result = _getBranchPreviousOrShift({ type: 'branch', value: ['this_week', 'mardi'], shift: 0 })
         expect(result).toEqual({ type: 'branch', value: ['this_week', 'mardi'], shift: 0 })
