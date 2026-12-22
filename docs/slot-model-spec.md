@@ -197,11 +197,20 @@ Après un week-end ou des vacances, un seul « Démarrer » roule le niveau de *
   - jour : nombre de jours du snapDate à la date réelle ;
   - semaine : nombre de semaines du lundi du snapDate au lundi de la semaine réelle ;
   - mois : nombre de mois du mois du snapDate au mois réel.
-  Si l'écart est nul ou négatif (déjà démarré, snapDate dans le futur), N proposé = 1.
-  N est recalculé à l'ouverture de la boîte, au changement de niveau et à la saisie du snapDate (une valeur saisie à
-  la main est alors remplacée). N vaut au moins 1 : une saisie vide ou inférieure à 1 donne 1.
+  Si l'écart est nul ou négatif (déjà démarré, snapDate dans le futur), N proposé = 1. N est proposé à l'ouverture
+  de la boîte et au changement de niveau, avec la date cible correspondante.
+- **Boîte « Démarrer Créneau »** : la date de départ (snapDate du niveau, dernier démarrage) est en lecture seule ; la
+  date cible (le snapDate après validation) et N sont modifiables et se recalculent l'un l'autre :
+  - changer la date cible recalcule N = écart entre la date de départ et la date cible (mêmes unités que N
+    proposé) ; la date saisie est ramenée à sa période (le lundi de sa semaine, son mois) ; une date cible égale ou
+    antérieure à la date de départ donne N = 0, la date saisie est gardée ;
+  - changer N recalcule la date cible = date de départ + N périodes ; N = 0 garde la date cible saisie ; une saisie
+    de N vide ou négative vaut 0 ;
+  - un libellé explique N = 0 : « 0 : enregistre la date cible sans décaler les tâches ».
+- **Validation** : le snapDate enregistré est la date cible affichée. N ≥ 1 : les tâches roulent de N crans.
+  N = 0 : aucune tâche n'est écrite (correction du snapDate sans décalage, y compris vers une date antérieure).
 - **snapDate absent** : comportement existant gardé : la validation enregistre la date par défaut (la période
-  courante) sans tenir compte de N.
+  courante), affichée comme date cible non modifiable, sans tenir compte de N.
 - **Aperçu** : la boîte de confirmation montre, pour chaque tâche modifiée, le créneau avant et le créneau après les
   N crans (pas les étapes intermédiaires).
 - **Écritures** : le résultat final est calculé avant tout appel : une écriture par tâche dont le créneau final
