@@ -381,6 +381,12 @@ describe('getPeriodGap — écart en périodes du niveau entre deux dates', () =
     test('month : du mois au mois', () => {
         expect(getPeriodGap('month', '2024-11', '2025-02')).toBe(3)
     })
+    test('month : date en milieu de mois → compté du mois au mois, pas en mois écoulés', () => {
+        expect(getPeriodGap('month', '2024-10-20', '2025-01-06')).toBe(3)
+    })
+    test('day : jours calendaires, pas en 24 h écoulées (23 h → 1 h le lendemain = 1)', () => {
+        expect(getPeriodGap('day', new Date(2025, 0, 3, 23, 0), new Date(2025, 0, 4, 1, 0))).toBe(1)
+    })
 });
 
 describe('normalizePeriodDate — date ramenée à sa période', () => {
