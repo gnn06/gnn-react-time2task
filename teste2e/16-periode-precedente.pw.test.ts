@@ -8,7 +8,8 @@ import { waitForApiIdle, waitForAppReady } from './helpers/api';
 // Période précédente (`today - 1`, `this_week - 1`, `this_month - 1`) : cf. docs/slot-model-spec.md (§ 3, § 8),
 // docs/slot-view-spec.md, docs/line-view-spec.md, docs/drag-and-drop-spec.md. Today stocké = mercredi.
 // Roulement : seule la fenêtre de « Démarrer Créneau » est vérifiée, puis annulée ; confirmer décalerait toutes les
-// tâches du compte E2E, pas seulement celles du test.
+// tâches du compte E2E, pas seulement celles du test (la validation est vérifiée écritures interceptées). Les règles de
+// la boîte (N proposé, date cible et N liés, 0 cran, sans snapDate) sont couvertes par src/components/action-shift.test.jsx.
 
 const W = 'this_month this_week';
 
@@ -48,7 +49,7 @@ test.describe('Période précédente', () => {
     // --- Roulement : la fenêtre annonce les décalages (puis annulée) ---
 
     /** Ouvre « Démarrer Créneau », choisit le niveau, renvoie { titre: [avant, après] } des tâches annoncées. */
-    async function decalagesAnnonces(page: Page, level: 'day' | 'week' | 'month', count = 1): Promise<Record<string, [string, string]>> {
+    async function decalagesAnnonces(page: Page, level: 'day' | 'week' | 'month'): Promise<Record<string, [string, string]>> {
         await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
         const dialog = page.getByTestId('confirm-dialog');
         await expect(dialog).toBeVisible();
@@ -56,8 +57,8 @@ test.describe('Période précédente', () => {
             await dialog.getByRole('combobox').click({ force: true });
             await page.getByRole('option', { name: level, exact: true }).click();
         }
-        // toujours saisi : le nombre proposé dépend de l'écart entre le today stocké (mercredi) et la date réelle
-        await dialog.getByLabel('Nombre de crans').fill(String(count));
+        // 1 cran saisi : le nombre proposé dépend de l'écart entre le today stocké (mercredi) et la date réelle
+        await dialog.getByLabel('Nombre de crans').fill('1');
         const cells = await dialog.locator('.grid.grid-cols-3 > div').allTextContents();
         await dialog.getByRole('button', { name: 'Annuler' }).click();
         const result: Record<string, [string, string]> = {};
@@ -73,60 +74,6 @@ test.describe('Période précédente', () => {
         expect(annonces[tAprem]).toEqual(['today aprem', 'today - 1 aprem']);
         expect(annonces[tVeille]).toBeUndefined();
         expect(annonces[tRepet]?.[1] ?? '').not.toContain('- 1');
-    });
-
-    test('Démarrer Jour, 3 crans : tomorrow → today - 1, tomorrow + 3 → tomorrow ; today - 1 non annoncé', async ({ page }) => {
-        const [tDemain, tLoin, tVeille] = ['crans-demain', 'crans-loin', 'crans-veille'].map(uniqueTitle);
-        await preparer(page, [[tDemain, 'tomorrow'], [tLoin, 'tomorrow + 3'], [tVeille, 'today - 1']]);
-        const annonces = await decalagesAnnonces(page, 'day', 3);
-        expect(annonces[tDemain]).toEqual(['tomorrow', 'today - 1']);
-        expect(annonces[tLoin]).toEqual(['tomorrow + 3', 'tomorrow']);
-        expect(annonces[tVeille]).toBeUndefined();
-    });
-
-    test('N proposé : today stocké mercredi, date réelle le lundi suivant → 5 crans proposés', async ({ page }) => {
-        const lundiSuivant = moment().startOf('isoWeek').add(7, 'days').hour(9).toDate();
-        await page.clock.setFixedTime(lundiSuivant);
-        await preparer(page, []);
-        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
-        const dialog = page.getByTestId('confirm-dialog');
-        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('5');
-        await dialog.getByRole('button', { name: 'Annuler' }).click();
-    });
-
-    test('date cible et nombre de crans liés : today stocké mercredi, date cible vendredi → 2 ; 3 crans → samedi', async ({ page }) => {
-        const mercredi = moment().startOf('isoWeek').add(2, 'days');
-        await preparer(page, []);
-        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
-        const dialog = page.getByTestId('confirm-dialog');
-        await expect(dialog.getByLabel(/Dernier démarrage/)).toHaveValue(mercredi.format('YYYY-MM-DD'));
-        await dialog.getByLabel(/Date cible/).fill(mercredi.clone().add(2, 'days').format('YYYY-MM-DD'));
-        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('2');
-        await dialog.getByLabel('Nombre de crans').fill('3');
-        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(mercredi.clone().add(3, 'days').format('YYYY-MM-DD'));
-        await dialog.getByRole('button', { name: 'Annuler' }).click();
-    });
-
-    test('0 cran : date cible antérieure → 0, aucune tâche annoncée ; 0 saisi garde la date cible', async ({ page }) => {
-        const mercredi = moment().startOf('isoWeek').add(2, 'days');
-        const tDemain = uniqueTitle('zero-demain');
-        await preparer(page, [[tDemain, 'tomorrow']]);
-        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
-        const dialog = page.getByTestId('confirm-dialog');
-        const lundi = mercredi.clone().subtract(2, 'days').format('YYYY-MM-DD');
-        await dialog.getByLabel(/Date cible/).fill(lundi);
-        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('0');
-        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(lundi);
-        await expect(dialog).toContainText('Aucune tâche ne sera décalée');
-        await expect(dialog).not.toContainText(tDemain);
-
-        const vendredi = mercredi.clone().add(2, 'days').format('YYYY-MM-DD');
-        await dialog.getByLabel(/Date cible/).fill(vendredi);
-        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('2');
-        await dialog.getByLabel('Nombre de crans').fill('0');
-        await expect(dialog.getByLabel(/Date cible/)).toHaveValue(vendredi);
-        await expect(dialog).not.toContainText(tDemain);
-        await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
     test('hauteur de la boîte stable quand N ou la date cible changent', async ({ page }) => {
@@ -187,34 +134,6 @@ test.describe('Période précédente', () => {
         await expect.poll(() => writes.snapPosts.length).toBe(1);
         expect(writes.snapPosts[0].postDataJSON()).toMatchObject({ slotid: 'today', date: cible });
         await expect.poll(() => writes.taskPatches.length).toBe(annoncees);
-    });
-
-    test('validation, 0 cran : aucune tâche écrite, snapDate = date cible saisie (antérieure)', async ({ page }) => {
-        const mercredi = moment().startOf('isoWeek').add(2, 'days');
-        await preparer(page, [[uniqueTitle('valid-zero'), 'tomorrow']]);
-        const writes = await interceptShiftWrites(page);
-        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
-        const dialog = page.getByTestId('confirm-dialog');
-        await expect(dialog).toContainText('0 : enregistre la date cible sans décaler les tâches');
-        const lundi = mercredi.clone().subtract(2, 'days').format('YYYY-MM-DD');
-        await dialog.getByLabel(/Date cible/).fill(lundi);
-        await expect(dialog.getByLabel('Nombre de crans')).toHaveValue('0');
-        await dialog.getByRole('button', { name: 'Confirmer' }).click();
-        await expect.poll(() => writes.snapPosts.length).toBe(1);
-        expect(writes.snapPosts[0].postDataJSON()).toMatchObject({ slotid: 'today', date: lundi });
-        expect(writes.taskPatches).toHaveLength(0);
-    });
-
-    test('sans snapDate : date cible non modifiable', async ({ page }) => {
-        await page.route((url) => url.pathname.endsWith('/SnapDates'), (route) => route.request().method() === 'GET'
-            ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
-            : route.fallback());
-        await page.goto('');
-        await waitForAppReady(page);
-        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
-        const dialog = page.getByTestId('confirm-dialog');
-        await expect(dialog.getByLabel(/Date cible/)).toBeDisabled();
-        await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {
