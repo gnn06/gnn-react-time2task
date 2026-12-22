@@ -366,6 +366,9 @@ describe('getShiftCountProposal — N proposé = écart entre le snapDate et la 
     test('snapDate absent → 1', () => {
         expect(getShiftCountProposal('day', '')).toBe(1)
     })
+    test('niveau inconnu (hors day, week, month) → 1', () => {
+        expect(getShiftCountProposal('hour', '2025-01-03')).toBe(1)
+    })
 });
 
 describe('getPeriodGap — écart en périodes du niveau entre deux dates', () => {
