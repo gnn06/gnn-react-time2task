@@ -129,6 +129,28 @@ test.describe('Période précédente', () => {
         await dialog.getByRole('button', { name: 'Annuler' }).click();
     });
 
+    test('hauteur de la boîte stable quand N ou la date cible changent', async ({ page }) => {
+        const mercredi = moment().startOf('isoWeek').add(2, 'days');
+        await preparer(page, [[uniqueTitle('hauteur-demain'), 'tomorrow']]);
+        await page.getByRole('button', { name: /Démarrer Créneau/i }).click();
+        const dialog = page.getByTestId('confirm-dialog');
+        const paper = dialog.locator('.MuiDialog-paper');
+        const heights: number[] = [];
+        const steps: Array<() => Promise<void>> = [
+            () => dialog.getByLabel('Nombre de crans').fill('1'),
+            () => dialog.getByLabel('Nombre de crans').fill('0'),
+            () => dialog.getByLabel('Nombre de crans').fill('5'),
+            () => dialog.getByLabel(/Date cible/).fill(mercredi.clone().subtract(3, 'days').format('YYYY-MM-DD')),
+            () => dialog.getByLabel(/Date cible/).fill(mercredi.clone().add(9, 'days').format('YYYY-MM-DD')),
+        ];
+        for (const step of steps) {
+            await step();
+            heights.push((await paper.boundingBox())!.height);
+        }
+        expect(new Set(heights).size).toBe(1);
+        await dialog.getByRole('button', { name: 'Annuler' }).click();
+    });
+
     test('Démarrer Semaine : this_week → this_week - 1, jour gardé ; this_week - 1 et every 1 this_week non annoncés', async ({ page }) => {
         const [tSem, tMardi, tPrec, tNext, tRepet] = ['roul-sem', 'roul-mardi', 'roul-prec', 'roul-next', 'roul-repet'].map(uniqueTitle);
         await preparer(page, [[tSem, 'this_week'], [tMardi, 'this_week mardi'], [tPrec, 'this_week - 1'], [tNext, 'next_week'], [tRepet, 'every 1 this_week']]);

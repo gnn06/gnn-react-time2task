@@ -127,16 +127,20 @@ export default function ShiftAction() {
                     </Stack>
                     <SlotAnimate/>
                 </Stack>
-                <Typography variant="body2" sx={{ mt: 3 }}>{count === 0
+                {/* hauteurs fixes (message sur 2 lignes, aperçu à défilement) : la boîte, centrée, ne change pas de
+                    hauteur quand N ou la date cible changent */}
+                <Typography variant="body2" sx={{ mt: 3, minHeight: '3em' }}>{count === 0
                             ? 'Aucune tâche ne sera décalée : seule la date cible sera enregistrée.'
                             : `${shiftedTasks.length} tâches vont être décalées de ${count} cran${count > 1 ? 's' : ''}
                             (chaque ancre du niveau choisi recule d'autant de crans, jusqu'à la période précédente ;
                             les répétitions 'every' décalent pareillement).`}</Typography>
-                { shiftedTasks.length > 0 && <Paper variant='outlined' sx={{ p: 2, mt: 2 }}>
-                    <div className="grid grid-cols-3 gap-4 overflow-auto max-h-80">
-                    { shiftedTasks.map(t => (<React.Fragment key={t.id}><div>{t.title}</div><div className='font-mono'>{t.oldSlotExpr}</div><div className='font-mono'>{t.slotExpr}</div></React.Fragment>)) }
-                    </div>
-                </Paper> }
+                <Paper variant='outlined' sx={{ p: 2, mt: 2, height: 320, overflow: 'auto' }}>
+                    { shiftedTasks.length > 0
+                        ? <div className="grid grid-cols-3 gap-4">
+                            { shiftedTasks.map(t => (<React.Fragment key={t.id}><div>{t.title}</div><div className='font-mono'>{t.oldSlotExpr}</div><div className='font-mono'>{t.slotExpr}</div></React.Fragment>)) }
+                          </div>
+                        : <Typography variant="body2" color="text.secondary">Aucune tâche à décaler</Typography> }
+                </Paper>
         </Confirm> }
         </>
 }
