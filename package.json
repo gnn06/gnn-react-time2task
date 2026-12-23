@@ -83,7 +83,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "gh-pages": "^6.1.1",
     "jsdom": "^31.3.0",
-    "msw": "^2.3.4",
+    "msw": "^3.0.13",
     "tailwindcss": "^4.2.4",
     "typescript": "^7.1.2",
     "undici": "^8.1.0",
