@@ -164,3 +164,26 @@ test('SlotPickerButton renders and updates store', async () => {
 
   expect(store.getState().tasks.currentFilter.slots).toEqual(['this_month this_week']);
 })
+
+describe('raccourci Ctrl+K', () => {
+  test('Ctrl+K donne le focus au champ Filtre', async () => {
+    render(<Provider store={store}><TaskFilter /></Provider>)
+    const input = screen.getByLabelText('Filtre :')
+    expect(input).not.toHaveFocus()
+
+    await userEvent.keyboard('{Control>}k{/Control}')
+
+    expect(input).toHaveFocus()
+  })
+
+  test('Ctrl+K fonctionne aussi depuis un autre champ de saisie', async () => {
+    render(<Provider store={store}><input aria-label="autre champ" /><TaskFilter /></Provider>)
+    const other = screen.getByLabelText('autre champ')
+    await userEvent.click(other)
+    expect(other).toHaveFocus()
+
+    await userEvent.keyboard('{Control>}k{/Control}')
+
+    expect(screen.getByLabelText('Filtre :')).toHaveFocus()
+  })
+})
