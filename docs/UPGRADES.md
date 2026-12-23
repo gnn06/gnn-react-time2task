@@ -96,6 +96,31 @@ Analyse basée sur la couverture de tests au 2026-04-12 (36 E2E Playwright + 789
   - `task-list.jsx` : suppression `divide-y divide-gray-600` sur `<tbody>` (invisible en v3 car pas de `border-style`, en v4 générait un trait continu solid entre les lignes)
   - ✅ 790 Vitest verts après migration (avr. 2026)
 
+## Upgrade de fin d'année — déc. 2026 (branche `upgrade-t4-2026`)
+
+Une étape par lib, un commit par étape ; avant chaque lib non couverte, un test posé sur l'ancienne version puis vérifié par mutation.
+
+- [x] **Mineures et correctifs** (`npm update`, ~25 libs dont MUI 9.6, React 19.3, Supabase 2.121, Vite 8.4, Playwright 1.66)
+  - ⚠️ **Bug npm 10.9** : `npm update` / `npm install` plantent sur ce projet (`Cannot read properties of null (reading 'edgesOut')`), même sur un `node_modules` vide. **Solution** : npm 11 (`npm install -g npm@11`, ou `npx npm@11 install` ponctuellement)
+  - ⚠️ `@babel/plugin-proposal-private-property-in-object` (reste de Create React App, inutilisé) bloquait `@vitejs/plugin-react` 6.4 (Babel 8) → **désinstallé**
+  - ⚠️ Playwright 1.66 attend un nouveau Chromium : `npx playwright install chromium` après `npm ci`
+- [x] **jsdom** 24 → 31 — corrige la faille `parse5` (DoS, sévérité élevée) ; jsdom 31 exige Node ≥ 22.22.2 ou ≥ 24.15
+- [x] **Vitest** et **@vitest/coverage-v8** 4 → 5 — aucun changement de config ni de test
+  - Vitest 5 exige `@types/node` ≥ 22 → **@types/node** 20 → 24, aligné sur Node 24 ; `"engines": { "node": ">=24.15" }` ajouté à `package.json`
+- [x] **TypeScript** 6 → 7 (compilateur réécrit) — aucune erreur ; vérifié qu'il analyse bien `src` (255 fichiers) et détecte une erreur volontaire. Rappel : `allowJs` sans `checkJs`, les `.js`/`.jsx` ne sont pas contrôlés
+- [x] **React Router** 7 → 8 — ruptures limitées au rendu serveur (non utilisé) ; `RouterProvider` désormais importé depuis `react-router/dom` (recommandation de la doc)
+- [x] **motion** 12 → 15 — seul usage : `slot-animation.jsx` (fenêtre « Démarrer Créneau ») ; animation vérifiée dans Chromium
+- [x] **msw** 2 → 3
+  - ⚠️ **msw 3 respecte la casse des chemins** : les mocks de `task-row.test.jsx` et `task-in-slot.test.jsx` étaient déclarés sur `…/Tasks` alors que l'API appelle `…/tasks` ; msw 2 les tolérait. URL des mocks corrigées
+- [x] **@testing-library/jest-dom** 6 → 8 — exige Vitest 5
+  - Import passé à `@testing-library/jest-dom/vitest` (recommandation de la doc)
+  - ⚠️ L'ancien import chargeait au passage les types de Jest : `task-dialog.test.tsx` était typé comme un test Jest. **Solution** : `"vitest/globals"` dans les `types` de `tsconfig.json` ; **@types/jest** devenu inutile → **désinstallé**
+- [x] **react-hotkeys-hook** 4 → 5 — seul usage : Ctrl+K dans `task-filter.jsx` ; tests de composant ajoutés ; `preventDefault` vérifié dans Chromium
+- [x] **react-markdown** 9 → 10 — seul usage : page Changelog ; tests de composant ajoutés ; HTML produit identique octet pour octet
+- [x] **color** 4 → 5 — couleurs des statuts (test ajouté) et choix texte noir/blanc sur les couleurs d'activité : sorties identiques
+
+Reste en retard volontairement : **@types/node** 26 (aligné sur Node 24).
+
 ## Finalisation — après tous les upgrades
 
 Une fois tous les upgrades terminés, reconstruire `node_modules` de zéro pour éliminer les résidus de `--legacy-peer-deps` et vérifier que l'arbre de dépendances est propre :
@@ -109,6 +134,8 @@ npm run test:e2e
 ```
 
 > ✅ **Blocage peer deps résolu (avr. 2026)** : `@mui/x-date-pickers` upgradé 8 → 9 déclare `@mui/material@^9` — `npm install` passe maintenant sans `--legacy-peer-deps`.
+
+> ⚠️ **Depuis déc. 2026** : utiliser npm 11 (npm 10.9 plante sur ce projet, cf. section déc. 2026) ; `npm ci` suffit pour installer depuis le lockfile.
 
 ## Déjà à jour — aucune action requise
 
@@ -126,8 +153,8 @@ Avant de commencer chaque upgrade :
 - [ ] Combler les lacunes critiques si nécessaire
 
 Après l'upgrade :
-- [ ] `npm run test` — 795 Vitest verts
-- [ ] `npm run test:e2e` — 37 Playwright verts
+- [ ] `npm run test` — 2255 Vitest verts (déc. 2026)
+- [ ] `npm run test:e2e` — 90 Playwright verts (déc. 2026)
 - [ ] Consigner les tests unitaires manquants détectés dans "Zones de couverture insuffisante"
 - [ ] Cocher l'entrée dans la liste Todo
 
@@ -145,7 +172,7 @@ Les tests E2E (filtrage 08, édition inline 05) couvrent ces composants indirect
 
 | Composant | Lib concernée | Tests unitaires | Risque |
 |---|---|---|---|
-| `changelog.jsx` | react-router | **aucun** | Liens de navigation non vérifiés |
+| `changelog.jsx` | react-router, react-markdown | `changelog.test.jsx` (déc. 2026) : lien de retour, titres, listes | Couvert |
 | `settings.jsx` | react-router | **aucun** | Liens de navigation non vérifiés |
 | `error-page.jsx` | react-router | **aucun** | Rendu d'erreur de route non vérifié |
 | `help-methodo-page.jsx` | react-router | **aucun** | Liens de navigation non vérifiés |
