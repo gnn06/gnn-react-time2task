@@ -15,7 +15,7 @@ import TaskInSlot from "./task-in-slot";
 const patchSpy = vi.fn();
 
 const handlers = [
-  http.patch(import.meta.env.VITE_API_URL + 'Tasks', async ({ request, params }) => {
+  http.patch(import.meta.env.VITE_API_URL + 'tasks', async ({ request, params }) => {
     const body = await request.json();
     
     // Enregistrer l'appel

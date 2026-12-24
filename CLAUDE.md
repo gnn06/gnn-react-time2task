@@ -55,7 +55,7 @@ Le code doit toujours refléter la spécification — toute divergence est soit 
 - **Responsabilité unique** : chaque fonction/composant a une seule responsabilité — scinder puis composer plutôt que mélanger
 - **Encapsulation** : préférer une méthode de classe à une fonction standalone quand la logique opère sur un objet existant
 - **Nommage** : nommer d'après ce que fait la fonction (comportement mécanique), pas d'après son usage contextuel
-- **Incohérence** : quand une implémentation s'écarte d'un pattern existant ou d'un choix fait ailleurs dans le code, le signaler avant de coder et choisir ensemble entre aligner et garder. Si l'écart est gardé, le commenter dans le code (pourquoi, et ce qui serait à harmoniser).
+- **Incohérence** : quand une implémentation s'écarte d'un pattern existant ou d'un choix fait ailleurs dans le code, le signaler avant de coder et choisir ensemble entre aligner et garder. Si l'écart est gardé, le commenter dans le code (pourquoi, et ce qui serait à harmoniser). Ne concerne que les écarts entre parties du code : s'aligner sur la documentation officielle d'une librairie (import recommandé, option renommée) se décide et s'annonce.
 
 ## En cas de correction de bug
 
@@ -69,7 +69,7 @@ Une fois le bug corrigé et les tests unitaires adaptés :
 
 - Compilation : `npx tsc --noEmit`
 - Tests unitaires : `npx vitest run`
-- proposer un test visuel de confirmation
+- proposer un test visuel de confirmation si l'étape change l'UI ; pour les étapes sans changement visible, un seul test visuel regroupé en fin de plan
 
 ## En fin d'évolution
 
@@ -84,11 +84,17 @@ traite après la fusion (ce qui obligerait à une seconde branche et une seconde
 - Mettre à jour `src/components/changelog.jsx`
 
 # Plan
--privilégier un découpage du plan qui favorise des résultats visuels dans la UI au plus tôt. Cela pour avoir un feedback visuel au plus tôt. Des choix temporaires peuvent faits qui seront mis au propre quand le rendu aura été validé au niveau visuel.
+- privilégier un découpage du plan qui favorise des résultats visuels dans la UI au plus tôt. Cela pour avoir un feedback visuel au plus tôt. Des choix temporaires peuvent être faits, qui seront mis au propre quand le rendu aura été validé au niveau visuel.
+- **Questions en amont** : avant la première étape, poser en une fois les questions dont dépend le plan (ex. version locale de Node et de npm pour une mise à jour de librairies), plutôt que de les découvrir en cours de route.
+- **Plan validé = enchaînement autonome** : une fois le plan validé, enchaîner les étapes sans demander entre deux étapes. Une étape est terminée quand `npx tsc --noEmit` et `npx vitest run` sont verts (et les E2E concernés) : elle est alors commitée et la suivante démarre. Chaque décision prise en route est annoncée dans le compte rendu d'étape (« tranché selon … ; dis-le si tu n'es pas d'accord »).
+- **Retour visuel** : seules les étapes qui changent l'UI attendent un retour visuel avant de continuer. Les étapes sans résultat visible (mise à jour de librairies, refactor, outillage, tests) s'enchaînent ; leurs tests visuels sont regroupés dans un bilan en fin de plan.
+- **Décidé et annoncé, sans demander** : retirer une dépendance devenue inutile, s'aligner sur la documentation officielle d'une librairie, corriger un test dont l'erreur est démontrée (ex. URL de mock fausse), toute conséquence directe d'un changement déjà validé.
+- **Cas d'arrêt** (s'arrêter et demander) : test en échec sans cause identifiée ; modification de code applicatif au-delà d'un alignement mécanique ; question de sens produit (cf. Idéation) ; signal d'alerte de structure (cf. Garde-fous) ; action irréversible ou hors branche (fusion dans `master`, suppression).
+- **Fin de plan** : un seul bilan regroupant ce qui a été fait, les décisions prises, les tests visuels à faire et la fusion à valider.
 
 # Règles de collaboration (valables en local et en cloud)
 
-- **Commit** : committer librement à la fin de chaque étape validée (`npx tsc --noEmit` et `npx vitest run` verts), sans demander confirmation, et indiquer le message après coup ; message sur une seule ligne, sans corps ni liste de fichiers
+- **Commit** : committer librement à la fin de chaque étape validée (`npx tsc --noEmit` et `npx vitest run` verts), sans demander confirmation, et indiquer le message après coup ; message sur une seule ligne, sans corps ni liste de fichiers ; préfixe `claude:` pour les commits qui ne modifient que les règles de Claude (`CLAUDE.md`, commandes et skills de `.claude/`)
 - **Push** : pousser librement sur toutes les branches sauf `master` (`develop`, `feat/…`, `fix/…`, `chore/…`…). Sur `master`, un seul type de push : la fusion normale (`git merge --no-ff`, message sur une seule ligne) d'une branche validée, fin d'évolution entièrement traitée (cf. « En fin d'évolution »), sur demande explicite de l'utilisateur ; jamais d'autre push direct. Pas de PR sauf demande explicite (développeur unique)
 - **Après une fusion** : juste après le push de la fusion sur `master`, supprimer la branche en local et sur `origin`. Pas d'étiquette : l'historique de la branche est dans `master` et le commit de fusion la nomme. En session cloud, la suppression de branche distante est refusée : donner la commande à l'utilisateur
 - **Commandes shell** : pas de `cd` en préfixe (casse le matching des permissions) ; ne jamais rediriger la sortie (`tee`, `>`) sauf demande explicite

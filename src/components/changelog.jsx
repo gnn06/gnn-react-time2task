@@ -1,9 +1,14 @@
 import { Link } from "react-router";
 import Markdown from 'react-markdown'
 
-export const RELEASE = '22/12/2026';
+export const RELEASE = '23/12/2026';
 
 const text = `
+23/12/2026
+==========
+- mise à jour technique des librairies (React Router 8, TypeScript 7, Vitest 5, motion 15, MUI 9.6, Supabase…) : aucun changement visible dans l'application
+- correctif de sécurité : faille de la librairie parse5, utilisée par les tests
+
 22/12/2026
 ==========
 - Démarrer Créneau : un champ « Nombre de crans » décale le niveau choisi de plusieurs jours, semaines ou mois en une seule validation, avec le même résultat que plusieurs validations successives (tomorrow → today - 1 sur 3 jours ; une tâche déjà en - 1 ne recule plus). L'aperçu montre le créneau final de chaque tâche
