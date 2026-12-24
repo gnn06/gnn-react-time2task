@@ -3,6 +3,6 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "24"
 
 # Pas de redirection SPA : l'app utilise createHashRouter (URL en /#/...).
